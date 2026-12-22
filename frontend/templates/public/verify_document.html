@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Forensic Document Verification | Forensic Registry</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icons/shield-check-logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/variables.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/3d_design_system.css') }}">
+  <script src="{{ url_for('static', filename='js/global_3d_fx.js') }}" defer></script>
+</head>
+<body style="background:#060E20;color:#F8FAFC;">
+  <header class="auth-page-header">
+    <div class="container auth-header-inner">
+      <a href="{{ url_for('public.landing') }}" class="brand-link">
+        <img src="{{ url_for('static', filename='icons/shield-check-logo.svg') }}" alt="" width="38" height="38" class="brand-logo">
+        <div class="brand-text">
+          <span class="brand-name">FORENSIC REGISTRY</span>
+          <span class="brand-tagline">DOCUMENT AUTHENTICITY VERIFICATION</span>
+        </div>
+      </a>
+      <a href="{{ url_for('public.landing') }}" class="btn btn-ghost">Back to Home</a>
+    </div>
+  </header>
+
+  <main class="auth-wrapper" style="padding:36px 0;">
+    <div class="container" style="max-width:960px;">
+      <div class="auth-card auth-card-wide" style="background:#101D34;border:1px solid #263A59;border-radius:16px;padding:28px;">
+        <span class="auth-step-label" style="color:#22D3EE;">INDEPENDENT CRYPTOGRAPHIC &amp; BLOCKCHAIN VERIFICATION</span>
+        <h1 class="auth-title" style="margin-top:6px;">Forensic Document Verification Portal</h1>
+        <p style="color:#A4B5CE;margin-bottom:20px;">Verify any issued A4 forensic report or digital certificate using its QR token, verification reference, and local browser SHA-256 PDF hash comparison — or track public case progress by Case ID.</p>
+
+        <form id="vd-form" onsubmit="return vdVerifySubmit(event)" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:22px;">
+          <div class="form-group">
+            <label class="form-label">QR Verification Token, Ref, Report ID, or Case ID</label>
+            <input type="text" id="vd-token" class="form-control" value="{{ token or (result.public_token if result and result.found and result.mode != 'case_tracking' else '') }}" placeholder="Paste token, VRF-..., RPT-..., or CASE-..." required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Optional: Select PDF Copy (Hashed Locally in Browser)</label>
+            <input type="file" id="vd-file" accept="application/pdf,.pdf" class="form-control">
+            <div id="vd-dropzone" style="margin-top:8px;padding:10px;border:1px dashed #263A59;border-radius:8px;text-align:center;font-size:0.8rem;color:#A4B5CE;background:#0A1428;">
+              Drag &amp; drop a PDF file here to compute its SHA-256 locally without uploading confidential contents.
+            </div>
+          </div>
+          <div style="grid-column:1 / -1;display:flex;gap:10px;align-items:center;">
+            <button type="submit" class="btn btn-primary">Verify Document Authenticity</button>
+            <span id="vd-client-hash-preview" style="font-family:var(--font-mono);font-size:0.76rem;color:#22D3EE;"></span>
+          </div>
+        </form>
+
+        <div id="vd-results-root">
+          {% if result %}
+            {% if not result.found %}
+              <div class="alert-box alert-error">No issued forensic document or case matches reference <code>{{ result.lookup_token }}</code>.</div>
+            {% elif result.mode == 'case_tracking' %}
+              <div class="alert-box alert-success" style="margin-bottom:16px;">
+                <strong>Case Tracking: {{ result.case_id }}</strong> &mdash; {{ result.status }} ({{ result.category }}, Priority: {{ result.priority }})
+              </div>
+            {% else %}
+              <div class="alert-box {{ 'alert-success' if result.overall_status in ('AUTHENTIC', 'LOCAL_VERIFIED_PENDING_CHAIN') else 'alert-error' }}" style="margin-bottom:18px;">
+                <strong>Overall Verification Verdict: {{ result.overall_status }}</strong>
+                &mdash; {{ result.report_id }} (v{{ result.version_label }}) &bull; {{ result.report_type }}
+              </div>
+
+              <!-- 5 Verification Status Cards -->
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px;">
+                <div style="background:#13223C;border:1px solid #263A59;border-radius:10px;padding:12px;">
+                  <div style="font-size:0.72rem;color:#A4B5CE;">AUTHENTICITY</div>
+                  <div style="font-weight:700;color:{{ '#10B981' if result.overall_status in ('AUTHENTIC', 'LOCAL_VERIFIED_PENDING_CHAIN') else '#EF4444' }};margin-top:4px;">{{ result.overall_status }}</div>
+                </div>
+                <div style="background:#13223C;border:1px solid #263A59;border-radius:10px;padding:12px;">
+                  <div style="font-size:0.72rem;color:#A4B5CE;">STORED PDF INTEGRITY</div>
+                  <div style="font-weight:700;color:{{ '#10B981' if result.stored_artifact_verified else '#EF4444' }};margin-top:4px;">{{ 'EXACT MATCH' if result.stored_artifact_verified else 'MISMATCH' }}</div>
+                </div>
+                <div style="background:#13223C;border:1px solid #263A59;border-radius:10px;padding:12px;">
+                  <div style="font-size:0.72rem;color:#A4B5CE;">BLOCKCHAIN PROOF</div>
+                  <div style="font-weight:700;color:{{ '#10B981' if result.blockchain_verified else '#F59E0B' }};margin-top:4px;">{{ 'ON-CHAIN VERIFIED' if result.blockchain_verified else result.blockchain_status }}</div>
+                </div>
+                <div style="background:#13223C;border:1px solid #263A59;border-radius:10px;padding:12px;">
+                  <div style="font-size:0.72rem;color:#A4B5CE;">REVOCATION STATUS</div>
+                  <div style="font-weight:700;color:{{ '#EF4444' if result.is_revoked else '#10B981' }};margin-top:4px;">{{ 'REVOKED' if result.is_revoked else ('SUPERSEDED' if result.is_superseded else 'ACTIVE / VALID') }}</div>
+                </div>
+                <div style="background:#13223C;border:1px solid #263A59;border-radius:10px;padding:12px;">
+                  <div style="font-size:0.72rem;color:#A4B5CE;">WALLET SIGNATURES</div>
+                  <div style="font-weight:700;color:#22D3EE;margin-top:4px;">{{ result.signatures|length }} Signed</div>
+                </div>
+              </div>
+
+              <div class="summary-grid" style="background:#0A1428;border:1px solid #263A59;border-radius:12px;padding:16px;">
+                <div><span class="summary-item-label">Report ID &amp; Version</span><span class="summary-item-value">{{ result.report_id }} v{{ result.version_label }}</span></div>
+                <div><span class="summary-item-label">Case Reference</span><span class="summary-item-value">{{ result.case_id }}</span></div>
+                <div><span class="summary-item-label">Issued Timestamp (UTC)</span><span class="summary-item-value">{{ result.created_at }}</span></div>
+                <div><span class="summary-item-label">Network / Block</span><span class="summary-item-value">{{ result.network or 'ganache' }} #{{ result.block_number or '—' }}</span></div>
+                <div style="grid-column:1 / -1;"><span class="summary-item-label">Recorded PDF SHA-256</span><span class="summary-item-value" style="font-family:var(--font-mono);font-size:0.78rem;word-break:break-all;">{{ result.recorded_sha256 }}</span></div>
+                <div style="grid-column:1 / -1;"><span class="summary-item-label">Document Commitment (FR_DOC_V1)</span><span class="summary-item-value" style="font-family:var(--font-mono);font-size:0.78rem;word-break:break-all;">{{ result.document_commitment or '—' }}</span></div>
+                {% if result.tx_hash %}
+                <div style="grid-column:1 / -1;"><span class="summary-item-label">Transaction Hash</span><span class="summary-item-value" style="font-family:var(--font-mono);font-size:0.78rem;word-break:break-all;">{{ result.tx_hash }}</span></div>
+                {% endif %}
+                {% if result.is_revoked %}
+                <div style="grid-column:1 / -1;"><span class="summary-item-label">Revocation Reason</span><span class="summary-item-value" style="color:#EF4444;">{{ result.revocation_reason }} ({{ result.revoked_at }})</span></div>
+                {% endif %}
+              </div>
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/verify_document.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+  <div>
+    <h1 class="ws-page-title">{{ sub.review_ref }} &bull; {{ sub.case_id }}</h1>
+    <p class="ws-page-subtitle">{{ sub.case_title }} &bull; Report {{ sub.report_id }} v{{ sub.version_label }} &bull; Status: {{ sub.status }}</p>
+  </div>
+  <a href="{{ url_for('dashboard.reviewer_assigned', tab=tab_token) }}" class="btn btn-ghost">&larr; Back to Reviews</a>
+</div>
+
+{% if error %}<div class="alert-box alert-error" style="margin-bottom:16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" style="margin-bottom:16px;">{{ success }}</div>{% endif %}
+
+<div class="ws-tabs" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+  {% for k, lbl in [('overview','01. Overview'), ('report','02. Submitted Report'), ('evidence','03. Evidence'), ('hashes','04. Hash Comparison'), ('blockchain','05. Blockchain Proofs'), ('custody','06. Chain of Custody'), ('tech','07. Technical Findings'), ('findings','08. Reviewer Findings'), ('decision','09. Decision'), ('history','10. Review History')] %}
+    <a href="{{ url_for('dashboard.reviewer_review_detail', submission_id=sub.id, tab=tab_token, rtab=k) }}" class="btn {% if rtab == k %}ws-btn-role{% else %}btn-ghost{% endif %}" style="padding:6px 10px; font-size:0.78rem;">{{ lbl }}</a>
+  {% endfor %}
+</div>
+
+<section class="ws-panel">
+  {% if rtab == 'overview' %}
+    <div class="summary-grid" style="margin-top:0;">
+      <div><span class="summary-item-label">Investigator</span><span class="summary-item-value">{{ sub.investigator_name or '—' }}</span></div>
+      <div><span class="summary-item-label">Examiner</span><span class="summary-item-value">{{ sub.examiner_name or '—' }}</span></div>
+      <div><span class="summary-item-label">Checklist Progress</span><span class="summary-item-value">{{ rev.checklist.completed_count }}/3 ({{ rev.checklist.percentage }}%)</span></div>
+      <div><span class="summary-item-label">Submitted At</span><span class="summary-item-value">{{ sub.submitted_at[:16].replace('T',' ') }}</span></div>
+    </div>
+  {% elif rtab == 'report' %}
+    <p style="margin-bottom:12px;">Submitted Report: <strong>{{ sub.report_id }} v{{ sub.version_label }}</strong> (SHA-256: <code>{{ sub.sha256_digest }}</code>)</p>
+    <a href="{{ url_for('reports.preview_report', version_id=sub.report_version_id, tab=tab_token) }}" class="btn ws-btn-role">Open PDF Preview &rarr;</a>
+  {% elif rtab in ('evidence', 'hashes') %}
+    {% for ev in rev.evidence_items %}
+      <div style="padding:12px; background:var(--ws-bg-surface); border:1px solid var(--ws-border); border-radius:8px; margin-bottom:10px;">
+        <strong>{{ ev.evidence_id }} &bull; {{ ev.filename }}</strong>
+        <div style="font-size:0.8rem; color:var(--ws-text-muted); margin-top:4px;">SHA-256: <code>{{ ev.sha256_hash }}</code></div>
+      </div>
+    {% else %}
+      <div class="ws-empty-mini">No evidence items registered.</div>
+    {% endfor %}
+  {% elif rtab == 'blockchain' %}
+    <a href="{{ url_for('dashboard.reviewer_blockchain_proofs', tab=tab_token, case_id=sub.case_id) }}" class="btn ws-btn-role">Open Blockchain Proof Inspector &rarr;</a>
+  {% elif rtab == 'custody' %}
+    <a href="{{ url_for('dashboard.reviewer_custody_timeline', tab=tab_token, case_id=sub.case_id) }}" class="btn ws-btn-role">Open Custody Timeline &amp; Mark Complete &rarr;</a>
+  {% elif rtab == 'tech' %}
+    {% if tech_findings %}
+      <p><strong>Status:</strong> {{ tech_findings.status }} (v{{ tech_findings.version_number }})</p>
+      <p style="margin-top:8px;">{{ tech_findings.technical_conclusion }}</p>
+    {% else %}
+      <div class="ws-empty-mini">No published technical findings yet.</div>
+    {% endif %}
+  {% elif rtab == 'findings' %}
+    <a href="{{ url_for('dashboard.reviewer_integrity_findings', tab=tab_token, case_id=sub.case_id) }}" class="btn ws-btn-role">Manage Review Findings ({{ findings|length }}) &rarr;</a>
+  {% elif rtab == 'decision' %}
+    <a href="{{ url_for('dashboard.reviewer_decisions', tab=tab_token, case_id=sub.case_id) }}" class="btn ws-btn-role">Open Decision Center &rarr;</a>
+  {% elif rtab == 'history' %}
+    {% for d in decisions %}
+      <div style="padding:10px; border-bottom:1px solid var(--ws-border);"><strong>{{ d.decision_ref }}</strong> &bull; {{ d.decision }} &bull; {{ d.remarks }}</div>
+    {% else %}
+      <div class="ws-empty-mini">No decisions recorded on this submission yet.</div>
+    {% endfor %}
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{# Reusable Dark-Theme Chart.js Card with Empty-State Illustration #}
+{% macro render_chart_card(canvas_id, title, subtitle='') -%}
+<article class="fr-chart-card">
+  <div class="fr-chart-card-head">
+    <h3 class="fr-chart-title">{{ title }}</h3>
+    {% if subtitle %}<div class="fr-chart-sub">{{ subtitle }}</div>{% endif %}
+  </div>
+  <div class="fr-chart-box">
+    <canvas id="{{ canvas_id }}" aria-label="{{ title }}"></canvas>
+    <div class="fr-chart-empty" style="display: none;">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-6"/>
+      </svg>
+      <span>No activity recorded yet.</span>
+    </div>
+  </div>
+</article>
+{%- endmacro %}

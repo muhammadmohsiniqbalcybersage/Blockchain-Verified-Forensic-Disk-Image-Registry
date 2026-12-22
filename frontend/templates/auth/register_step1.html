@@ -1,0 +1,134 @@
+{% from 'fr_visuals.html' import fr_identity %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Step 1: Personal Information | Forensic Registry</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icons/shield-check-logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/variables.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='fr-ui/animation.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='fr-ui/polish.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/3d_design_system.css') }}">
+  <script src="{{ url_for('static', filename='js/global_3d_fx.js') }}" defer></script>
+</head>
+<body>
+  <header class="auth-page-header">
+    <div class="container auth-header-inner">
+      <a href="{{ url_for('public.landing') }}" class="brand-link">
+        <img src="{{ url_for('static', filename='icons/shield-check-logo.svg') }}" alt="" width="38" height="38" class="brand-logo">
+        <div class="brand-text">
+          <span class="brand-name">FORENSIC REGISTRY</span>
+          <span class="brand-tagline">BLOCKCHAIN-VERIFIED EVIDENCE</span>
+        </div>
+      </a>
+      <a href="{{ url_for('public.landing') }}" class="btn btn-ghost">Back to Home</a>
+    </div>
+  </header>
+
+  <div style="background:#050d1f;padding:18px 0 6px;border-bottom:1px solid #162442;">
+    <div class="container">
+      <div class="step-progress" aria-label="Registration progress" style="margin-bottom:0;">
+        <div class="step-segment is-current">
+          <span class="step-indicator-dot">1</span>
+          <div class="step-meta">
+            <span class="step-num">STEP 01</span>
+            <span class="step-name">Personal Information</span>
+          </div>
+        </div>
+        <div class="step-segment is-upcoming">
+          <span class="step-indicator-dot">2</span>
+          <div class="step-meta">
+            <span class="step-num">STEP 02</span>
+            <span class="step-name">Wallet Verification</span>
+          </div>
+        </div>
+        <div class="step-segment is-upcoming">
+          <span class="step-indicator-dot">3</span>
+          <div class="step-meta">
+            <span class="step-num">STEP 03</span>
+            <span class="step-name">Admin Approval</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="fr-auth" style="--fr-auth-height: calc(100svh - 150px);">
+    {{ fr_identity(true) }}
+
+    <form method="POST" action="{{ url_for('auth.register_step1') }}" class="fr-fields" novalidate>
+      <input type="hidden" name="tab_binding_id" value="{{ tab_id }}">
+      <input type="hidden" name="registration_reference" value="{{ draft_ref }}">
+
+      <div class="fr-kicker">STEP 1 OF 3</div>
+      <h1 class="fr-title">Create Your Account</h1>
+      <p class="fr-desc">Provide your official forensic details. Wallet verification and administrator approval are required before activation.</p>
+
+      {% if error %}
+        <div class="fr-error" role="alert">{{ error }}</div>
+      {% endif %}
+
+      <div class="fr-pair">
+        <label for="full_name">
+          Full Name
+          <input type="text" id="full_name" name="full_name" value="{{ form_data.full_name }}" placeholder="e.g. Sara Khan" required>
+        </label>
+
+        <label for="email">
+          Official Email Address
+          <input type="email" id="email" name="email" value="{{ form_data.email }}" placeholder="name@forensicregistry.edu" required>
+        </label>
+      </div>
+
+      <div class="fr-pair">
+        <label for="department">
+          Department
+          <input type="text" id="department" name="department" value="{{ form_data.department }}" placeholder="e.g. Digital Evidence Review" required>
+        </label>
+
+        <label for="requested_role">
+          Requested Role
+          <select id="requested_role" name="requested_role" required>
+            <option value="" disabled {% if not form_data.requested_role %}selected{% endif %}>Select a role</option>
+            {% for role in roles %}
+              <option value="{{ role }}" {% if form_data.requested_role == role %}selected{% endif %}>{{ role }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+
+      <div class="fr-pair">
+        <label for="password">
+          Password (min 8 characters)
+          <span class="fr-password">
+            <input type="password" id="password" name="password" placeholder="Create a strong password" required autocomplete="new-password">
+            <button type="button" aria-label="Show password" onclick="var i=document.getElementById('password');var s=i.type==='password';i.type=s?'text':'password';this.textContent=s?'Hide':'Show';">Show</button>
+          </span>
+        </label>
+
+        <label for="confirm_password">
+          Confirm Password
+          <span class="fr-password">
+            <input type="password" id="confirm_password" name="confirm_password" placeholder="Re-enter password" required autocomplete="new-password">
+            <button type="button" aria-label="Show confirm password" onclick="var i=document.getElementById('confirm_password');var s=i.type==='password';i.type=s?'text':'password';this.textContent=s?'Hide':'Show';">Show</button>
+          </span>
+        </label>
+      </div>
+
+      <label class="fr-help" style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;">
+        <input type="checkbox" name="accept_policy" required style="margin-top:3px;">
+        <span>I accept the Forensic Registry Acceptable Use Policy and confirm that all forensic disk images remain local.</span>
+      </label>
+
+      <button type="submit" class="fr-submit">
+        <span>Continue to Wallet Verification</span>
+        <span aria-hidden="true">&rarr;</span>
+      </button>
+    </form>
+  </main>
+</body>
+</html>

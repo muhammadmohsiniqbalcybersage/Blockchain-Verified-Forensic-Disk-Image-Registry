@@ -1,0 +1,27 @@
+{# Centralized Avatar Macro with automatic initials fallback & multi-tab self-sync #}
+{% macro compute_initials(full_name) -%}
+  {%- set parts = (full_name or 'U').split() -%}
+  {{- ((parts[0][0] if parts else 'U') ~ (parts[1][0] if parts|length > 1 else ''))|upper -}}
+{%- endmacro %}
+
+{% macro render_avatar(picture_path, full_name, size='header', bg_color='', is_self=False, user_id='', alt_text='') -%}
+  {%- set pic = (picture_path or '')|trim -%}
+  {%- set inits = compute_initials(full_name) -%}
+  {%- set size_cls = 'fr-avatar-' ~ size -%}
+  <span
+    class="fr-avatar {{ size_cls }}"
+    {% if is_self %}data-avatar-self="1"{% endif %}
+    {% if user_id %}data-avatar-user-id="{{ user_id }}"{% endif %}
+    data-avatar-initials="{{ inits }}"
+    {% if bg_color %}style="background: {{ bg_color }};"{% endif %}
+  >
+    <img
+      src="{{ pic }}"
+      alt="{{ alt_text or (full_name ~ ' avatar') }}"
+      class="fr-avatar-img"
+      {% if not pic %}style="display: none;"{% endif %}
+      onerror="window.frAvatarImgError && window.frAvatarImgError(this)"
+    >
+    <span class="fr-avatar-initials" {% if pic %}style="display: none;"{% endif %}>{{ inits }}</span>
+  </span>
+{%- endmacro %}

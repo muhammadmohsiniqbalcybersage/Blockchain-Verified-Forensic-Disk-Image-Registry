@@ -1,0 +1,106 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px;">
+  <div>
+    <h1 class="ws-page-title">Evidence Registry</h1>
+    <p class="ws-page-subtitle">Register local E01 and DD forensic disk images with bounded-memory validation and immutable UID tracking.</p>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <a href="{{ url_for('dashboard.examiner_evidence_registry', tab=tab_token, export='csv') }}" class="btn btn-secondary">Export CSV</a>
+    <a href="{{ url_for('dashboard.examiner_evidence_register', tab=tab_token) }}" class="btn ws-btn-role">+ Register Evidence</a>
+  </div>
+</div>
+
+{% if error %}<div class="alert-box alert-error" style="margin-bottom:16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" style="margin-bottom:16px;">{{ success }}</div>{% endif %}
+
+<div class="ws-tabs" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+  <a href="{{ url_for('dashboard.examiner_evidence_registry', tab=tab_token, etab='registered') }}" class="btn {% if etab == 'registered' %}ws-btn-role{% else %}btn-ghost{% endif %}" style="padding:6px 14px; font-size:0.84rem;">Registered Evidence ({{ overview.stats.total }})</a>
+  <a href="{{ url_for('dashboard.examiner_evidence_register', tab=tab_token) }}" class="btn btn-ghost" style="padding:6px 14px; font-size:0.84rem;">Register Evidence</a>
+  <a href="{{ url_for('dashboard.examiner_evidence_registry', tab=tab_token, etab='queue') }}" class="btn {% if etab == 'queue' %}ws-btn-role{% else %}btn-ghost{% endif %}" style="padding:6px 14px; font-size:0.84rem;">Import Queue ({{ overview.import_jobs|length }})</a>
+  <a href="{{ url_for('dashboard.examiner_evidence_registry', tab=tab_token, etab='history') }}" class="btn {% if etab == 'history' %}ws-btn-role{% else %}btn-ghost{% endif %}" style="padding:6px 14px; font-size:0.84rem;">Registration History</a>
+</div>
+
+<div class="ws-stats-grid" style="grid-template-columns:repeat(auto-fit, minmax(175px, 1fr));">
+  <div class="ws-stat-card accent-cyan"><div class="ws-stat-top"><span class="ws-stat-label">Total Registered</span></div><div class="ws-stat-value">{{ overview.stats.total }}</div></div>
+  <div class="ws-stat-card accent-blue"><div class="ws-stat-top"><span class="ws-stat-label">E01 / DD Images</span></div><div class="ws-stat-value">{{ overview.stats.e01 }} / {{ overview.stats.dd }}</div></div>
+  <div class="ws-stat-card accent-amber"><div class="ws-stat-top"><span class="ws-stat-label">Pending Hashing</span></div><div class="ws-stat-value">{{ overview.stats.pending_hash }}</div></div>
+  <div class="ws-stat-card accent-green"><div class="ws-stat-top"><span class="ws-stat-label">Managed Storage</span></div><div class="ws-stat-value">{{ (overview.stats.total_bytes / (1024*1024))|round(2) }} MiB</div></div>
+</div>
+
+{% if etab == 'registered' %}
+  <form method="GET" action="{{ url_for('dashboard.examiner_evidence_registry') }}" class="ws-panel" style="display:flex; gap:10px; flex-wrap:wrap; padding:12px;">
+    <input type="hidden" name="tab" value="{{ tab_token }}">
+    <input type="hidden" name="etab" value="registered">
+    <input type="text" name="q" value="{{ search_q }}" class="form-control" style="max-width:280px;" placeholder="Search Evidence ID, filename, case ID...">
+    <select name="fmt" class="form-control" style="max-width:150px;">
+      <option value="All" {% if fmt_filter == 'All' %}selected{% endif %}>All Formats</option>
+      <option value="E01" {% if fmt_filter == 'E01' %}selected{% endif %}>E01 Only</option>
+      <option value="DD" {% if fmt_filter == 'DD' %}selected{% endif %}>DD Only</option>
+    </select>
+    <button type="submit" class="btn btn-secondary">Filter</button>
+  </form>
+
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Evidence ID</th><th>Filename</th><th>Case</th><th>Format / Size</th><th>Hash</th><th>Blockchain</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for ev in overview['items'] %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#22D3EE;">{{ ev.evidence_id }}</td>
+            <td><strong>{{ ev.filename }}</strong><div style="font-size:0.76rem; color:var(--ws-text-muted);">{{ ev.evidence_label or '' }}</div></td>
+            <td style="font-family:var(--font-mono);">{{ ev.case_id }}</td>
+            <td>{{ ev.evidence_format }} &bull; {{ (ev.file_size_bytes or 0) }} B</td>
+            <td><span class="status-pill status-pending">{{ ev.hash_status or 'Pending' }}</span></td>
+            <td><span class="status-pill status-pending">{{ ev.blockchain_status }}</span></td>
+            <td><a href="{{ url_for('dashboard.examiner_evidence_detail', evidence_id=ev.evidence_id, tab=tab_token) }}" class="btn btn-secondary" style="padding:4px 10px; font-size:0.8rem;">View Details</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" style="text-align:center; color:var(--ws-text-muted); padding:28px;">No registered evidence items yet. Click <strong>+ Register Evidence</strong> to import an E01 or DD image.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% elif etab == 'queue' %}
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Job Ref</th><th>Filename</th><th>Case</th><th>Progress</th><th>Stage</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for j in overview.import_jobs %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#22D3EE;">{{ j.job_ref }}</td>
+            <td>{{ j.original_filename }} ({{ j.file_format }})</td>
+            <td style="font-family:var(--font-mono);">{{ j.case_id }}</td>
+            <td>{{ j.processed_bytes }} / {{ j.total_bytes }} B</td>
+            <td>{{ j.current_stage }}</td>
+            <td><span class="status-pill {% if j.status == 'Completed' %}status-active{% elif j.status in ('Failed','Cancelled') %}status-rejected{% else %}status-pending{% endif %}">{{ j.status }}</span></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No import jobs recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% elif etab == 'history' %}
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Evidence</th><th>Case</th><th>Event</th><th>Actor</th><th>Details</th><th>Timestamp</th></tr></thead>
+      <tbody>
+        {% for h in overview.history %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#22D3EE;">{{ h.ev_code }}</td>
+            <td style="font-family:var(--font-mono);">{{ h.case_id }}</td>
+            <td>{{ h.event_type }}</td>
+            <td>{{ h.actor_name }}</td>
+            <td style="white-space:normal;">{{ h.details }}</td>
+            <td>{{ h.timestamp_utc[:16].replace('T',' ') }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No registration history events yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

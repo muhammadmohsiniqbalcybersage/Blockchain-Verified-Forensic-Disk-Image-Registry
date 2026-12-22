@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report Integrity Verification | Forensic Registry</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icons/shield-check-logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/variables.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/3d_design_system.css') }}">
+  <script src="{{ url_for('static', filename='js/global_3d_fx.js') }}" defer></script>
+</head>
+<body>
+  <header class="auth-page-header">
+    <div class="container auth-header-inner">
+      <a href="{{ url_for('public.landing') }}" class="brand-link">
+        <img src="{{ url_for('static', filename='icons/shield-check-logo.svg') }}" alt="" width="38" height="38" class="brand-logo">
+        <div class="brand-text">
+          <span class="brand-name">FORENSIC REGISTRY</span>
+          <span class="brand-tagline">REPORT QR VERIFICATION</span>
+        </div>
+      </a>
+      <a href="{{ url_for('public.landing') }}" class="btn btn-ghost">Back to Home</a>
+    </div>
+  </header>
+
+  <main class="auth-wrapper">
+    <div class="container">
+      <div class="auth-card auth-card-wide">
+        <span class="auth-step-label">REPORT INTEGRITY VERIFICATION</span>
+        <h1 class="auth-title">Verification Reference: {{ result.verification_ref }}</h1>
+
+        {% if not result.found %}
+          <div class="alert-box alert-error">No report version matches this verification reference.</div>
+        {% else %}
+          <div class="alert-box {% if result.stored_artifact_verified %}alert-success{% else %}alert-error{% endif %}">
+            <strong>Stored Artifact Status:</strong>
+            {% if result.stored_artifact_verified %}
+              Stored PDF artifact matches recorded SHA-256 digest.
+            {% else %}
+              WARNING — Stored PDF artifact does not match recorded SHA-256 digest!
+            {% endif %}
+          </div>
+
+          <div class="summary-grid">
+            <div><span class="summary-item-label">Report ID &amp; Version</span><span class="summary-item-value">{{ result.report_id }} (v{{ result.version_label }})</span></div>
+            <div><span class="summary-item-label">Case ID</span><span class="summary-item-value">{{ result.case_id }}</span></div>
+            <div><span class="summary-item-label">Report Type</span><span class="summary-item-value">{{ result.report_type }}</span></div>
+            <div><span class="summary-item-label">Status</span><span class="summary-item-value">{{ result.status }}</span></div>
+            <div style="grid-column: 1 / -1;"><span class="summary-item-label">Recorded SHA-256 Digest</span><span class="summary-item-value" style="font-family: var(--font-mono); font-size: 0.8rem;">{{ result.recorded_sha256 }}</span></div>
+          </div>
+
+          {% if result.supplied_pdf_verified is not none %}
+            <div class="alert-box {% if result.supplied_pdf_verified %}alert-success{% else %}alert-error{% endif %}" style="margin-top: 16px;">
+              <strong>Supplied PDF Comparison:</strong>
+              {% if result.supplied_pdf_verified %}
+                Supplied PDF copy VERIFIED (exact SHA-256 match).
+              {% else %}
+                MISMATCH DETECTED — Supplied PDF copy has been modified or does not match the recorded digest ({{ result.supplied_sha256 }}).
+              {% endif %}
+            </div>
+          {% endif %}
+
+          <form method="POST" enctype="multipart/form-data" class="auth-form">
+            <div class="form-group">
+              <label class="form-label">Verify a Supplied PDF Copy Against Recorded SHA-256</label>
+              <input type="file" name="pdf_file" accept="application/pdf,.pdf" class="form-control" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Verify Uploaded PDF</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </main>
+</body>
+</html>

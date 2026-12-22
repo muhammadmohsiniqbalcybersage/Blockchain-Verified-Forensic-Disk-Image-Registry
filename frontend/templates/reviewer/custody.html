@@ -1,0 +1,43 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header">
+  <h1 class="ws-page-title">Chain of Custody Review</h1>
+  <p class="ws-page-subtitle">Read-only chronological custody audit. Reviewers cannot accept, reject, or modify transfers.</p>
+</div>
+
+{% if error %}<div class="alert-box alert-error" style="margin-bottom:16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" style="margin-bottom:16px;">{{ success }}</div>{% endif %}
+
+{% if rev.selected_sub %}
+  <section class="ws-panel">
+    <h2 class="ws-panel-title" style="margin-bottom:10px;">Mark Custody Review Complete ({{ rev.selected_case.case_id }})</h2>
+    <form method="POST" action="{{ url_for('dashboard.reviewer_custody_timeline', tab=tab_token, case_id=rev.selected_case.case_id) }}" class="auth-form" style="margin-top:0;">
+      <input type="hidden" name="tab_token" value="{{ tab_token }}">
+      <input type="hidden" name="submission_id" value="{{ rev.selected_sub.id }}">
+      <input type="text" name="remarks" class="form-control" required placeholder="Custody assessment remarks (e.g. All handovers verified & accepted)">
+      <button type="submit" class="btn ws-btn-role">Mark Custody Review Complete</button>
+    </form>
+  </section>
+{% endif %}
+
+<div class="table-card">
+  <table class="data-table">
+    <thead><tr><th>Event Ref</th><th>Event</th><th>Evidence</th><th>Actor</th><th>Remarks</th><th>Timestamp</th></tr></thead>
+    <tbody>
+      {% for ev in timeline %}
+        <tr>
+          <td style="font-family:var(--font-mono); color:#A78BFA;">{{ ev.event_ref }}</td>
+          <td>{{ ev.event_type }}</td>
+          <td>{{ ev.ev_code }}</td>
+          <td>{{ ev.actor_name }}</td>
+          <td style="white-space:normal;">{{ ev.remarks }}</td>
+          <td>{{ ev.timestamp[:16].replace('T',' ') }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No custody events recorded for this case.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

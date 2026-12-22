@@ -1,0 +1,372 @@
+{% extends "layouts/workspace.html" %}
+{% block title %}Reports & Digital Certificates | Forensic Registry{% endblock %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px;">
+  <div>
+    <h1 class="ws-page-title" style="margin:0 0 4px;">Reports &amp; Digital Certificates</h1>
+    <p class="ws-page-subtitle" style="margin:0;color:#A4B5CE;">Generate, manage and independently verify forensic documents using cryptographic and blockchain proofs.</p>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <button type="button" class="btn btn-primary" onclick="rcSwitchTab('generate')">+ Generate Report</button>
+    <button type="button" class="btn btn-secondary" onclick="rcSwitchTab('verify')">Verify Document</button>
+    <button type="button" class="btn btn-secondary" onclick="rcSwitchTab('certificates')">Certificates</button>
+    <a href="{{ request.path }}?tab={{ tab_token }}" class="btn btn-ghost">Refresh</a>
+  </div>
+</div>
+
+<!-- 6 Dynamic KPI Cards -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;margin-bottom:22px;">
+  {% set kpi_cards = [
+    ('total', 'Total Reports', center_data.kpis.total_reports, '#22D3EE'),
+    ('blockchain_verified', 'Blockchain Verified', center_data.kpis.blockchain_verified, '#10B981'),
+    ('certificates', 'Digital Certificates', center_data.kpis.digital_certificates, '#06B6D4'),
+    ('pending_verification', 'Pending Verification', center_data.kpis.pending_verification, '#F59E0B'),
+    ('exceptions', 'Document Exceptions', center_data.kpis.document_exceptions, '#EF4444'),
+    ('revoked', 'Revoked Documents', center_data.kpis.revoked_documents, '#A78BFA')
+  ] %}
+  {% for key, label, val, accent in kpi_cards %}
+  <button type="button" class="ws-card rc-kpi-card" data-kpi="{{ key }}" onclick="rcFilterKpi('{{ key }}')"
+    style="text-align:left;cursor:pointer;border:1px solid {{ accent if active_kpi == key else '#263A59' }};background:#101D34;border-radius:12px;padding:16px;transition:border-color 0.2s;">
+    <div style="font-size:0.78rem;color:#A4B5CE;text-transform:uppercase;letter-spacing:0.04em;">{{ label }}</div>
+    <div style="font-size:1.75rem;font-weight:700;color:{{ accent }};margin-top:6px;">{{ val }}</div>
+  </button>
+  {% endfor %}
+</div>
+
+<!-- 7 Functional Horizontal Tabs -->
+<div class="rc-tabs" style="display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #263A59;padding-bottom:10px;margin-bottom:20px;">
+  {% set tabs = [
+    ('overview', 'Overview'),
+    ('generate', 'Generate Report'),
+    ('my_reports', 'My Reports'),
+    ('certificates', 'Digital Certificates'),
+    ('verify', 'Document Verification'),
+    ('proofs', 'Blockchain Proofs'),
+    ('history', 'Report History')
+  ] %}
+  {% for tid, tlabel in tabs %}
+  <button type="button" class="btn btn-sm rc-tab-btn {{ 'btn-primary' if active_tab == tid else 'btn-ghost' }}" data-tab="{{ tid }}" onclick="rcSwitchTab('{{ tid }}')">{{ tlabel }}</button>
+  {% endfor %}
+</div>
+
+<!-- TAB 1: OVERVIEW -->
+<div id="rc-panel-overview" class="rc-tab-panel" style="display:{{ 'block' if active_tab == 'overview' else 'none' }};">
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:20px;">
+    <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="margin:0;color:#F8FAFC;font-size:1.05rem;">Recently Generated Reports</h3>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="rcSwitchTab('my_reports')">View All →</button>
+      </div>
+      {% if center_data.reports %}
+      <div style="overflow-x:auto;">
+        <table class="ws-table" style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr style="border-bottom:1px solid #263A59;color:#A4B5CE;font-size:0.78rem;text-align:left;">
+              <th style="padding:8px;">Report / Version</th>
+              <th style="padding:8px;">Type</th>
+              <th style="padding:8px;">Case</th>
+              <th style="padding:8px;">Status</th>
+              <th style="padding:8px;">Blockchain</th>
+              <th style="padding:8px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in center_data.reports[:10] %}
+            <tr style="border-bottom:1px solid #1B2C4A;">
+              <td style="padding:10px 8px;">
+                <div style="font-weight:600;color:#F8FAFC;">{{ r.report_id }} <span style="color:#22D3EE;">v{{ r.version_label }}</span></div>
+                <div style="font-size:0.75rem;color:#A4B5CE;">{{ r.title }}</div>
+              </td>
+              <td style="padding:10px 8px;font-size:0.82rem;color:#CBD5E1;">{{ r.report_type }}</td>
+              <td style="padding:10px 8px;font-family:var(--font-mono);font-size:0.8rem;color:#22D3EE;">{{ r.case_id }}</td>
+              <td style="padding:10px 8px;">
+                <span class="badge {{ 'badge-danger' if r.status == 'Revoked' else ('badge-warning' if r.status == 'Superseded' else 'badge-success') }}">{{ r.status }}</span>
+              </td>
+              <td style="padding:10px 8px;">
+                <span class="badge {{ 'badge-success' if r.blockchain_status == 'Confirmed' else ('badge-danger' if r.blockchain_status == 'Failed' else 'badge-secondary') }}">{{ r.blockchain_status }}</span>
+              </td>
+              <td style="padding:10px 8px;white-space:nowrap;">
+                <a href="{{ url_for('reports.preview_report', version_id=r.version_id, tab=tab_token) }}" class="btn btn-xs btn-ghost">Preview</a>
+                <a href="{{ url_for('reports.download_report', version_id=r.version_id, tab=tab_token) }}" class="btn btn-xs btn-secondary">PDF</a>
+                {% if r.public_token %}
+                <a href="{{ url_for('reports.verify_document_portal', token=r.public_token) }}" target="_blank" class="btn btn-xs btn-ghost">Verify</a>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p style="color:#A4B5CE;">No reports generated yet. Use the <strong>Generate Report</strong> tab to issue an A4 PDF or Digital Certificate.</p>
+      {% endif %}
+    </div>
+
+    <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:18px;">
+      <h3 style="margin:0 0 12px;color:#F8FAFC;font-size:1.05rem;">Available Report Templates ({{ center_data.templates|length }})</h3>
+      <div style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
+        {% for tpl in center_data.templates %}
+        <div style="background:#13223C;border:1px solid #263A59;border-radius:10px;padding:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong style="font-size:0.85rem;color:#F8FAFC;">{{ tpl.report_type }}</strong>
+            <span class="badge {{ 'badge-info' if tpl.is_certificate else 'badge-secondary' }}">{{ 'Certificate' if tpl.is_certificate else 'Report' }}</span>
+          </div>
+          <div style="font-size:0.75rem;color:#A4B5CE;margin-top:4px;">{{ tpl.description }}</div>
+          <button type="button" class="btn btn-xs btn-primary" style="margin-top:8px;" onclick="rcSelectTemplate('{{ tpl.report_type }}')">Use Template</button>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: 5-STEP REPORT GENERATION WIZARD -->
+<div id="rc-panel-generate" class="rc-tab-panel" style="display:{{ 'block' if active_tab == 'generate' else 'none' }};">
+  <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:22px;">
+    <h3 style="margin:0 0 6px;color:#F8FAFC;">5-Step Forensic Report &amp; Certificate Wizard</h3>
+    <p style="margin:0 0 18px;color:#A4B5CE;font-size:0.86rem;">Select template, bind authorized case records, configure A4 security options, and optionally anchor commitment on-chain.</p>
+
+    <form id="rc-generate-form" onsubmit="return rcSubmitGenerate(event)">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">
+        <div class="form-group">
+          <label class="form-label">Step 1 — Report / Certificate Template</label>
+          <select id="rc-gen-type" name="report_type" class="form-control" required>
+            {% for rt in report_types %}
+            <option value="{{ rt }}">{{ rt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Step 2 — Authorized Case</label>
+          <select id="rc-gen-case" name="case_db_id" class="form-control" required>
+            {% for c in assigned_cases %}
+            <option value="{{ c.id }}">{{ c.case_id }} — {{ c.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Step 3 — Document Title</label>
+          <input type="text" id="rc-gen-title" name="title" class="form-control" placeholder="e.g., Official Forensic Case Dossier">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confidentiality Classification</label>
+          <select id="rc-gen-conf" name="confidentiality" class="form-control">
+            <option value="Restricted">Restricted</option>
+            <option value="Confidential">Confidential</option>
+            <option value="Court Exhibit">Court Exhibit</option>
+            <option value="Internal">Internal</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <label class="form-label">Step 4 — Included Document Sections</label>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;background:#13223C;padding:12px;border-radius:10px;border:1px solid #263A59;">
+          {% for skey, slabel in report_sections %}
+          <label style="display:flex;align-items:center;gap:8px;color:#E2E8F0;font-size:0.84rem;cursor:pointer;">
+            <input type="checkbox" name="sections" value="{{ skey }}" checked> {{ slabel }}
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;">
+        <div class="form-group">
+          <label class="form-label">Step 5 — Remarks / Attestation Note</label>
+          <textarea id="rc-gen-remarks" name="remarks" rows="2" class="form-control" placeholder="Optional forensic attestation remarks..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Issuance &amp; Blockchain Options</label>
+          <div style="display:flex;flex-direction:column;gap:8px;padding:10px;background:#13223C;border-radius:10px;border:1px solid #263A59;">
+            <label style="display:flex;align-items:center;gap:8px;color:#E2E8F0;font-size:0.85rem;">
+              <input type="checkbox" id="rc-gen-draft" name="draft_watermark"> Apply DRAFT Watermark
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;color:#22D3EE;font-size:0.85rem;">
+              <input type="checkbox" id="rc-gen-anchor" name="anchor_to_blockchain" checked> Anchor Document Commitment on Ganache Smart Contract
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div id="rc-gen-status" style="margin-top:12px;"></div>
+      <div style="margin-top:14px;display:flex;gap:10px;">
+        <button type="submit" class="btn btn-primary">Generate A4 PDF &amp; Compute SHA-256</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- TAB 3: MY REPORTS / ALL REPORTS -->
+<div id="rc-panel-my_reports" class="rc-tab-panel" style="display:{{ 'block' if active_tab == 'my_reports' else 'none' }};">
+  <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:18px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+      <h3 style="margin:0;color:#F8FAFC;">Authorized Reports Directory</h3>
+      <input type="search" id="rc-search-input" class="form-control" style="max-width:280px;" placeholder="Filter by Report ID, Case, Ref..." oninput="rcFilterTable(this.value)">
+    </div>
+    <div style="overflow-x:auto;">
+      <table id="rc-reports-table" class="ws-table" style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr style="border-bottom:1px solid #263A59;color:#A4B5CE;font-size:0.78rem;text-align:left;">
+            <th style="padding:8px;">Report &amp; Version</th>
+            <th style="padding:8px;">Type</th>
+            <th style="padding:8px;">Case</th>
+            <th style="padding:8px;">SHA-256 Digest</th>
+            <th style="padding:8px;">Status</th>
+            <th style="padding:8px;">Blockchain</th>
+            <th style="padding:8px;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in center_data.reports %}
+          <tr class="rc-report-row" data-cert="{{ r.is_certificate }}" style="border-bottom:1px solid #1B2C4A;">
+            <td style="padding:10px 8px;">
+              <div style="font-weight:600;color:#F8FAFC;">{{ r.report_id }} <span style="color:#22D3EE;">v{{ r.version_label }}</span></div>
+              <div style="font-size:0.74rem;color:#A4B5CE;">{{ r.verification_ref }}</div>
+            </td>
+            <td style="padding:10px 8px;font-size:0.82rem;color:#CBD5E1;">{{ r.report_type }}</td>
+            <td style="padding:10px 8px;font-family:var(--font-mono);font-size:0.8rem;color:#22D3EE;">{{ r.case_id }}</td>
+            <td style="padding:10px 8px;font-family:var(--font-mono);font-size:0.73rem;color:#94A3B8;max-width:190px;word-break:break-all;">{{ r.sha256_digest[:24] }}...</td>
+            <td style="padding:10px 8px;"><span class="badge {{ 'badge-danger' if r.status == 'Revoked' else ('badge-warning' if r.status == 'Superseded' else 'badge-success') }}">{{ r.status }}</span></td>
+            <td style="padding:10px 8px;"><span class="badge {{ 'badge-success' if r.blockchain_status == 'Confirmed' else 'badge-secondary' }}">{{ r.blockchain_status }}</span></td>
+            <td style="padding:10px 8px;display:flex;gap:6px;flex-wrap:wrap;">
+              <a href="{{ url_for('reports.preview_report', version_id=r.version_id, tab=tab_token) }}" class="btn btn-xs btn-ghost">Preview</a>
+              <a href="{{ url_for('reports.download_report', version_id=r.version_id, tab=tab_token) }}" class="btn btn-xs btn-secondary">Download</a>
+              {% if r.blockchain_status != 'Confirmed' and r.status != 'Revoked' %}
+              <button type="button" class="btn btn-xs btn-primary" onclick="rcAnchorReport({{ r.version_id }})">Anchor</button>
+              {% endif %}
+              {% if r.status != 'Revoked' %}
+              <button type="button" class="btn btn-xs btn-ghost" onclick="rcSignMetaMask({{ r.version_id }})">Sign EIP-712</button>
+              <button type="button" class="btn btn-xs btn-danger" onclick="rcPromptRevoke({{ r.version_id }}, '{{ r.report_id }} v{{ r.version_label }}')">Revoke</button>
+              {% endif %}
+              {% if r.public_token %}
+              <a href="{{ url_for('reports.verify_document_portal', token=r.public_token) }}" target="_blank" class="btn btn-xs btn-ghost">Public QR</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 4: DIGITAL CERTIFICATES -->
+<div id="rc-panel-certificates" class="rc-tab-panel" style="display:{{ 'block' if active_tab == 'certificates' else 'none' }};">
+  <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:18px;">
+    <h3 style="margin:0 0 12px;color:#F8FAFC;">Issued Digital Forensic Certificates</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;">
+      {% for r in center_data.reports if r.is_certificate %}
+      <div style="background:#13223C;border:1px solid #263A59;border-radius:12px;padding:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong style="color:#22D3EE;">{{ r.report_id }} v{{ r.version_label }}</strong>
+          <span class="badge {{ 'badge-danger' if r.status == 'Revoked' else 'badge-success' }}">{{ r.status }}</span>
+        </div>
+        <div style="font-size:0.86rem;color:#F8FAFC;margin-top:6px;">{{ r.report_type }}</div>
+        <div style="font-size:0.76rem;color:#A4B5CE;margin-top:4px;">Case: {{ r.case_id }} &bull; Chain: {{ r.blockchain_status }}</div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <a href="{{ url_for('reports.download_report', version_id=r.version_id, tab=tab_token) }}" class="btn btn-xs btn-secondary">Download PDF</a>
+          {% if r.public_token %}
+          <a href="{{ url_for('reports.verify_document_portal', token=r.public_token) }}" target="_blank" class="btn btn-xs btn-primary">Verify Certificate</a>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      <p style="color:#A4B5CE;">No digital certificates issued yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- TAB 5: DOCUMENT VERIFICATION -->
+<div id="rc-panel-verify" class="rc-tab-panel" style="display:{{ 'block' if active_tab == 'verify' else 'none' }};">
+  <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:20px;">
+    <h3 style="margin:0 0 8px;color:#F8FAFC;">Quick Document Verification</h3>
+    <p style="margin:0 0 14px;color:#A4B5CE;font-size:0.86rem;">Verify any PDF report by token/reference and optional file SHA-256 comparison, or open the <a href="{{ url_for('reports.verify_document_portal') }}" target="_blank" style="color:#22D3EE;">Public Verification Portal</a>.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div class="form-group">
+        <label class="form-label">Public Token, Verification Ref, or Report ID</label>
+        <input type="text" id="rc-verify-token" class="form-control" placeholder="e.g., VRF-..., token, or RPT-2026-00001">
+      </div>
+      <div class="form-group">
+        <label class="form-label">PDF File to Verify (Hashed Locally in Browser)</label>
+        <input type="file" id="rc-verify-file" accept="application/pdf,.pdf" class="form-control">
+      </div>
+    </div>
+    <button type="button" class="btn btn-primary" style="margin-top:10px;" onclick="rcRunQuickVerify()">Verify Document Integrity</button>
+    <div id="rc-verify-result" style="margin-top:14px;"></div>
+  </div>
+</div>
+
+<!-- TAB 6: BLOCKCHAIN PROOFS -->
+<div id="rc-panel-proofs" class="rc-tab-panel" style="display:{{ 'block' if active_tab == 'proofs' else 'none' }};">
+  <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:18px;">
+    <h3 style="margin:0 0 12px;color:#F8FAFC;">DocumentRegistry Smart Contract Proofs</h3>
+    <div style="overflow-x:auto;">
+      <table class="ws-table" style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr style="border-bottom:1px solid #263A59;color:#A4B5CE;font-size:0.78rem;text-align:left;">
+            <th style="padding:8px;">Report</th>
+            <th style="padding:8px;">Network / Block</th>
+            <th style="padding:8px;">Document Commitment</th>
+            <th style="padding:8px;">Transaction Hash</th>
+            <th style="padding:8px;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in center_data.blockchain_proofs %}
+          <tr style="border-bottom:1px solid #1B2C4A;">
+            <td style="padding:8px;color:#F8FAFC;">{{ p.report_id }} v{{ p.version_label }}</td>
+            <td style="padding:8px;color:#A4B5CE;">{{ p.network }} #{{ p.block_number or '—' }}</td>
+            <td style="padding:8px;font-family:var(--font-mono);font-size:0.73rem;color:#22D3EE;word-break:break-all;">{{ p.document_commitment }}</td>
+            <td style="padding:8px;font-family:var(--font-mono);font-size:0.73rem;color:#CBD5E1;word-break:break-all;">{{ p.tx_hash or '—' }}</td>
+            <td style="padding:8px;"><span class="badge {{ 'badge-success' if p.status == 'Confirmed' else 'badge-danger' }}">{{ p.status }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="padding:12px;color:#A4B5CE;">No document blockchain proofs recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 7: REPORT & VERIFICATION HISTORY -->
+<div id="rc-panel-history" class="rc-tab-panel" style="display:{{ 'block' if active_tab == 'history' else 'none' }};">
+  <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:18px;">
+    <h3 style="margin:0 0 12px;color:#F8FAFC;">Public &amp; Internal Document Verification History</h3>
+    <div style="overflow-x:auto;">
+      <table class="ws-table" style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr style="border-bottom:1px solid #263A59;color:#A4B5CE;font-size:0.78rem;text-align:left;">
+            <th style="padding:8px;">Timestamp (UTC)</th>
+            <th style="padding:8px;">Lookup Ref</th>
+            <th style="padding:8px;">Report</th>
+            <th style="padding:8px;">Channel</th>
+            <th style="padding:8px;">Result</th>
+            <th style="padding:8px;">Chain Check</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for v in center_data.verifications %}
+          <tr style="border-bottom:1px solid #1B2C4A;">
+            <td style="padding:8px;font-size:0.78rem;color:#A4B5CE;">{{ v.verified_at }}</td>
+            <td style="padding:8px;font-family:var(--font-mono);font-size:0.76rem;color:#CBD5E1;">{{ v.lookup_ref[:24] }}</td>
+            <td style="padding:8px;color:#F8FAFC;">{{ (v.report_id ~ ' v' ~ v.version_label) if v.report_id else '—' }}</td>
+            <td style="padding:8px;color:#A4B5CE;">{{ v.verification_channel }}</td>
+            <td style="padding:8px;"><span class="badge {{ 'badge-success' if v.match_status in ('AUTHENTIC', 'LOCAL_VERIFIED_PENDING_CHAIN') else 'badge-danger' }}">{{ v.match_status }}</span></td>
+            <td style="padding:8px;color:#CBD5E1;">{{ 'Verified' if v.blockchain_verified else 'Pending/Off-chain' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" style="padding:12px;color:#A4B5CE;">No document verifications logged yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/reports_center.js') }}"></script>
+{% endblock %}

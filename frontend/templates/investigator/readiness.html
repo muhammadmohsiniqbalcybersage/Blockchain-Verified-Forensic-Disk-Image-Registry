@@ -1,0 +1,43 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+  <div>
+    <h1 class="ws-page-title">Case Readiness Checklist</h1>
+    {% if selected_case %}
+      <p class="ws-page-subtitle">{{ selected_case.case_id }} &bull; {{ selected_case.title }} ({{ readiness.percentage }}% Ready)</p>
+    {% else %}
+      <p class="ws-page-subtitle">No investigation cases assigned yet.</p>
+    {% endif %}
+  </div>
+  {% if selected_case %}
+    <a href="{{ url_for('dashboard.investigator_dashboard', tab=tab_token, case_id=selected_case.case_id) }}" class="btn btn-ghost">&larr; Back to Dashboard</a>
+  {% else %}
+    <a href="{{ url_for('dashboard.investigator_dashboard', tab=tab_token) }}" class="btn btn-ghost">&larr; Back to Dashboard</a>
+  {% endif %}
+</div>
+
+{% if selected_case %}
+<div class="table-card">
+  <table class="data-table">
+    <thead><tr><th>#</th><th>Requirement</th><th>Status</th><th>Responsible</th><th>Missing Information / Next Step</th></tr></thead>
+    <tbody>
+      {% for r in readiness.requirements %}
+        <tr>
+          <td>0{{ r.num }}</td>
+          <td><strong>{{ r.title }}</strong></td>
+          <td><span class="status-pill {% if r.status == 'Completed' %}status-active{% elif r.status == 'Blocked' %}status-rejected{% else %}status-pending{% endif %}">{{ r.status }}</span></td>
+          <td>{{ r.responsible }}</td>
+          <td style="white-space: normal;">{{ r.missing or 'Requirement satisfied' }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="ws-panel" style="text-align: center; padding: 36px 24px;">
+  <h2 class="ws-panel-title">No Investigation Cases Assigned</h2>
+  <p class="ws-panel-subtitle">Once an Administrator assigns you to a case, all 8 readiness checkpoints will appear here.</p>
+</div>
+{% endif %}
+{% endblock %}

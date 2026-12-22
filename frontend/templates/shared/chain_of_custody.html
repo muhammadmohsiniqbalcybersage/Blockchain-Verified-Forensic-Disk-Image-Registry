@@ -1,0 +1,412 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px;">
+  <div>
+    <h1 class="ws-page-title">Chain of Custody</h1>
+    <p class="ws-page-subtitle">Track evidence possession, transfers and blockchain verification throughout the forensic lifecycle.</p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    {% if coc.role != 'reviewer' %}
+      <a href="?tab={{ tab_token }}&ctab=my_custody" class="btn ws-btn-role">+ Transfer Evidence</a>
+      <a href="?tab={{ tab_token }}&ctab=incoming" class="btn btn-secondary">Incoming Requests ({{ coc.counts.incoming }})</a>
+    {% endif %}
+    <button type="button" id="coc-sync-outbox-btn" class="btn btn-ghost">Sync Blockchain Outbox</button>
+    {% if coc.selected_case_db_id %}
+      <a id="coc-case-pdf-btn" href="/api/timeline/case-pdf/{{ coc.selected_case_db_id }}?tab={{ tab_token }}" class="btn btn-secondary">Case Activity PDF</a>
+    {% endif %}
+    <a href="/api/custody/export.csv?tab={{ tab_token }}" class="btn btn-ghost">Export CSV</a>
+  </div>
+</div>
+
+{% if coc.responsibility_panel %}
+  {% set rp = coc.responsibility_panel %}
+  <section class="ws-panel" id="coc-resp-panel" style="margin-bottom:18px; border-left:4px solid #22D3EE;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
+      <div>
+        <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.06em; color:#22D3EE; font-weight:700;">Current Case Responsibility</div>
+        <h2 class="ws-panel-title" style="margin:2px 0 0;">
+          <span id="rp-case-id">{{ rp.case_id }}</span> &bull; <span id="rp-case-title">{{ rp.title }}</span>
+        </h2>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <select id="coc-case-switcher" class="form-control" style="min-width:210px;">
+          {% for c in coc.cases_list %}
+            <option value="{{ c.id }}" data-case-code="{{ c.case_id }}" {% if c.id == coc.selected_case_db_id %}selected{% endif %}>{{ c.case_id }} — {{ c.title[:28] }}</option>
+          {% endfor %}
+        </select>
+        <span class="status-pill status-active" id="rp-case-status">{{ rp.status }}</span>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:12px;">
+      <div style="padding:10px 12px; background:#0A1428; border:1px solid #263A59; border-radius:8px; display:flex; align-items:center; gap:10px;">
+        <div id="rp-officer-avatar" style="width:38px; height:38px; border-radius:50%; background:#1E3A8A; display:flex; align-items:center; justify-content:center; font-weight:700; color:#22D3EE; overflow:hidden; flex-shrink:0;">
+          {% if rp.current_officer.avatar_url %}
+            <img src="{{ rp.current_officer.avatar_url }}" alt="{{ rp.current_officer.full_name }}" style="width:100%; height:100%; object-fit:cover;">
+          {% else %}
+            {{ rp.current_officer.full_name[:2]|upper }}
+          {% endif %}
+        </div>
+        <div style="min-width:0;">
+          <div style="font-size:0.72rem; color:var(--ws-text-muted);">Current Responsible Officer</div>
+          <div id="rp-officer-name" style="font-size:0.9rem; font-weight:700; color:#F8FAFC;">{{ rp.current_officer.full_name }}</div>
+          <div id="rp-officer-meta" style="font-size:0.74rem; color:#22D3EE;">{{ rp.current_officer.role }}{% if rp.current_officer.department %} &bull; {{ rp.current_officer.department }}{% endif %}</div>
+        </div>
+      </div>
+      <div style="padding:10px 12px; background:#0A1428; border:1px solid #263A59; border-radius:8px;">
+        <div style="font-size:0.72rem; color:var(--ws-text-muted);">Current Stage &amp; Pending Action</div>
+        <div id="rp-stage" style="font-size:0.88rem; font-weight:700; color:#F8FAFC;">{{ rp.current_stage }}</div>
+        <div id="rp-pending" style="font-size:0.75rem; color:#94A3B8; margin-top:2px;">{{ rp.pending_action }}</div>
+      </div>
+      <div style="padding:10px 12px; background:#0A1428; border:1px solid #263A59; border-radius:8px;">
+        <div style="font-size:0.72rem; color:var(--ws-text-muted);">Handover &amp; Timing</div>
+        <div style="font-size:0.78rem; color:#E2E8F0;">Prev: <strong id="rp-prev">{{ rp.previous_officer.full_name if rp.previous_officer else '—' }}</strong></div>
+        <div style="font-size:0.75rem; color:#94A3B8;">Time in Stage: <strong id="rp-time">{{ rp.time_in_stage }}</strong> &bull; Next: <span id="rp-next">{{ rp.next_expected_stage }}</span></div>
+      </div>
+      <div style="padding:10px 12px; background:#0A1428; border:1px solid #263A59; border-radius:8px;">
+        <div style="font-size:0.72rem; color:var(--ws-text-muted);">Timestamps &amp; Deadline</div>
+        <div style="font-size:0.76rem; color:#E2E8F0;">Assigned: <span id="rp-assigned">{{ rp.assigned_at }}</span></div>
+        <div style="font-size:0.76rem; color:#94A3B8;">Accepted: <span id="rp-accepted">{{ rp.accepted_at }}</span> &bull; Due: <span id="rp-deadline">{{ rp.deadline }}</span></div>
+      </div>
+    </div>
+
+    {% if rp.evidence_summary %}
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:8px;" id="rp-evidence-grid">
+        {% for evs in rp.evidence_summary %}
+          <div style="padding:8px 10px; background:#0F172A; border:1px solid #1E293B; border-radius:8px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div style="min-width:0;">
+              <div style="font-family:var(--font-mono); font-size:0.8rem; color:#22D3EE; font-weight:700;">{{ evs.evidence_id }} &bull; {{ evs.evidence_format }}</div>
+              <div style="font-size:0.74rem; color:#CBD5E1;">Custodian: <strong>{{ evs.custodian_label }}</strong> &bull; {{ evs.custody_status }}</div>
+              <div style="font-size:0.71rem; color:#94A3B8;">Integrity: {{ evs.integrity_status }} &bull; Blockchain: {{ evs.blockchain_status }}</div>
+            </div>
+            <a href="/api/timeline/evidence-pdf/{{ evs.id }}?tab={{ tab_token }}" class="btn btn-ghost" style="padding:4px 8px; font-size:0.72rem; flex-shrink:0;">Custody PDF</a>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% if not rp.has_formal_custody_transfers %}
+      <div style="margin-top:10px; font-size:0.78rem; color:#94A3B8;">No formal evidence custody transfers recorded. Case lifecycle and forensic activities are tracked below.</div>
+    {% endif %}
+  </section>
+{% endif %}
+
+<!-- 6 Clickable Summary Cards -->
+<div class="ws-stats-grid" style="grid-template-columns:repeat(auto-fit, minmax(160px, 1fr));">
+  <a href="?tab={{ tab_token }}&ctab=my_custody" class="ws-stat-card accent-cyan" style="text-decoration:none;"><div class="ws-stat-top"><span class="ws-stat-label">In My Custody</span></div><div class="ws-stat-value">{{ coc.counts.in_my_custody }}</div></a>
+  <a href="?tab={{ tab_token }}&ctab=incoming" class="ws-stat-card accent-amber" style="text-decoration:none;"><div class="ws-stat-top"><span class="ws-stat-label">Incoming Transfers</span></div><div class="ws-stat-value">{{ coc.counts.incoming }}</div></a>
+  <a href="?tab={{ tab_token }}&ctab=outgoing" class="ws-stat-card accent-blue" style="text-decoration:none;"><div class="ws-stat-top"><span class="ws-stat-label">Outgoing Transfers</span></div><div class="ws-stat-value">{{ coc.counts.outgoing }}</div></a>
+  <a href="?tab={{ tab_token }}&ctab=history" class="ws-stat-card accent-green" style="text-decoration:none;"><div class="ws-stat-top"><span class="ws-stat-label">Completed Transfers</span></div><div class="ws-stat-value">{{ coc.counts.completed }}</div></a>
+  <a href="?tab={{ tab_token }}&ctab=disputes" class="ws-stat-card accent-red" style="text-decoration:none;"><div class="ws-stat-top"><span class="ws-stat-label">Custody Alerts</span></div><div class="ws-stat-value">{{ coc.counts.alerts }}</div></a>
+  <a href="?tab={{ tab_token }}&ctab=proofs" class="ws-stat-card accent-purple" style="text-decoration:none;"><div class="ws-stat-top"><span class="ws-stat-label">Blockchain Confirmed</span></div><div class="ws-stat-value">{{ coc.counts.blockchain_confirmed }}</div></a>
+</div>
+
+<!-- 8 Workspace Tabs -->
+<div class="ws-tabs" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px;">
+  {% for k, lbl in [
+    ('overview', 'Overview'),
+    ('my_custody', 'My Custody'),
+    ('incoming', 'Incoming Requests'),
+    ('outgoing', 'Outgoing Requests'),
+    ('timeline', 'Custody Timeline'),
+    ('proofs', 'Blockchain Proofs'),
+    ('disputes', 'Disputes'),
+    ('history', 'History')
+  ] %}
+    <a href="?tab={{ tab_token }}&ctab={{ k }}" class="btn {% if ctab == k %}ws-btn-role{% else %}btn-ghost{% endif %}" style="padding:5px 11px; font-size:0.78rem;">{{ lbl }}</a>
+  {% endfor %}
+</div>
+
+<div id="coc-root" data-tab-token="{{ tab_token }}" data-role="{{ coc.role }}"></div>
+<div id="coc-alert-box" class="alert-box" hidden style="margin-bottom:16px;"></div>
+{% if error %}<div class="alert-box alert-error" style="margin-bottom:16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" style="margin-bottom:16px;">{{ success }}</div>{% endif %}
+
+{% if ctab == 'overview' or ctab == 'my_custody' %}
+  <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:18px;" class="admin-op-grid">
+    <section class="ws-panel" style="margin-bottom:0;">
+      <h2 class="ws-panel-title" style="margin-bottom:10px;">Evidence in Possession / Case Scope</h2>
+      <div class="table-card">
+        <table class="data-table">
+          <thead><tr><th>Evidence ID</th><th>Case</th><th>Custodian</th><th>Integrity</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for e in (coc.my_custody if ctab == 'my_custody' else coc.evidence_list) %}
+              <tr>
+                <td style="font-family:var(--font-mono); color:#22D3EE;">{{ e.evidence_id }}</td>
+                <td>{{ e.case_id }}</td>
+                <td>{{ e.custodian_name or '—' }}</td>
+                <td><span class="status-pill {% if e.integrity_status == 'Verified' %}status-active{% elif e.integrity_status == 'Mismatch' %}status-rejected{% else %}status-pending{% endif %}">{{ e.integrity_status }}</span></td>
+                <td style="display:flex; gap:6px;">
+                  <button type="button" class="btn btn-secondary coc-cert-btn" data-ev-id="{{ e.id }}" style="padding:3px 9px; font-size:0.75rem;">Certificate PDF</button>
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" style="text-align:center; color:var(--ws-text-muted); padding:20px;">No evidence items in this view.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ws-panel" style="margin-bottom:0;">
+      <h2 class="ws-panel-title" style="margin-bottom:10px;">Initiate Custody Transfer</h2>
+      {% if coc.role == 'reviewer' %}
+        <div class="ws-empty-mini">Independent Reviewers have read-only custody access and cannot initiate transfers.</div>
+      {% elif coc.my_custody and coc.recipients %}
+        <form id="coc-transfer-form" style="display:grid; gap:10px;">
+          <div>
+            <label class="form-label">Evidence in My Custody</label>
+            <select id="coc-ev-select" class="form-control">
+              {% for e in coc.my_custody %}
+                <option value="{{ e.id }}">{{ e.evidence_id }} &bull; {{ e.filename }} ({{ e.case_id }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Receiving Officer</label>
+            <select id="coc-to-select" class="form-control">
+              {% for r in coc.recipients %}
+                <option value="{{ r.id }}">{{ r.full_name }} ({{ r.assigned_role }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div>
+              <label class="form-label">Transfer Purpose</label>
+              <select id="coc-purpose" class="form-control">{% for p in coc.purposes %}<option value="{{ p }}">{{ p }}</option>{% endfor %}</select>
+            </div>
+            <div>
+              <label class="form-label">Transfer Type</label>
+              <select id="coc-type" class="form-control">{% for t in coc.transfer_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div><label class="form-label">Condition</label><input type="text" id="coc-cond" class="form-control" value="Intact &amp; Sealed"></div>
+            <div><label class="form-label">Destination Location</label><input type="text" id="coc-loc" class="form-control" value="Forensic Vault B"></div>
+          </div>
+          <label class="form-checkbox-row"><input type="checkbox" id="coc-preverify-chk" checked><span>Run real pre-transfer integrity verification (SHA-256/512 + Blockchain)</span></label>
+          <button type="submit" class="btn ws-btn-role">Submit Custody Transfer</button>
+        </form>
+      {% else %}
+        <div class="ws-empty-mini">No evidence currently in your custody to transfer.</div>
+      {% endif %}
+    </section>
+  </div>
+
+{% elif ctab == 'incoming' %}
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Transfer ID</th><th>Evidence / Case</th><th>From</th><th>Purpose</th><th>Pre-Check</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for t in coc.incoming %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#22D3EE;">{{ t.transfer_ref }}</td>
+            <td><strong>{{ t.ev_code }}</strong> ({{ t.case_id }})</td>
+            <td>{{ t.from_name }} ({{ t.from_role }})</td>
+            <td>{{ t.purpose }} &bull; {{ t.transfer_type }}</td>
+            <td><span class="status-pill status-active">{{ t.pre_verification_status or 'Pending' }}</span></td>
+            <td style="display:flex; gap:6px;">
+              <button type="button" class="btn ws-btn-role coc-accept-btn" data-trf-id="{{ t.id }}" style="padding:4px 10px; font-size:0.78rem;">Accept</button>
+              <button type="button" class="btn btn-ghost coc-reject-btn" data-trf-id="{{ t.id }}" style="padding:4px 10px; font-size:0.78rem;">Reject</button>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No incoming pending custody transfers.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+{% elif ctab == 'outgoing' %}
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Transfer ID</th><th>Evidence / Case</th><th>To</th><th>Purpose</th><th>Requested At</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for t in coc.outgoing %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#22D3EE;">{{ t.transfer_ref }}</td>
+            <td><strong>{{ t.ev_code }}</strong> ({{ t.case_id }})</td>
+            <td>{{ t.to_name }} ({{ t.to_role }})</td>
+            <td>{{ t.purpose }}</td>
+            <td style="font-size:0.76rem;">{{ t.requested_at[:19] }}</td>
+            <td><button type="button" class="btn btn-ghost coc-cancel-btn" data-trf-id="{{ t.id }}" style="padding:4px 10px; font-size:0.78rem;">Cancel</button></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No outgoing pending transfers.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+{% elif ctab == 'timeline' or ctab == 'proofs' %}
+  <section class="ws-panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+      <h2 class="ws-panel-title" style="margin:0;">{{ 'Blockchain Custody Commitment Proofs (CustodyRegistry.sol)' if ctab == 'proofs' else 'Unified Case Responsibility, Custody & Forensic Activity Timeline' }}</h2>
+      {% if ctab == 'timeline' %}
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" id="tl-sort-btn" class="btn btn-ghost" data-sort="desc" style="padding:4px 10px; font-size:0.76rem;">Newest First</button>
+          <button type="button" id="tl-expand-btn" class="btn btn-ghost" style="padding:4px 10px; font-size:0.76rem;">Expand All</button>
+          <button type="button" id="tl-collapse-btn" class="btn btn-ghost" style="padding:4px 10px; font-size:0.76rem;">Collapse All</button>
+        </div>
+      {% endif %}
+    </div>
+
+    {% if ctab == 'timeline' %}
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-bottom:14px; padding:12px; background:#0A1428; border:1px solid #263A59; border-radius:10px;" id="tl-filter-bar">
+        <select id="tl-cat" class="form-control">
+          <option value="ALL">All Categories</option>
+          <option value="CASE_RESPONSIBILITY">Case Responsibility</option>
+          <option value="EVIDENCE_CUSTODY">Evidence Custody</option>
+          <option value="FORENSIC_ACTIVITY">Forensic Activity</option>
+        </select>
+        <select id="tl-case" class="form-control">
+          <option value="">All Cases</option>
+          {% for c in coc.cases_list %}
+            <option value="{{ c.id }}" {% if c.id == coc.selected_case_db_id %}selected{% endif %}>{{ c.case_id }}</option>
+          {% endfor %}
+        </select>
+        <select id="tl-ev" class="form-control">
+          <option value="">All Evidence</option>
+          {% for e in coc.evidence_list %}
+            <option value="{{ e.id }}">{{ e.evidence_id }}</option>
+          {% endfor %}
+        </select>
+        <select id="tl-officer" class="form-control">
+          <option value="">All Officers</option>
+          {% for o in coc.officers_list %}
+            <option value="{{ o.id }}">{{ o.full_name }}</option>
+          {% endfor %}
+        </select>
+        <select id="tl-role" class="form-control">
+          <option value="">All Roles</option>
+          <option value="Administrator">Administrator</option>
+          <option value="Investigator">Investigator</option>
+          <option value="Forensic Examiner">Forensic Examiner</option>
+          <option value="Reviewer">Independent Reviewer</option>
+        </select>
+        <select id="tl-network" class="form-control">
+          <option value="">All Networks</option>
+          <option value="Ganache">Ganache</option>
+          <option value="Sepolia">Sepolia</option>
+        </select>
+        <input type="text" id="tl-search" class="form-control" placeholder="Search event, hash, ref...">
+        <button type="button" id="tl-reset-btn" class="btn btn-ghost">Reset Filters</button>
+      </div>
+
+      <div id="tl-vertical-list" style="position:relative; padding-left:26px; border-left:2px solid #263A59; margin-left:10px;">
+        {% for e in coc.unified_timeline %}
+          <div class="tl-event-card" data-event-uid="{{ e.event_uid }}" style="position:relative; padding:12px 14px; margin-bottom:12px; background:#0A1428; border:1px solid #263A59; border-left:4px solid {{ '#8B5CF6' if e.category == 'EVIDENCE_CUSTODY' else ('#22D3EE' if e.category == 'CASE_RESPONSIBILITY' else '#3B82F6') }}; border-radius:8px;">
+            <span style="position:absolute; left:-35px; top:14px; width:16px; height:16px; border-radius:50%; background:{{ '#8B5CF6' if e.category == 'EVIDENCE_CUSTODY' else ('#22D3EE' if e.category == 'CASE_RESPONSIBILITY' else '#3B82F6') }}; border:3px solid #070F1F;"></span>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div>
+                <strong style="color:#22D3EE;">#{{ e.seq_number }} &bull; {{ e.event_type }}</strong>
+                <span style="font-size:0.72rem; padding:2px 7px; border-radius:999px; background:#1E293B; color:#CBD5E1; margin-left:6px;">{{ e.category.replace('_', ' ') }}</span>
+                <span style="font-family:var(--font-mono); font-size:0.76rem; color:var(--ws-text-muted); margin-left:6px;">{{ e.case_id }}{% if e.evidence_id %} &bull; {{ e.evidence_id }}{% endif %}</span>
+              </div>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <span class="status-pill {% if 'Confirmed' in e.blockchain_status %}status-active{% else %}status-pending{% endif %}">{{ e.blockchain_status }}</span>
+                {% if e.reference_id %}
+                  <button type="button" class="btn btn-ghost tl-copy-ref-btn" data-ref="{{ e.reference_id }}" style="padding:3px 8px; font-size:0.72rem;">Copy Ref</button>
+                {% endif %}
+                <button type="button" class="btn btn-ghost tl-toggle-det-btn" style="padding:3px 8px; font-size:0.72rem;">Details</button>
+              </div>
+            </div>
+            <div style="font-size:0.8rem; color:#CBD5E1; margin-top:6px;">
+              <strong>{{ e.actor_name }}</strong> ({{ e.actor_role }}{% if e.actor_department %} &bull; {{ e.actor_department }}{% endif %}) &bull; {{ e.pkt_time }}
+            </div>
+            <div class="tl-event-details" style="display:none; margin-top:8px; padding-top:8px; border-top:1px solid #1E293B; font-size:0.76rem; color:#94A3B8; word-break:break-all;">
+              <div>{{ e.description }}</div>
+              {% if e.reference_id %}<div>Reference: <span style="font-family:var(--font-mono); color:#E2E8F0;">{{ e.reference_id }}</span></div>{% endif %}
+              {% if e.sha256_hash %}<div>SHA-256: <span style="font-family:var(--font-mono); color:#E2E8F0;">{{ e.sha256_hash }}</span></div>{% endif %}
+              {% if e.tx_hash %}<div>Tx ({{ e.network_name or 'Chain' }} #{{ e.block_number or '—' }}): <span style="font-family:var(--font-mono); color:#E2E8F0;">{{ e.tx_hash }}</span></div>{% endif %}
+              <div>Signature: {{ e.signature_status }}{% if e.is_historical %} &bull; Reconstructed Historical Record{% endif %}</div>
+            </div>
+          </div>
+        {% else %}
+          <div class="ws-empty-mini">No timeline events match the current filter.</div>
+        {% endfor %}
+      </div>
+    {% else %}
+      {% for e in coc.confirmed_proofs %}
+        <div style="padding:12px; margin-bottom:10px; background:#0A1428; border:1px solid #263A59; border-left:4px solid #8B5CF6; border-radius:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <strong style="color:#22D3EE;">#{{ e.seq_no or 1 }} &bull; {{ e.event_type }}</strong>
+              <span style="font-family:var(--font-mono); font-size:0.78rem; color:var(--ws-text-muted); margin-left:8px;">{{ e.event_id }} &bull; {{ e.ev_code }} ({{ e.case_id }})</span>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <span class="status-pill status-active">{{ e.proof_status or e.blockchain_status }}</span>
+              <button type="button" class="btn btn-ghost coc-verify-ev-btn" data-ev-str="{{ e.event_id }}" style="padding:3px 9px; font-size:0.74rem;">Verify On-Chain</button>
+            </div>
+          </div>
+          <div style="font-size:0.8rem; color:var(--ws-text-muted); margin-top:6px;">
+            Actor: <strong>{{ e.actor_name }}</strong> ({{ e.actor_role }}) &bull; UTC: {{ e.timestamp[:19] }} &bull; {{ e.remarks or '' }}
+          </div>
+          <div style="font-family:var(--font-mono); font-size:0.72rem; color:#94A3B8; margin-top:4px; word-break:break-all;">
+            Commitment: {{ e.event_commitment or '—' }}{% if e.proof_tx %} &bull; Block #{{ e.proof_block }} &bull; Tx: {{ e.proof_tx }}{% endif %}
+          </div>
+        </div>
+      {% else %}
+        <div class="ws-empty-mini">No blockchain custody proofs confirmed yet.</div>
+      {% endfor %}
+    {% endif %}
+  </section>
+
+{% elif ctab == 'disputes' %}
+  <section class="ws-panel">
+    <h2 class="ws-panel-title" style="margin-bottom:10px;">Custody Disputes &amp; Anomaly Alerts</h2>
+    {% if coc.evidence_list %}
+      <form id="coc-dispute-form" style="display:grid; grid-template-columns:1fr 1fr 2fr auto; gap:8px; margin-bottom:16px;">
+        <select id="dsp-ev" class="form-control">{% for e in coc.evidence_list %}<option value="{{ e.id }}">{{ e.evidence_id }}</option>{% endfor %}</select>
+        <input type="text" id="dsp-cat" class="form-control" value="Incorrect metadata" placeholder="Category">
+        <input type="text" id="dsp-desc" class="form-control" placeholder="Describe custody discrepancy or dispute...">
+        <button type="submit" class="btn ws-btn-role">Raise Dispute</button>
+      </form>
+    {% endif %}
+    <div class="table-card">
+      <table class="data-table">
+        <thead><tr><th>Dispute Ref</th><th>Evidence / Case</th><th>Category</th><th>Description</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for d in coc.disputes %}
+            <tr>
+              <td style="font-family:var(--font-mono); color:#EF4444;">{{ d.dispute_ref }}</td>
+              <td>{{ d.ev_code }} ({{ d.case_id }})</td>
+              <td>{{ d.category }}</td>
+              <td style="font-size:0.8rem;">{{ d.description }}</td>
+              <td><span class="status-pill {% if d.status == 'Resolved' %}status-active{% else %}status-pending{% endif %}">{{ d.status }}</span></td>
+              <td>{% if coc.role == 'admin' and d.status == 'Open' %}<button type="button" class="btn btn-secondary coc-resolve-dsp-btn" data-dsp-id="{{ d.id }}" style="padding:3px 9px; font-size:0.75rem;">Resolve</button>{% else %}—{% endif %}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" style="text-align:center; color:var(--ws-text-muted); padding:20px;">No custody disputes raised.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+{% elif ctab == 'history' %}
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Transfer ID</th><th>Evidence / Case</th><th>From &rarr; To</th><th>Purpose / Type</th><th>Status</th><th>Responded</th></tr></thead>
+      <tbody>
+        {% for t in coc.transfers %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#22D3EE;">{{ t.transfer_ref }}</td>
+            <td>{{ t.ev_code }} ({{ t.case_id }})</td>
+            <td>{{ t.from_name }} &rarr; {{ t.to_name }}</td>
+            <td>{{ t.purpose }} ({{ t.transfer_type }})</td>
+            <td><span class="status-pill {% if t.status == 'Accepted' %}status-active{% elif t.status in ('Rejected','Cancelled') %}status-rejected{% else %}status-pending{% endif %}">{{ t.status }}</span></td>
+            <td style="font-size:0.76rem;">{{ (t.responded_at or t.requested_at)[:19] }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No custody transfer history yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/chain_of_custody.js') }}" defer></script>
+{% endblock %}

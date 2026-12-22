@@ -1,0 +1,42 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header">
+  <h1 class="ws-page-title">Integrity Verification</h1>
+  <p class="ws-page-subtitle">Three-way comparison between Original Registered Hashes, Recalculated Local Hashes, and Blockchain Proof (Phase 14).</p>
+</div>
+
+<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:16px;" class="admin-op-grid">
+  <section class="ws-panel" style="margin-bottom:0;">
+    <h2 class="ws-panel-title" style="margin-bottom:10px;">A. Original Registered</h2>
+    {% if lab.selected_evidence %}
+      <div style="font-size:0.82rem; display:flex; flex-direction:column; gap:6px;">
+        <div><strong>Evidence:</strong> {{ lab.selected_evidence.evidence_id }}</div>
+        <div><strong>Scope:</strong> {{ lab.selected_evidence.hashing_scope or 'Full Container' }}</div>
+        <div><strong>SHA-256:</strong> <code style="word-break:break-all;">{{ lab.selected_evidence.sha256_hash[:20] }}...</code></div>
+        <div><strong>SHA-512:</strong> <code style="word-break:break-all;">{{ lab.selected_evidence.sha512_hash[:20] }}...</code></div>
+      </div>
+    {% else %}
+      <div class="ws-empty-mini">No evidence selected.</div>
+    {% endif %}
+  </section>
+
+  <section class="ws-panel" style="margin-bottom:0;">
+    <h2 class="ws-panel-title" style="margin-bottom:10px;">B. Recalculated Local</h2>
+    <div class="ws-empty-mini">Recalculation engine activates in Phase 14. Compatible hashing scopes are enforced before comparison.</div>
+  </section>
+
+  <section class="ws-panel" style="margin-bottom:0;">
+    <h2 class="ws-panel-title" style="margin-bottom:10px;">C. Blockchain Proof</h2>
+    {% if lab.selected_evidence %}
+      <div style="font-size:0.82rem; display:flex; flex-direction:column; gap:6px;">
+        <div><strong>Status:</strong> {{ lab.selected_evidence.blockchain_status }}</div>
+        <div><strong>Network:</strong> {{ lab.blockchain_monitor.network_name }}</div>
+        <div><strong>Tx Hash:</strong> {{ lab.selected_evidence.tx_hash or 'Not anchored yet' }}</div>
+      </div>
+    {% else %}
+      <div class="ws-empty-mini">No blockchain proof selected.</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

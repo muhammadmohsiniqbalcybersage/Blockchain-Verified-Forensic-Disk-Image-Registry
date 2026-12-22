@@ -1,0 +1,71 @@
+{% from 'fr_visuals.html' import fr_identity %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Investigator Login | Forensic Registry</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icons/shield-check-logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/variables.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='fr-ui/animation.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='fr-ui/polish.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/global_popups.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/3d_design_system.css') }}">
+  <script src="{{ url_for('static', filename='js/global_popups.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/global_3d_fx.js') }}" defer></script>
+</head>
+<body>
+  <header class="auth-page-header">
+    <div class="container auth-header-inner">
+      <a href="{{ url_for('public.landing') }}" class="brand-link">
+        <img src="{{ url_for('static', filename='icons/shield-check-logo.svg') }}" alt="" width="38" height="38" class="brand-logo">
+        <div class="brand-text">
+          <span class="brand-name">FORENSIC REGISTRY</span>
+          <span class="brand-tagline">BLOCKCHAIN-VERIFIED EVIDENCE</span>
+        </div>
+      </a>
+      <a href="{{ url_for('public.landing') }}" class="btn btn-ghost">Back to Home</a>
+    </div>
+  </header>
+
+  <main class="fr-auth" style="--fr-auth-height: calc(100svh - 74px);">
+    {{ fr_identity(false) }}
+
+    <form method="POST" action="{{ url_for('auth.login') }}" class="fr-fields" novalidate>
+      <div class="fr-kicker">AUTHORIZED ACCESS</div>
+      <h1 class="fr-title">Sign In to Forensic Registry</h1>
+      <p class="fr-desc">Enter your approved official email address and password. No wallet connection is required for normal login.</p>
+
+      {% if error %}
+        <div class="fr-error" role="alert">{{ error }}</div>
+      {% endif %}
+
+      <label for="email">
+        Email Address
+        <input type="email" id="email" name="email" value="{{ email_value }}" placeholder="name@forensicregistry.edu" required autocomplete="email">
+      </label>
+
+      <label for="password">
+        Password
+        <span class="fr-password">
+          <input type="password" id="password" name="password" placeholder="Enter your password" required autocomplete="current-password">
+          <button type="button" id="toggle-login-pw" aria-label="Show password" onclick="var i=document.getElementById('password');var s=i.type==='password';i.type=s?'text':'password';this.setAttribute('aria-label',s?'Hide password':'Show password');this.textContent=s?'Hide':'Show';">Show</button>
+        </span>
+      </label>
+
+      <button type="submit" class="fr-submit">
+        <span>Sign In</span>
+        <span aria-hidden="true">&rarr;</span>
+      </button>
+
+      <div class="fr-help" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <span>Need an investigator account?</span>
+        <a href="{{ url_for('auth.register_step1') }}">Request Access &rarr;</a>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

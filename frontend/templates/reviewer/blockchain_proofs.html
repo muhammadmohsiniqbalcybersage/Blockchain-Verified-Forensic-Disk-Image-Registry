@@ -1,0 +1,64 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+  <div>
+    <h1 class="ws-page-title">Blockchain Proof Inspection</h1>
+    <p class="ws-page-subtitle">Read-only verification of on-chain commitments, network chain IDs, and smart contract receipts.</p>
+  </div>
+  <a href="{{ url_for('dashboard.reviewer_blockchain_proofs', tab=tab_token) }}" class="btn btn-secondary">Refresh Verification</a>
+</div>
+
+<div id="rev-bc-alert" class="alert-box" hidden style="margin-bottom:16px;"></div>
+
+<section class="ws-panel">
+  <div class="ws-panel-header">
+    <h2 class="ws-panel-title">Network &amp; Proof Status</h2>
+    <span class="status-pill {% if rev.blockchain_monitor.connected %}status-active{% else %}status-pending{% endif %}">{{ 'Connected' if rev.blockchain_monitor.connected else 'Unavailable' }}</span>
+  </div>
+  <div class="summary-grid" style="margin-top:0;">
+    <div><span class="summary-item-label">Network</span><span class="summary-item-value">{{ rev.blockchain_monitor.network_name }}</span></div>
+    <div><span class="summary-item-label">Expected / Actual Chain ID</span><span class="summary-item-value">{{ rev.blockchain_monitor.expected_chain_id or '—' }} / {{ rev.blockchain_monitor.actual_chain_id or '—' }}</span></div>
+    <div><span class="summary-item-label">Latest Block</span><span class="summary-item-value">{{ rev.blockchain_monitor.latest_block or '—' }}</span></div>
+    <div><span class="summary-item-label">Contract Status</span><span class="summary-item-value">{{ rev.blockchain_monitor.contract_status }}</span></div>
+  </div>
+</section>
+
+{% if rev.evidence_items %}
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Evidence ID</th><th>Filename</th><th>Blockchain Status</th><th>Transaction Hash</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for ev in rev.evidence_items %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#A78BFA;">{{ ev.evidence_id }}</td>
+            <td>{{ ev.filename }}</td>
+            <td><span class="status-pill status-pending">{{ ev.blockchain_status }}</span></td>
+            <td style="font-family:var(--font-mono); font-size:0.75rem;">{{ (ev.tx_hash or '—')[:20] }}...</td>
+            <td><button type="button" class="btn ws-btn-role rev-verify-bc" data-ev-id="{{ ev.id }}" style="padding:4px 10px; font-size:0.78rem;">Verify On-Chain</button></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.rev-verify-bc').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const res = await fetch('/api/blockchain/verify?tab={{ tab_token }}', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ evidence_db_id: parseInt(btn.getAttribute('data-ev-id'), 10) })
+    });
+    const d = await res.json();
+    const box = document.getElementById('rev-bc-alert');
+    box.hidden = false;
+    box.textContent = `${d.result}: ${d.detail || ('Block #' + d.block_number + ' (' + d.verification_ref + ')')}`;
+    box.className = 'alert-box ' + (d.result === 'Commitment Match' ? 'alert-success' : 'alert-error');
+  });
+});
+</script>
+{% endblock %}

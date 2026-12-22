@@ -1,0 +1,511 @@
+{% extends 'base.html' %}
+{% from 'fr_visuals.html' import fr_scene %}
+
+{% block title %}Forensic Registry | Blockchain-Verified Forensic Disk Image Registry{% endblock %}
+
+{% block content %}
+<!-- =========================================================
+     01. HERO SECTION (Reusing existing fr_scene animation)
+     ========================================================= -->
+<section class="hero-section" id="hero">
+  <div class="hero-bg-glow" aria-hidden="true"></div>
+  <div class="container hero-grid">
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="status-dot status-dot-cyan" aria-hidden="true"></span>
+        <span>DIGITAL FORENSICS &bull; BLOCKCHAIN SECURITY</span>
+      </div>
+
+      <h1 class="hero-title">
+        Blockchain-Verified<br>
+        <span class="text-gradient-cyan">Forensic Disk Image</span><br>
+        Registry
+      </h1>
+
+      <p class="hero-subheadline">
+        Digital Evidence. Cryptographic Integrity. Verifiable Trust.
+      </p>
+
+      <p class="hero-description">
+        A blockchain-integrated digital forensic investigation platform designed to register forensic disk images, verify cryptographic integrity, maintain evidence custody, support independent review and generate verifiable forensic reports.
+      </p>
+
+      <div class="hero-actions">
+        <a href="#features" class="btn btn-primary btn-lg">Explore Platform</a>
+        <a href="#how-it-works" class="btn btn-secondary btn-lg">How It Works</a>
+      </div>
+
+      <ul class="hero-trust-list" aria-label="Platform guarantees">
+        <li class="hero-trust-item">
+          <svg class="trust-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16.5 5.5L8.2 14L3.5 9.3" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Local Evidence Storage</span>
+        </li>
+        <li class="hero-trust-item">
+          <svg class="trust-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16.5 5.5L8.2 14L3.5 9.3" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>SHA-256 &amp; SHA-512</span>
+        </li>
+        <li class="hero-trust-item">
+          <svg class="trust-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16.5 5.5L8.2 14L3.5 9.3" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Ethereum Blockchain</span>
+        </li>
+        <li class="hero-trust-item">
+          <svg class="trust-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16.5 5.5L8.2 14L3.5 9.3" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Three-Way Verification</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="hero-visual" aria-label="Animated forensic disk image and blockchain verification illustration">
+      <div class="hero-illustration-frame">
+        {{ fr_scene('home') }}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     02. COMPLETE PLATFORM FEATURES (6 CATEGORIES)
+     ========================================================= -->
+<section class="section features-section" id="features">
+  <div class="container">
+    <div class="section-header reveal-on-scroll">
+      <span class="section-badge">COMPLETE PLATFORM CAPABILITIES</span>
+      <h2 class="section-title">Six Integrated Forensic &amp; Blockchain Pillars</h2>
+      <p class="section-subtitle">
+        Every capability below reflects implemented application modules across authentication, investigation management, local E01/DD hashing, Ethereum anchoring, custody, and reporting.
+      </p>
+    </div>
+
+    <div class="fr-cat-grid">
+      <article class="fr-cat-card reveal-on-scroll">
+        <div class="fr-cat-head"><span class="fr-cat-code">CATEGORY A</span><span class="fr-cat-dot" style="background:#2563EB;"></span></div>
+        <h3 class="fr-cat-title">Secure Identity &amp; Access</h3>
+        <ul class="fr-cat-list">
+          <li>Secure Email &amp; Password Authentication</li>
+          <li>MetaMask Wallet Ownership Verification</li>
+          <li>Digital Signature Verification</li>
+          <li>Administrator Account Approval</li>
+          <li>Role-Based Access Control</li>
+          <li>Independent Multi-Tab Sessions</li>
+          <li>Account Security Management</li>
+        </ul>
+      </article>
+
+      <article class="fr-cat-card reveal-on-scroll">
+        <div class="fr-cat-head"><span class="fr-cat-code">CATEGORY B</span><span class="fr-cat-dot" style="background:#10B981;"></span></div>
+        <h3 class="fr-cat-title">Investigation Management</h3>
+        <ul class="fr-cat-list">
+          <li>Case Creation &amp; Management</li>
+          <li>Investigation Team Assignment</li>
+          <li>Case Priority Management</li>
+          <li>Investigation Notes</li>
+          <li>Examination Requests</li>
+          <li>Structured Investigation Findings</li>
+          <li>Case Lifecycle Tracking</li>
+          <li>Correction Workflow</li>
+        </ul>
+      </article>
+
+      <article class="fr-cat-card reveal-on-scroll">
+        <div class="fr-cat-head"><span class="fr-cat-code">CATEGORY C</span><span class="fr-cat-dot" style="background:#06B6D4;"></span></div>
+        <h3 class="fr-cat-title">Digital Forensic Evidence</h3>
+        <ul class="fr-cat-list">
+          <li>E01 &amp; DD Evidence Registration</li>
+          <li>Local Evidence Storage</li>
+          <li>Evidence Metadata Management</li>
+          <li>SHA-256 Hash Generation</li>
+          <li>SHA-512 Hash Generation</li>
+          <li>Large File Streaming</li>
+          <li>Processing Queue</li>
+          <li>Evidence Integrity Monitoring</li>
+        </ul>
+      </article>
+
+      <article class="fr-cat-card reveal-on-scroll">
+        <div class="fr-cat-head"><span class="fr-cat-code">CATEGORY D</span><span class="fr-cat-dot" style="background:#22D3EE;"></span></div>
+        <h3 class="fr-cat-title">Blockchain Intelligence</h3>
+        <ul class="fr-cat-list">
+          <li>Ethereum Smart Contract Integration</li>
+          <li>Ganache Local Network</li>
+          <li>Ethereum Sepolia Testnet Support</li>
+          <li>Cryptographic Commitment Anchoring</li>
+          <li>Blockchain Visualizer</li>
+          <li>Block &amp; Transaction Explorer</li>
+          <li>Three-Way Integrity Verification</li>
+          <li>Integrity Mismatch Detection</li>
+        </ul>
+      </article>
+
+      <article class="fr-cat-card reveal-on-scroll">
+        <div class="fr-cat-head"><span class="fr-cat-code">CATEGORY E</span><span class="fr-cat-dot" style="background:#8B5CF6;"></span></div>
+        <h3 class="fr-cat-title">Custody &amp; Independent Review</h3>
+        <ul class="fr-cat-list">
+          <li>Chain of Custody</li>
+          <li>Secure Evidence Handover</li>
+          <li>MetaMask Digital Signatures</li>
+          <li>Sender &amp; Receiver Verification</li>
+          <li>Independent Forensic Review</li>
+          <li>Review Checklist &amp; Correction Requests</li>
+          <li>Administrative Approval &amp; Final Closure</li>
+        </ul>
+      </article>
+
+      <article class="fr-cat-card reveal-on-scroll">
+        <div class="fr-cat-head"><span class="fr-cat-code">CATEGORY F</span><span class="fr-cat-dot" style="background:#F59E0B;"></span></div>
+        <h3 class="fr-cat-title">Reporting &amp; Administration</h3>
+        <ul class="fr-cat-list">
+          <li>Professional PDF Reports &amp; Certificates</li>
+          <li>Blockchain Proof &amp; Integrity Reports</li>
+          <li>QR-Based Document Verification</li>
+          <li>Complete Case Dossier</li>
+          <li>Centralized Administrative Monitoring</li>
+          <li>Audit Logs &amp; Notifications</li>
+          <li>Database Backup &amp; Restore</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     03. FOUR SPECIALIZED ROLES SECTION
+     ========================================================= -->
+<section class="section fr-roles-section" id="roles">
+  <div class="container">
+    <div class="section-header reveal-on-scroll">
+      <span class="section-badge">ROLE-BASED WORKSPACES</span>
+      <h2 class="section-title">Four Specialized Roles. One Connected Investigation.</h2>
+      <p class="section-subtitle">
+        Strict separation of duties ensures no single participant can alter evidence, bypass independent review, or silently close a forensic case.
+      </p>
+    </div>
+
+    <div class="fr-roles-grid">
+      <article class="fr-role-card role-accent-blue reveal-on-scroll">
+        <div class="fr-role-pill" style="color:#60A5FA;border-color:rgba(37,99,235,0.45);background:rgba(37,99,235,0.12);">ADMINISTRATOR</div>
+        <h3>Administration Center</h3>
+        <p class="fr-role-desc">Centralized management and oversight.</p>
+        <ul class="fr-role-list">
+          <li>User Approval</li>
+          <li>Case Creation</li>
+          <li>Team Assignment</li>
+          <li>System Monitoring</li>
+          <li>Complete Reports</li>
+          <li>Final Case Closure</li>
+        </ul>
+      </article>
+
+      <article class="fr-role-card role-accent-emerald reveal-on-scroll">
+        <div class="fr-role-pill" style="color:#34D399;border-color:rgba(16,185,129,0.45);background:rgba(16,185,129,0.12);">INVESTIGATOR</div>
+        <h3>Investigation Center</h3>
+        <p class="fr-role-desc">Structured investigation management.</p>
+        <ul class="fr-role-list">
+          <li>Assigned Cases</li>
+          <li>Investigation Notes</li>
+          <li>Examination Requests</li>
+          <li>Investigation Findings</li>
+          <li>Evidence Acceptance</li>
+          <li>Review Submission</li>
+        </ul>
+      </article>
+
+      <article class="fr-role-card role-accent-cyan reveal-on-scroll">
+        <div class="fr-role-pill" style="color:#22D3EE;border-color:rgba(6,182,212,0.45);background:rgba(6,182,212,0.12);">FORENSIC EXAMINER</div>
+        <h3>Forensic Laboratory</h3>
+        <p class="fr-role-desc">Technical forensic evidence processing.</p>
+        <ul class="fr-role-list">
+          <li>Evidence Registration</li>
+          <li>Cryptographic Hashing</li>
+          <li>Blockchain Anchoring</li>
+          <li>Integrity Verification</li>
+          <li>Chain of Custody</li>
+          <li>Examination Reports</li>
+        </ul>
+      </article>
+
+      <article class="fr-role-card role-accent-purple reveal-on-scroll">
+        <div class="fr-role-pill" style="color:#A78BFA;border-color:rgba(139,92,246,0.45);background:rgba(139,92,246,0.12);">INDEPENDENT REVIEWER</div>
+        <h3>Review Center</h3>
+        <p class="fr-role-desc">Independent forensic quality assurance.</p>
+        <ul class="fr-role-list">
+          <li>Evidence Verification</li>
+          <li>Blockchain Proof Review</li>
+          <li>Review Checklist</li>
+          <li>Correction Requests</li>
+          <li>Review Decisions</li>
+          <li>Independent Review Reports</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     04. HOW IT WORKS — 10-STAGE GRAPHICAL WORKFLOW
+     ========================================================= -->
+<section class="section workflow-section" id="how-it-works">
+  <div class="container">
+    <div class="section-header reveal-on-scroll">
+      <span class="section-badge">END-TO-END LIFECYCLE</span>
+      <h2 class="section-title">How Forensic Registry Works</h2>
+      <p class="section-subtitle">
+        A ten-stage accountability workflow connecting all four roles from registration and local hashing to blockchain anchoring, independent review, and final closure.
+      </p>
+    </div>
+
+    <div class="fr-workflow-10">
+      {% set wf_stages = [
+        ('01', 'Secure Registration & Approval', 'User + Administrator', 'MetaMask wallet signature verification followed by Admin approval.'),
+        ('02', 'Case Creation & Team Assignment', 'Administrator', 'Admin creates case and assigns Investigator, Examiner, and Reviewer.'),
+        ('03', 'Investigation & Examination Request', 'Investigator', 'Investigator accepts case, logs notes, and requests disk examination.'),
+        ('04', 'Forensic Evidence Registration', 'Forensic Examiner', 'Examiner imports local E01/DD image and records acquisition metadata.'),
+        ('05', 'SHA-256 & SHA-512 Hash Generation', 'Forensic Examiner', 'Python streaming engine computes dual cryptographic digests locally.'),
+        ('06', 'Blockchain Commitment Anchoring', 'Forensic Examiner', 'Cryptographic commitment anchored via Web3.py to Solidity smart contract.'),
+        ('07', 'Three-Way Integrity Verification', 'Examiner / Reviewer', 'Compares baseline hashes, recalculated bytes, and on-chain commitment.'),
+        ('08', 'Examination Findings & Handover', 'Examiner → Investigator', 'Technical findings published and custody transferred via signed handover.'),
+        ('09', 'Independent Forensic Review', 'Independent Reviewer', 'Reviewer verifies hashes, proofs, and custody checklist independently.'),
+        ('10', 'Administrative Approval & Closure', 'Administrator', 'Admin reviews final approval, closes case, and archives dossier.')
+      ] %}
+      {% for num, title, role_lbl, desc in wf_stages %}
+        <article class="fr-wf-card reveal-on-scroll">
+          <div class="fr-wf-top">
+            <span class="step-badge">STAGE {{ num }}</span>
+            <span class="fr-wf-role">{{ role_lbl }}</span>
+          </div>
+          <h3>{{ title }}</h3>
+          <p>{{ desc }}</p>
+        </article>
+      {% endfor %}
+    </div>
+
+    <div class="fr-correction-loop reveal-on-scroll">
+      <span class="fr-loop-badge">CORRECTION LOOP</span>
+      <span><strong>Independent Review (Stage 09) &rarr; Investigator (Stage 03/08):</strong> When revisions or clarifications are required, the Reviewer returns the submission with structured findings; the Investigator resolves and resubmits a new report version without overwriting history.</span>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     05. THREE-WAY INTEGRITY VERIFICATION SHOWCASE
+     ========================================================= -->
+<section class="section fr-threeway-section" id="three-way-verification">
+  <div class="container">
+    <div class="section-header reveal-on-scroll">
+      <span class="section-badge badge-amber">ILLUSTRATIVE EXAMPLE &bull; CORE VERIFICATION ENGINE</span>
+      <h2 class="section-title">Three Layers of Verification. One Integrity Decision.</h2>
+      <p class="section-subtitle">
+        The verification engine confirms consistency across the protected evidence baseline, freshly recalculated file bytes, and the immutable Ethereum smart contract commitment.
+      </p>
+    </div>
+
+    <div class="fr-threeway-grid reveal-on-scroll">
+      <article class="fr-layer-card">
+        <span class="fr-layer-tag">PANEL 01</span>
+        <h3>Original Registered Hashes</h3>
+        <ul>
+          <li>SHA-256 Digest</li>
+          <li>SHA-512 Digest</li>
+          <li>Protected Baseline</li>
+        </ul>
+        <code class="fr-mini-hash">ae7f0fbbfa5fb4b3...fcafbf9fc41c (Example)</code>
+      </article>
+
+      <article class="fr-layer-card">
+        <span class="fr-layer-tag">PANEL 02</span>
+        <h3>Freshly Recalculated Hashes</h3>
+        <ul>
+          <li>Current Evidence File</li>
+          <li>Recalculated SHA-256</li>
+          <li>Recalculated SHA-512</li>
+        </ul>
+        <code class="fr-mini-hash">ae7f0fbbfa5fb4b3...fcafbf9fc41c (Example)</code>
+      </article>
+
+      <article class="fr-layer-card">
+        <span class="fr-layer-tag">PANEL 03</span>
+        <h3>Blockchain Commitment</h3>
+        <ul>
+          <li>Ethereum Smart Contract</li>
+          <li>Registered Commitment</li>
+          <li>On-Chain Verification</li>
+        </ul>
+        <code class="fr-mini-hash">0x66d414bdf07000e3...c2e9648e6e (Example)</code>
+      </article>
+    </div>
+
+    <div class="fr-engine-outcomes reveal-on-scroll">
+      <div class="fr-outcome outcome-green"><span class="status-dot status-dot-emerald"></span><strong>Integrity Verified</strong> &mdash; All three layers match</div>
+      <div class="fr-outcome outcome-red"><span class="status-dot" style="background:#EF4444;"></span><strong>Integrity Mismatch</strong> &mdash; Tampering or discrepancy detected</div>
+      <div class="fr-outcome outcome-amber"><span class="status-dot" style="background:#F59E0B;"></span><strong>Verification Inconclusive</strong> &mdash; Network or source check incomplete</div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     06. BLOCKCHAIN ARCHITECTURE SHOWCASE
+     ========================================================= -->
+<section class="section fr-blockchain-section" id="blockchain-architecture">
+  <div class="container">
+    <div class="section-header reveal-on-scroll">
+      <span class="section-badge">BLOCKCHAIN ARCHITECTURE</span>
+      <h2 class="section-title">From Digital Evidence to Blockchain Proof</h2>
+      <p class="section-subtitle">
+        Original evidence remains local. Only cryptographic commitments are anchored on the blockchain.
+      </p>
+    </div>
+
+    <div class="fr-pipeline-row reveal-on-scroll" aria-label="Evidence to blockchain pipeline">
+      <div class="fr-pipe-node">E01 / DD Disk Image</div><span class="fr-pipe-arrow">&rarr;</span>
+      <div class="fr-pipe-node">Python Hash Engine</div><span class="fr-pipe-arrow">&rarr;</span>
+      <div class="fr-pipe-node">SHA-256 &amp; SHA-512</div><span class="fr-pipe-arrow">&rarr;</span>
+      <div class="fr-pipe-node">Cryptographic Commitment</div><span class="fr-pipe-arrow">&rarr;</span>
+      <div class="fr-pipe-node">Web3.py</div><span class="fr-pipe-arrow">&rarr;</span>
+      <div class="fr-pipe-node">Solidity Smart Contract</div><span class="fr-pipe-arrow">&rarr;</span>
+      <div class="fr-pipe-node">Ethereum Blockchain</div><span class="fr-pipe-arrow">&rarr;</span>
+      <div class="fr-pipe-node is-accent">Verifiable Evidence Proof</div>
+    </div>
+
+    <div class="fr-blocks-row reveal-on-scroll">
+      <article class="fr-block-card">
+        <div class="fr-block-num">Block #430 (Illustrative)</div>
+        <div class="fr-block-meta">Prev Hash: 0x4b12...89a0</div>
+        <div class="fr-block-meta">Tx: 0x71c9...3e21</div>
+      </article>
+      <span class="fr-block-link">&harr;</span>
+      <article class="fr-block-card is-highlighted">
+        <div class="fr-block-num">Block #431 (Illustrative)</div>
+        <div class="fr-block-meta">Prev Hash: 0x87a2...442d</div>
+        <div class="fr-block-meta">Commitment Anchored</div>
+      </article>
+      <span class="fr-block-link">&harr;</span>
+      <article class="fr-block-card">
+        <div class="fr-block-num">Block #432 (Illustrative)</div>
+        <div class="fr-block-meta">Prev Hash: 0x9f04...11c8</div>
+        <div class="fr-block-meta">Confirmation Validated</div>
+      </article>
+    </div>
+
+    <div class="fr-network-note reveal-on-scroll">
+      Supported Network Environments (subject to configuration): <strong>Ganache Local Development Network</strong> &amp; <strong>Ethereum Sepolia Public Testnet</strong>.
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     07. TECHNOLOGY STACK SECTION
+     ========================================================= -->
+<section class="section fr-tech-section" id="technology">
+  <div class="container">
+    <div class="section-header reveal-on-scroll">
+      <span class="section-badge">TECHNOLOGY STACK</span>
+      <h2 class="section-title">Built with Proven Forensic &amp; Web3 Technologies</h2>
+      <p class="section-subtitle">
+        Every technology below powers the live application across local file streaming, cryptography, smart contracts, and enterprise UI.
+      </p>
+    </div>
+
+    <div class="fr-tech-grid">
+      <article class="fr-tech-card reveal-on-scroll"><h3>Frontend</h3><p>HTML5, CSS3, JavaScript</p></article>
+      <article class="fr-tech-card reveal-on-scroll"><h3>Backend</h3><p>Python, Flask</p></article>
+      <article class="fr-tech-card reveal-on-scroll"><h3>Database</h3><p>SQLite (Append-Only Audit &amp; Custody Triggers)</p></article>
+      <article class="fr-tech-card reveal-on-scroll"><h3>Cryptography</h3><p>SHA-256, SHA-512, Keccak-256</p></article>
+      <article class="fr-tech-card reveal-on-scroll"><h3>Blockchain</h3><p>Ethereum, Solidity, Web3.py, Ganache, Sepolia</p></article>
+      <article class="fr-tech-card reveal-on-scroll"><h3>Digital Identity</h3><p>MetaMask, EIP-712 Digital Signatures</p></article>
+      <article class="fr-tech-card reveal-on-scroll"><h3>Development &amp; Design</h3><p>Visual Studio Code, Antigravity, Figma</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     08. PROFESSIONAL REPORTS & QR VERIFICATION SECTION
+     ========================================================= -->
+<section class="section fr-reports-section" id="reports-showcase">
+  <div class="container">
+    <div class="section-header reveal-on-scroll">
+      <span class="section-badge">DOCUMENTATION &amp; QR AUTHENTICITY</span>
+      <h2 class="section-title">From Investigation Records to Verifiable Reports</h2>
+      <p class="section-subtitle">
+        Every generated A4 PDF report is hashed with SHA-256, stamped with a unique QR verification reference, and can be independently verified without exposing restricted case contents.
+      </p>
+    </div>
+
+    <div class="fr-doc-grid reveal-on-scroll">
+      {% for doc in ['Complete Case Report','Evidence Certificate','Examination Report','Blockchain Proof Report','Integrity Verification Report','Chain of Custody Report','Digital Handover Certificate','Independent Review Report','Final Case Dossier'] %}
+        <div class="fr-doc-pill">
+          <span class="fr-doc-icon">PDF</span>
+          <span>{{ doc }}</span>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="fr-pipeline-row reveal-on-scroll" style="margin-top:22px;">
+      <div class="fr-pipe-node">Investigation Records</div><span class="fr-pipe-arrow">&rarr;</span>
+      <div class="fr-pipe-node">Report Generation</div><span class="fr-pipe-arrow">&rarr;</span>
+      <div class="fr-pipe-node">Professional PDF</div><span class="fr-pipe-arrow">&rarr;</span>
+      <div class="fr-pipe-node">QR Reference</div><span class="fr-pipe-arrow">&rarr;</span>
+      <div class="fr-pipe-node is-accent">Document Verification</div>
+    </div>
+
+    <div style="text-align:center;margin-top:22px;">
+      <a href="{{ url_for('reports.verify_document_portal') }}" class="btn btn-primary btn-lg">Verify Document Authenticity &rarr;</a>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     09. PROJECT ABOUT SECTION
+     ========================================================= -->
+<section class="section about-section" id="about">
+  <div class="container about-grid">
+    <div class="about-lead reveal-on-scroll">
+      <span class="section-badge">ABOUT THE PROJECT</span>
+      <h2 class="section-title">Academic Digital Forensics &amp; Blockchain Research</h2>
+      <p class="about-paragraph">
+        This university project extends conventional forensic disk image hashing into an integrated blockchain-backed evidence integrity and investigation management platform &mdash; uniting Digital Forensics, Cryptographic Integrity, Blockchain Technology, Investigation Accountability, Independent Review, and Evidence Traceability.
+      </p>
+      <div class="fr-academic-card">
+        <div><strong>Project Name:</strong> Blockchain-Verified Forensic Disk Image Registry</div>
+        <div><strong>Developed By:</strong> Muhammad Mohsin Iqbal</div>
+        <div><strong>Project Number:</strong> 21 &bull; <strong>Registration:</strong> Sp-2025/BS CR (DFCS)/027</div>
+        <div><strong>Domain:</strong> Digital Forensics &amp; Chain of Custody</div>
+        <div><strong>University:</strong> Lahore Graduation University</div>
+        <p class="fr-academic-disclaimer">
+          Academic Project Disclaimer: Developed strictly for university education, research, and demonstration. This platform is not an officially accredited forensic laboratory or government system.
+        </p>
+      </div>
+    </div>
+
+    <div class="about-pillars reveal-on-scroll">
+      <div class="pillar-item">
+        <h3 class="pillar-title">Digital Forensics &amp; Evidence Traceability</h3>
+        <p class="pillar-text">Preserves E01 and DD disk images on local protected storage while tracking every custody event and examination step.</p>
+      </div>
+      <div class="pillar-item">
+        <h3 class="pillar-title">Cryptographic Integrity &amp; Blockchain Technology</h3>
+        <p class="pillar-text">Combines Python SHA-256/SHA-512 streaming with Ethereum smart contract commitments for tamper-evident verification.</p>
+      </div>
+      <div class="pillar-item">
+        <h3 class="pillar-title">Investigation Accountability &amp; Independent Review</h3>
+        <p class="pillar-text">Enforces four-role separation of duties, dual-signed handovers, and independent quality assurance before final case closure.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     10. FINAL CALL TO ACTION
+     ========================================================= -->
+<section class="section cta-section" id="cta">
+  <div class="container">
+    <div class="cta-card reveal-on-scroll">
+      <h2 class="cta-title">The Future of Verifiable Digital Evidence</h2>
+      <p class="cta-subtitle">Experience an integrated approach to digital forensic investigation, cryptographic integrity verification and blockchain-backed evidence accountability.</p>
+      <div class="cta-actions" style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+        <a href="{{ url_for('auth.register_step1') }}" class="btn btn-primary btn-lg">Get Started</a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-secondary btn-lg">Login to Platform</a>
+        <a href="#features" class="btn btn-ghost btn-lg">Explore Features</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

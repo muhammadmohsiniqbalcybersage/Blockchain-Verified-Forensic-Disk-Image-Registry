@@ -1,0 +1,63 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+  <div>
+    <h1 class="ws-page-title">Investigation Findings</h1>
+    <p class="ws-page-subtitle">Five-section structured forensic findings with versioned draft recovery.</p>
+  </div>
+  {% if selected_case %}
+    <a href="{{ url_for('reports.generate_report_wizard', tab=tab_token, case_id=selected_case.case_id) }}" class="btn ws-btn-role">Generate Findings Report</a>
+  {% endif %}
+</div>
+
+{% if error %}<div class="alert-box alert-error" style="margin-bottom: 16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" style="margin-bottom: 16px;">{{ success }}</div>{% endif %}
+
+{% if selected_case %}
+  <form method="GET" action="{{ url_for('dashboard.investigator_findings') }}" class="ws-panel" style="padding: 12px 18px; display: flex; gap: 12px; align-items: center;">
+    <input type="hidden" name="tab" value="{{ tab_token }}">
+    <span style="font-weight: 700; color: #10B981;">CASE:</span>
+    <select name="case_id" class="form-control" style="max-width: 420px;" onchange="this.form.submit()">
+      {% for c in assigned_cases %}
+        <option value="{{ c.case_id }}" {% if c.case_id == selected_case.case_id %}selected{% endif %}>{{ c.case_id }} — {{ c.title }}</option>
+      {% endfor %}
+    </select>
+    <span class="status-pill {% if findings.status == 'Completed' %}status-active{% else %}status-pending{% endif %}">
+      {{ findings.completed_sections|length }}/5 Sections Complete (v{{ findings.version_number }})
+    </span>
+  </form>
+
+  <form method="POST" action="{{ url_for('dashboard.investigator_findings', tab=tab_token, case_id=selected_case.case_id) }}" class="ws-panel auth-form" style="margin-top: 0;">
+    <input type="hidden" name="tab_token" value="{{ tab_token }}">
+    <input type="hidden" name="case_id" value="{{ selected_case.case_id }}">
+    <div class="form-group">
+      <label class="form-label">Section 01 — Investigation Objective</label>
+      <textarea name="section_1_objective" class="form-control" rows="3" placeholder="Background, purpose, scope, and responsibilities...">{{ findings.section_1_objective }}</textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Section 02 — Methodology</label>
+      <textarea name="section_2_methodology" class="form-control" rows="3" placeholder="Investigation procedure, examination requests, and forensic methods...">{{ findings.section_2_methodology }}</textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Section 03 — Evidence and Observations</label>
+      <textarea name="section_3_observations" class="form-control" rows="3" placeholder="Authorized evidence references, integrity findings, custody observations...">{{ findings.section_3_observations }}</textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Section 04 — Limitations</label>
+      <textarea name="section_4_limitations" class="form-control" rows="2" placeholder="Missing evidence, technical limitations, or unavailable data...">{{ findings.section_4_limitations }}</textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Section 05 — Conclusion and Recommendations</label>
+      <textarea name="section_5_conclusion" class="form-control" rows="3" placeholder="Final findings, integrity conclusion, and recommendations...">{{ findings.section_5_conclusion }}</textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Revision / Amendment Note (Optional)</label>
+      <input type="text" name="amendment_note" class="form-control" placeholder="Describe updates made in this save">
+    </div>
+    <button type="submit" class="btn ws-btn-role btn-lg">Save &amp; Validate Findings</button>
+  </form>
+{% else %}
+  <div class="ws-panel"><div class="ws-empty-state"><div class="ws-empty-title">No assigned cases</div></div></div>
+{% endif %}
+{% endblock %}

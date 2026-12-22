@@ -1,0 +1,106 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header">
+  <div>
+    <h1 class="ws-page-title">Registration Approvals</h1>
+    <p class="ws-page-subtitle">Verify applicant details and off-chain MetaMask signature status before granting workspace access.</p>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Requests</div>
+    <div class="kpi-value">{{ counts.total_requests or 0 }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Pending Requests</div>
+    <div class="kpi-value" style="color: #FCD34D;">{{ counts.pending_requests or 0 }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Approved Requests</div>
+    <div class="kpi-value" style="color: #6EE7B7;">{{ counts.approved_requests or 0 }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Rejected Requests</div>
+    <div class="kpi-value" style="color: #FCA5A5;">{{ counts.rejected_requests or 0 }}</div>
+  </div>
+</div>
+
+<form method="GET" action="{{ url_for('dashboard.admin_approvals') }}" class="filter-bar">
+  <input type="hidden" name="tab" value="{{ tab_token }}">
+  <input type="text" name="q" value="{{ search }}" class="form-control" style="max-width: 280px;" placeholder="Search name, email, wallet...">
+
+  <select name="role" class="form-control" style="max-width: 200px;">
+    <option value="">All Roles</option>
+    {% for r in allowed_roles %}
+      <option value="{{ r }}" {% if role_filter == r %}selected{% endif %}>{{ r }}</option>
+    {% endfor %}
+  </select>
+
+  <select name="status" class="form-control" style="max-width: 180px;">
+    <option value="">All Statuses</option>
+    <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+    <option value="Active" {% if status_filter == 'Active' %}selected{% endif %}>Active</option>
+    <option value="Rejected" {% if status_filter == 'Rejected' %}selected{% endif %}>Rejected</option>
+  </select>
+
+  <button type="submit" class="btn ws-btn-role">Filter</button>
+  <a href="{{ url_for('dashboard.admin_approvals', tab=tab_token) }}" class="btn btn-ghost">Reset</a>
+</form>
+
+<div class="table-card">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Applicant</th>
+        <th>Email</th>
+        <th>Department</th>
+        <th>Requested Role</th>
+        <th>Wallet Address</th>
+        <th>Wallet Verification</th>
+        <th>Registered</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for req in requests_list %}
+        <tr>
+          <td><strong>{{ req.full_name }}</strong></td>
+          <td>{{ req.email }}</td>
+          <td>{{ req.department }}</td>
+          <td>{{ req.assigned_role or req.requested_role }}</td>
+          <td style="font-family: var(--font-mono); color: var(--accent-cyan);">
+            {{ shorten_wallet(req.display_wallet_address) if req.display_wallet_address else 'Not Linked' }}
+          </td>
+          <td>
+            {% if req.wallet_verified_at %}
+              <span class="status-pill status-active">Verified</span>
+            {% else %}
+              <span class="status-pill status-pending">Unverified</span>
+            {% endif %}
+          </td>
+          <td>{{ req.created_at[:10] }}</td>
+          <td>
+            {% if req.account_status == 'Active' %}
+              <span class="status-pill status-active">Active</span>
+            {% elif req.account_status == 'Rejected' %}
+              <span class="status-pill status-rejected">Rejected</span>
+            {% else %}
+              <span class="status-pill status-pending">Pending</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{{ url_for('dashboard.admin_review_request', target_user_id=req.id, tab=tab_token) }}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem;">Review Request</a>
+          </td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 28px;">No registration requests match the current filters.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

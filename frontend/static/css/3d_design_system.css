@@ -1,0 +1,195 @@
+/* ==========================================================================
+   FORENSIC REGISTRY — GLOBAL PREMIUM 3D GLASSMORPHISM DESIGN SYSTEM
+   Centralized tokens, layered surfaces, depth shadows, and micro-interactions.
+   ========================================================================== */
+
+:root {
+  --fr-bg-deep: #050D1A;
+  --fr-bg-secondary: #081426;
+  --fr-surface-elevated: rgba(16, 29, 50, 0.86);
+  --fr-glass-surface: rgba(15, 29, 51, 0.78);
+  --fr-glass-border: rgba(41, 67, 97, 0.85);
+  --fr-edge-highlight: rgba(255, 255, 255, 0.08);
+  --fr-cyan-glow: rgba(0, 217, 245, 0.24);
+  --fr-shadow-3d: 0 12px 30px -6px rgba(2, 6, 23, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --fr-shadow-3d-hover: 0 18px 38px -6px rgba(2, 6, 23, 0.78), 0 0 18px rgba(0, 217, 245, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* Global Thin Dark Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(5, 13, 26, 0.6);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.28);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.5);
+}
+
+/* Global 3D Glass Sidebar & Topbar */
+.ws-sidebar {
+  background: linear-gradient(180deg, rgba(8, 20, 38, 0.96) 0%, rgba(5, 13, 26, 0.98) 100%) !important;
+  backdrop-filter: blur(14px);
+  border-right: 1px solid var(--fr-glass-border) !important;
+  box-shadow: 6px 0 28px rgba(2, 6, 23, 0.55);
+  transition: width 0.26s cubic-bezier(0.22, 1, 0.36, 1), transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ws-topbar,
+.navbar {
+  background: rgba(8, 20, 38, 0.84) !important;
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--fr-glass-border) !important;
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45), inset 0 -1px 0 rgba(0, 217, 245, 0.08);
+}
+
+/* Layered 3D Glass Panels & Cards */
+.ws-panel,
+.table-card,
+.auth-card,
+.auth-form-panel,
+.bv-3d-panel,
+.bv-stats-bar,
+.bv-inspect-bar,
+.vt-header,
+.vt-filters-panel {
+  background: var(--fr-glass-surface) !important;
+  backdrop-filter: blur(12px);
+  border-color: var(--fr-glass-border) !important;
+  box-shadow: var(--fr-shadow-3d);
+  transition: border-color 0.2s ease, box-shadow 0.22s ease;
+}
+
+.ws-stat-card,
+.vt-stat-card,
+.ws-stage-card {
+  background: linear-gradient(160deg, rgba(16, 29, 50, 0.92) 0%, rgba(8, 20, 38, 0.95) 100%) !important;
+  backdrop-filter: blur(10px);
+  border-color: var(--fr-glass-border) !important;
+  box-shadow: var(--fr-shadow-3d);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.ws-stat-card:hover,
+.vt-stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--fr-shadow-3d-hover);
+  border-color: rgba(0, 217, 245, 0.45) !important;
+}
+
+/* 3D Elevated Buttons */
+.ws-btn-role,
+.btn-primary,
+.btn-secondary,
+.btn-danger,
+.bv-btn-cyan {
+  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.ws-btn-role:hover,
+.btn-primary:hover,
+.btn-secondary:hover,
+.bv-btn-cyan:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(0, 217, 245, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.ws-btn-role:active,
+.btn-primary:active,
+.btn-secondary:active,
+.bv-btn-cyan:active {
+  transform: translateY(1px);
+}
+
+/* Forms & Focus Illumination */
+.form-control {
+  background: rgba(6, 14, 30, 0.88) !important;
+  border: 1px solid var(--fr-glass-border) !important;
+  box-shadow: inset 0 2px 6px rgba(2, 6, 23, 0.55);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.form-control:focus {
+  border-color: #00D9F5 !important;
+  box-shadow: 0 0 0 3px rgba(0, 217, 245, 0.18), inset 0 2px 6px rgba(2, 6, 23, 0.55) !important;
+  outline: none;
+}
+
+/* Elevated Tables */
+.data-table thead th {
+  background: rgba(8, 20, 38, 0.96);
+  border-bottom: 1px solid var(--fr-glass-border);
+}
+
+.data-table tbody tr {
+  transition: background-color 0.16s ease;
+}
+
+.data-table tbody tr:hover {
+  background-color: rgba(0, 217, 245, 0.05);
+}
+
+.data-table td,
+.data-table th {
+  overflow-wrap: anywhere;
+}
+
+/* Frosted Modals */
+.ws-modal-backdrop {
+  backdrop-filter: blur(8px);
+  background: rgba(3, 9, 20, 0.76) !important;
+}
+
+.ws-modal-card {
+  background: linear-gradient(165deg, rgba(16, 29, 50, 0.96), rgba(8, 20, 38, 0.98)) !important;
+  border: 1px solid rgba(0, 217, 245, 0.32) !important;
+  box-shadow: 0 24px 60px rgba(2, 6, 23, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  animation: frModalIn 0.22s ease-out;
+}
+
+@keyframes frModalIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Landing Hero 3D Perspective Grid & Interactive Frame */
+.hero-section {
+  background-image:
+    radial-gradient(circle at 70% 35%, rgba(0, 217, 245, 0.09), transparent 55%),
+    linear-gradient(rgba(38, 61, 88, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(38, 61, 88, 0.14) 1px, transparent 1px);
+  background-size: auto, 36px 36px, 36px 36px;
+}
+
+.hero-illustration-frame {
+  transform-style: preserve-3d;
+  transition: transform 0.25s ease-out, box-shadow 0.25s ease-out;
+  box-shadow: 0 24px 60px rgba(2, 6, 23, 0.75), 0 0 30px rgba(0, 217, 245, 0.12);
+}
+
+/* Prevent horizontal page overflow */
+html, body, .workspace-shell, .workspace-main-col, .workspace-content {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-stat-card,
+  .vt-stat-card,
+  .ws-stage-card,
+  .ws-btn-role,
+  .btn-primary,
+  .btn-secondary,
+  .ws-modal-card,
+  .hero-illustration-frame {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}

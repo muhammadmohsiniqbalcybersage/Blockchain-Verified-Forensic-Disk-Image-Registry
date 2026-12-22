@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Step 2: Verify Your Wallet | Forensic Registry</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icons/shield-check-logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/variables.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/3d_design_system.css') }}">
+  <script src="{{ url_for('static', filename='js/global_3d_fx.js') }}" defer></script>
+</head>
+<body>
+  <header class="auth-page-header">
+    <div class="container auth-header-inner">
+      <a href="{{ url_for('public.landing') }}" class="brand-link">
+        <img src="{{ url_for('static', filename='icons/shield-check-logo.svg') }}" alt="" width="38" height="38" class="brand-logo">
+        <div class="brand-text">
+          <span class="brand-name">FORENSIC REGISTRY</span>
+          <span class="brand-tagline">BLOCKCHAIN-VERIFIED EVIDENCE</span>
+        </div>
+      </a>
+      <a href="{{ url_for('public.landing') }}" class="btn btn-ghost">Back to Home</a>
+    </div>
+  </header>
+
+  <main class="auth-wrapper">
+    <div class="container">
+      <!-- 3-Step Connected Progress Indicator -->
+      <div class="step-progress" aria-label="Registration progress">
+        <div class="step-segment is-completed">
+          <span class="step-indicator-dot" aria-label="Completed">&#10003;</span>
+          <div class="step-meta">
+            <span class="step-num">STEP 01</span>
+            <span class="step-name">Personal Information</span>
+          </div>
+        </div>
+        <div class="step-segment is-current">
+          <span class="step-indicator-dot">2</span>
+          <div class="step-meta">
+            <span class="step-num">STEP 02</span>
+            <span class="step-name">Wallet Verification</span>
+          </div>
+        </div>
+        <div class="step-segment is-upcoming">
+          <span class="step-indicator-dot">3</span>
+          <div class="step-meta">
+            <span class="step-num">STEP 03</span>
+            <span class="step-name">Admin Approval</span>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="auth-card auth-card-wide"
+        id="wallet-verification-app"
+        data-mode="registration"
+        data-draft-ref="{{ draft.registration_reference }}"
+        data-tab-id="{{ tab_id }}"
+        data-challenge-url="{{ url_for('auth.api_wallet_challenge') }}"
+        data-verify-url="{{ url_for('auth.api_wallet_verify') }}"
+        data-initial-verified="{{ 'true' if draft.wallet_verified_at else 'false' }}"
+      >
+        <span class="auth-step-label">STEP 2 OF 3</span>
+        <h1 class="auth-title">Verify your wallet</h1>
+        <p class="auth-subtitle">Sign a message to confirm wallet control.</p>
+
+        {% if server_error %}
+          <div class="alert-box alert-error" role="alert">{{ server_error }}</div>
+        {% endif %}
+
+        <!-- MetaMask Missing Notice -->
+        <div id="metamask-missing-box" class="alert-box alert-error" hidden>
+          <p><strong>MetaMask is required to verify your wallet during registration.</strong></p>
+          <div class="wallet-actions-row" style="margin-top: 12px;">
+            <a href="https://metamask.io/download/" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Install MetaMask</a>
+            <button type="button" id="btn-retry-wallet" class="btn btn-secondary">Retry Connection</button>
+            <a href="{{ url_for('auth.register_step1', draft=draft.registration_reference, tab_id=tab_id) }}" class="btn btn-ghost">Back to Registration</a>
+          </div>
+        </div>
+
+        <!-- Wallet Error Banner -->
+        <div id="wallet-error-box" class="alert-box alert-error" role="alert" hidden>
+          <span id="wallet-error-text"></span>
+        </div>
+
+        <!-- Wallet Connection Card -->
+        <div class="wallet-card">
+          <div class="wallet-card-header">
+            <div class="wallet-provider-brand">
+              <div class="metamask-badge" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                  <path d="M20.5 3L13.2 8.4L14.5 5.2L20.5 3Z" fill="#E2761B"/>
+                  <path d="M3.5 3L10.7 8.5L9.5 5.2L3.5 3Z" fill="#E4761B"/>
+                  <path d="M17.8 16.5L15.9 19.4L20 20.5L21.2 16.6L17.8 16.5Z" fill="#E4761B"/>
+                  <path d="M2.8 16.6L4 20.5L8.1 19.4L6.2 16.5L2.8 16.6Z" fill="#E4761B"/>
+                  <path d="M7.9 10.6L6.7 12.4L10.8 12.6L10.7 8.2L7.9 10.6Z" fill="#F6851B"/>
+                  <path d="M16.1 10.6L13.2 8.1L13.2 12.6L17.3 12.4L16.1 10.6Z" fill="#F6851B"/>
+                </svg>
+              </div>
+              <div>
+                <div class="wallet-provider-name">MetaMask</div>
+                <div class="wallet-provider-sub">EIP-4361 Off-Chain Signature Verification</div>
+              </div>
+            </div>
+
+            <div class="wallet-status-pill {% if draft.wallet_verified_at %}is-connected{% endif %}" id="wallet-status-pill">
+              <span class="status-dot {% if draft.wallet_verified_at %}status-dot-emerald{% else %}status-dot-cyan{% endif %}"></span>
+              <span id="wallet-status-label">{% if draft.wallet_verified_at %}Signature Verified{% else %}Not Connected{% endif %}</span>
+            </div>
+          </div>
+
+          <!-- Initial State Button -->
+          <div style="margin-top: 18px;">
+            <button type="button" id="btn-connect-metamask" class="btn btn-primary btn-lg btn-full" {% if draft.wallet_verified_at %}hidden{% endif %}>
+              Connect MetaMask
+            </button>
+          </div>
+
+          <!-- Connected State Panel -->
+          <div id="wallet-connected-panel" {% if not draft.wallet_verified_at %}hidden{% endif %}>
+            <div class="wallet-details-grid">
+              <div class="wallet-address-box" id="wallet-address-display">{{ draft.wallet_address or '' }}</div>
+              <button type="button" id="btn-copy-wallet" class="btn btn-ghost">Copy</button>
+            </div>
+
+            <div class="wallet-meta-row">
+              <span>Network: <strong id="wallet-network-display" style="color: var(--text-primary);">Ethereum</strong></span>
+              <button type="button" id="btn-change-wallet" class="btn btn-ghost" style="padding: 6px 12px; font-size: 0.82rem;">Change Wallet</button>
+            </div>
+
+            <div class="alert-box alert-info" style="margin-top: 14px;">
+              No transaction or gas fee is required. Your private key remains inside your wallet.
+            </div>
+
+            <div style="margin-top: 14px;">
+              <button type="button" id="btn-sign-verify" class="btn btn-secondary btn-full">
+                {% if draft.wallet_verified_at %}Re-Verify Signature{% else %}Sign &amp; Verify{% endif %}
+              </button>
+            </div>
+          </div>
+
+          <!-- Verified State Checklist -->
+          <div id="wallet-verified-panel" class="wallet-verified-checklist" {% if not draft.wallet_verified_at %}hidden{% endif %}>
+            <div>&#10003; Wallet Connected</div>
+            <div>&#10003; Digital Signature Verified</div>
+            <div>&#10003; Wallet Control Confirmed</div>
+            <div style="font-size: 0.8rem; color: var(--text-muted);">
+              Verification timestamp: <span id="wallet-verified-timestamp">{{ draft.wallet_verified_at or '' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step Actions -->
+        <form method="POST" action="{{ url_for('auth.register_submit') }}" class="wallet-actions-row">
+          <input type="hidden" name="registration_reference" value="{{ draft.registration_reference }}">
+          <input type="hidden" name="tab_binding_id" value="{{ tab_id }}">
+
+          <a href="{{ url_for('auth.register_step1', draft=draft.registration_reference, tab_id=tab_id) }}" class="btn btn-ghost">
+            &larr; Back to Details
+          </a>
+
+          <button type="submit" id="btn-request-access" class="btn btn-primary btn-lg" {% if not draft.wallet_verified_at %}disabled{% endif %}>
+            Request Access &rarr;
+          </button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/metamask_registration.js') }}" defer></script>
+</body>
+</html>

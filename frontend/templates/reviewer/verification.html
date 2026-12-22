@@ -1,0 +1,66 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header">
+  <h1 class="ws-page-title">Independent Evidence Verification</h1>
+  <p class="ws-page-subtitle">Three-way comparison without modifying original registered evidence or baseline hashes.</p>
+</div>
+
+{% if error %}<div class="alert-box alert-error" style="margin-bottom:16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" style="margin-bottom:16px;">{{ success }}</div>{% endif %}
+
+{% if rev.selected_evidence %}
+  <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; margin-bottom:20px;" class="admin-op-grid">
+    <section class="ws-panel" style="margin-bottom:0;">
+      <h2 class="ws-panel-title" style="margin-bottom:8px;">A. Original Registered</h2>
+      <div style="font-size:0.82rem; display:flex; flex-direction:column; gap:6px;">
+        <div><strong>Evidence:</strong> {{ rev.selected_evidence.evidence_id }}</div>
+        <div><strong>SHA-256:</strong> <code style="word-break:break-all;">{{ rev.selected_evidence.sha256_hash }}</code></div>
+        <div><strong>SHA-512:</strong> <code style="word-break:break-all;">{{ rev.selected_evidence.sha512_hash[:32] }}...</code></div>
+      </div>
+    </section>
+
+    <section class="ws-panel" style="margin-bottom:0;">
+      <h2 class="ws-panel-title" style="margin-bottom:8px;">B. Independent Recalculation</h2>
+      <form method="POST" action="{{ url_for('dashboard.reviewer_verification', tab=tab_token, case_id=rev.selected_case.case_id) }}" class="auth-form" style="margin-top:0;">
+        <input type="hidden" name="tab_token" value="{{ tab_token }}">
+        <input type="hidden" name="evidence_db_id" value="{{ rev.selected_evidence.id }}">
+        <input type="text" name="recalculated_sha256" class="form-control" placeholder="Enter independently computed SHA-256" required>
+        <input type="text" name="recalculated_sha512" class="form-control" placeholder="SHA-512 (Optional)">
+        <input type="text" name="remarks" class="form-control" placeholder="Verification remarks">
+        <button type="submit" class="btn ws-btn-role">Compare &amp; Record Check</button>
+      </form>
+    </section>
+
+    <section class="ws-panel" style="margin-bottom:0;">
+      <h2 class="ws-panel-title" style="margin-bottom:8px;">C. Blockchain Proof</h2>
+      <div style="font-size:0.82rem; display:flex; flex-direction:column; gap:6px;">
+        <div><strong>Network:</strong> {{ rev.blockchain_monitor.network_name }}</div>
+        <div><strong>Status:</strong> {{ rev.selected_evidence.blockchain_status }}</div>
+        <div><strong>Tx Hash:</strong> {{ rev.selected_evidence.tx_hash or 'Not anchored' }}</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Verification Ref</th><th>Evidence</th><th>Result</th><th>Remarks</th><th>Timestamp</th></tr></thead>
+      <tbody>
+        {% for h in history %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#A78BFA;">{{ h.verification_ref }}</td>
+            <td>{{ h.ev_code }}</td>
+            <td><span class="status-pill {% if h.verification_result == 'Fully Verified' %}status-active{% else %}status-rejected{% endif %}">{{ h.verification_result }}</span></td>
+            <td>{{ h.remarks or '—' }}</td>
+            <td>{{ h.verified_at[:16].replace('T',' ') }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" style="text-align:center; color:var(--ws-text-muted); padding:20px;">No independent Reviewer verification records yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="ws-panel"><div class="ws-empty-mini">Select an investigation with registered evidence to perform independent verification.</div></div>
+{% endif %}
+{% endblock %}

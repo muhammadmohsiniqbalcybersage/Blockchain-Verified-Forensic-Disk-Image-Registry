@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 480" fill="none" aria-hidden="true">
+  <defs>
+    <radialGradient id="ambientCyan" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#3B82F6" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#060D1F" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="driveBody" x1="150" y1="120" x2="380" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#172547"/>
+      <stop offset="100%" stop-color="#0B1328"/>
+    </linearGradient>
+    <linearGradient id="shieldFace" x1="280" y1="95" x2="280" y2="275" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D4ED8" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="scanBeam" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#22D3EE" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="280" cy="230" r="210" fill="url(#ambientCyan)"/>
+  <circle cx="280" cy="230" r="165" stroke="#1E3A8A" stroke-opacity="0.45" stroke-dasharray="6 6"/>
+  <circle cx="280" cy="230" r="120" stroke="#06B6D4" stroke-opacity="0.25"/>
+  <!-- Connection Lines -->
+  <path d="M108 138L195 178M452 132L365 178M102 318L190 278M458 320L368 278M280 56V100" stroke="#3B82F6" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <!-- Blockchain Nodes -->
+  <g>
+    <rect x="74" y="110" width="44" height="44" rx="10" fill="#0F1B36" stroke="#3B82F6" stroke-width="1.5"/>
+    <circle cx="96" cy="132" r="6" fill="#22D3EE"/>
+    <rect x="442" y="106" width="44" height="44" rx="10" fill="#0F1B36" stroke="#8B5CF6" stroke-width="1.5"/>
+    <circle cx="464" cy="128" r="6" fill="#A78BFA"/>
+    <rect x="70" y="298" width="44" height="44" rx="10" fill="#0F1B36" stroke="#06B6D4" stroke-width="1.5"/>
+    <circle cx="92" cy="320" r="6" fill="#22D3EE"/>
+    <rect x="446" y="298" width="44" height="44" rx="10" fill="#0F1B36" stroke="#3B82F6" stroke-width="1.5"/>
+    <circle cx="468" cy="320" r="6" fill="#60A5FA"/>
+    <rect x="258" y="26" width="44" height="36" rx="8" fill="#0F1B36" stroke="#22D3EE" stroke-width="1.5"/>
+    <circle cx="280" cy="44" r="5" fill="#22D3EE"/>
+  </g>
+  <!-- Digital Hard Drive -->
+  <rect x="165" y="145" width="230" height="175" rx="18" fill="url(#driveBody)" stroke="#3B82F6" stroke-width="1.8"/>
+  <rect x="181" y="161" width="198" height="143" rx="10" fill="#081022" stroke="#1E3A8A" stroke-width="1.2"/>
+  <circle cx="242" cy="232" r="46" stroke="#3B82F6" stroke-opacity="0.55" stroke-width="1.5"/>
+  <circle cx="242" cy="232" r="30" stroke="#22D3EE" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <circle cx="242" cy="232" r="10" fill="#1E3A8A" stroke="#22D3EE" stroke-width="1.5"/>
+  <!-- Security Shield + Fingerprint -->
+  <path d="M316 112L376 134V180C376 218 350 251 316 262C282 251 256 218 256 180V134L316 112Z" fill="url(#shieldFace)" stroke="#22D3EE" stroke-width="2"/>
+  <path d="M298 186C298 176 306 168 316 168C326 168 334 176 334 186" stroke="#22D3EE" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M304 192C304 184 309 178 316 178C323 178 328 184 328 192" stroke="#60A5FA" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M310 198C310 193 313 189 316 189C319 189 322 193 322 198" stroke="#22D3EE" stroke-width="1.6" stroke-linecap="round"/>
+  <rect x="181" y="218" width="198" height="16" fill="url(#scanBeam)"/>
+  <!-- Hash Verification Card -->
+  <rect x="175" y="346" width="250" height="74" rx="12" fill="#0F1B36" stroke="#22D3EE" stroke-opacity="0.65" stroke-width="1.4"/>
+  <circle cx="201" cy="383" r="13" fill="#064E3B" stroke="#10B981" stroke-width="1.5"/>
+  <path d="M195 383L199 387L207 379" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="226" y="366" width="110" height="8" rx="4" fill="#60A5FA" fill-opacity="0.7"/>
+  <rect x="226" y="382" width="172" height="7" rx="3.5" fill="#94A3B8" fill-opacity="0.45"/>
+  <rect x="226" y="396" width="136" height="7" rx="3.5" fill="#22D3EE" fill-opacity="0.45"/>
+</svg>

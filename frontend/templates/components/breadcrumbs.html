@@ -1,0 +1,10 @@
+<nav class="ws-breadcrumbs" aria-label="Breadcrumb">
+  {% for crumb in breadcrumbs %}
+    {% if not loop.last %}
+      <span class="ws-crumb-parent">{{ crumb }}</span>
+      <span class="ws-crumb-sep" aria-hidden="true">/</span>
+    {% else %}
+      <span class="ws-crumb-current">{{ crumb }}</span>
+    {% endif %}
+  {% endfor %}
+</nav>

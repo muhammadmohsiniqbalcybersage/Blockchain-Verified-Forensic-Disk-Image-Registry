@@ -1,0 +1,46 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header">
+  <h1 class="ws-page-title">{{ module_title }}</h1>
+  <p class="ws-page-subtitle">Authorized forensic investigations submitted for independent review.</p>
+</div>
+
+{% if error %}<div class="alert-box alert-error" style="margin-bottom:16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" style="margin-bottom:16px;">{{ success }}</div>{% endif %}
+
+<div class="ws-tabs" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+  {% for st in ['All', 'Pending', 'In Review', 'Approved', 'Returned for Correction', 'Re-examination Requested'] %}
+    <a href="{{ url_for('dashboard.reviewer_assigned', tab=tab_token, status=st) }}" class="btn {% if status_tab == st %}ws-btn-role{% else %}btn-ghost{% endif %}" style="padding:6px 12px; font-size:0.82rem;">{{ st }}</a>
+  {% endfor %}
+</div>
+
+<div class="table-card">
+  <table class="data-table">
+    <thead><tr><th>Review ID</th><th>Case</th><th>Investigator / Examiner</th><th>Report</th><th>Priority</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for s in submissions %}
+        <tr>
+          <td style="font-family:var(--font-mono); color:#A78BFA;">{{ s.review_ref }}</td>
+          <td><strong>{{ s.case_id }}</strong><div style="font-size:0.78rem; color:var(--ws-text-muted);">{{ s.case_title }}</div></td>
+          <td><div>{{ s.investigator_name or '—' }}</div><div style="font-size:0.76rem; color:var(--ws-text-muted);">Examiner: {{ s.examiner_name or '—' }}</div></td>
+          <td style="font-family:var(--font-mono); font-size:0.8rem;">{{ s.report_id }} v{{ s.version_label }}</td>
+          <td><span class="ws-priority-badge priority-{{ s.priority|lower }}">{{ s.priority }}</span></td>
+          <td><span class="status-pill status-pending">{{ s.status }}</span></td>
+          <td style="display:flex; gap:6px; flex-wrap:wrap;">
+            {% if s.status == 'Pending' %}
+              <form method="POST" action="{{ url_for('dashboard.reviewer_start_review', submission_id=s.id, tab=tab_token) }}">
+                <input type="hidden" name="tab_token" value="{{ tab_token }}">
+                <button type="submit" class="btn ws-btn-role" style="padding:4px 10px; font-size:0.8rem;">Start Review</button>
+              </form>
+            {% endif %}
+            <a href="{{ url_for('dashboard.reviewer_review_detail', submission_id=s.id, tab=tab_token) }}" class="btn btn-secondary" style="padding:4px 10px; font-size:0.8rem;">Open</a>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No reviews found in this category.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header">
+  <h1 class="ws-page-title">Examination Requests</h1>
+  <p class="ws-page-subtitle">Review incoming forensic examination requests, request clarifications, or accept work into the laboratory.</p>
+</div>
+
+{% if error %}<div class="alert-box alert-error" style="margin-bottom:16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" style="margin-bottom:16px;">{{ success }}</div>{% endif %}
+
+<div class="ws-tabs" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+  {% for st in ['All', 'Pending', 'Accepted', 'In Progress', 'Clarification Required', 'Clarification Responded', 'Re-examination', 'Completed', 'Returned'] %}
+    <a href="{{ url_for('dashboard.examiner_examinations', tab=tab_token, status=st) }}" class="btn {% if status_tab == st %}ws-btn-role{% else %}btn-ghost{% endif %}" style="padding:6px 12px; font-size:0.82rem;">{{ st }}</a>
+  {% endfor %}
+</div>
+
+<form method="GET" action="{{ url_for('dashboard.examiner_examinations') }}" class="ws-panel" style="display:flex; gap:10px; flex-wrap:wrap; padding:12px;">
+  <input type="hidden" name="tab" value="{{ tab_token }}">
+  <input type="hidden" name="status" value="{{ status_tab }}">
+  <input type="text" name="q" value="{{ search_q }}" class="form-control" style="max-width:280px;" placeholder="Search request ID, case ID, scope...">
+  <select name="priority" class="form-control" style="max-width:160px;">
+    {% for p in ['All', 'Critical', 'High', 'Medium', 'Low'] %}
+      <option value="{{ p }}" {% if priority_filter == p %}selected{% endif %}>{{ p }} Priority</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="btn btn-secondary">Filter</button>
+</form>
+
+<div style="display:grid; grid-template-columns:1.25fr 1fr; gap:20px; align-items:start;" class="admin-op-grid">
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Request ID</th><th>Case</th><th>Investigator</th><th>Priority</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for r in requests_list %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#22D3EE;">{{ r.request_ref }}</td>
+            <td><strong>{{ r.case_id }}</strong><div style="font-size:0.78rem; color:var(--ws-text-muted);">{{ r.case_title }}</div></td>
+            <td>{{ r.investigator_name }}</td>
+            <td><span class="ws-priority-badge priority-{{ r.priority|lower }}">{{ r.priority }}</span></td>
+            <td><span class="status-pill status-pending">{{ r.status }}</span></td>
+            <td><a href="{{ url_for('dashboard.examiner_examinations', tab=tab_token, status=status_tab, req_id=r.id) }}" class="btn btn-ghost" style="padding:4px 10px; font-size:0.8rem;">Review</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No examination requests match this filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <section class="ws-panel" style="margin-bottom:0;">
+    {% if selected_req %}
+      <div class="ws-panel-header">
+        <div>
+          <h2 class="ws-panel-title">{{ selected_req.request_ref }}</h2>
+          <p class="ws-panel-subtitle">{{ selected_req.case_id }} &bull; {{ selected_req.case_title }}</p>
+        </div>
+        <span class="status-pill status-pending">{{ selected_req.status }}</span>
+      </div>
+      <div style="font-size:0.86rem; display:flex; flex-direction:column; gap:8px; margin-bottom:16px;">
+        <div><strong>Investigator:</strong> {{ selected_req.investigator_name }}</div>
+        <div><strong>Scope:</strong> {{ selected_req.examination_scope }}</div>
+        <div><strong>Submitted:</strong> {{ selected_req.created_at[:16].replace('T',' ') }}</div>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+        {% if selected_req.status in ['Pending', 'Clarification Responded', 'Re-examination'] %}
+          <form method="POST" action="{{ url_for('dashboard.examiner_accept_request', req_id=selected_req.id, tab=tab_token) }}">
+            <input type="hidden" name="tab_token" value="{{ tab_token }}">
+            <button type="submit" class="btn ws-btn-role">Accept Examination</button>
+          </form>
+        {% elif selected_req.status == 'Accepted' %}
+          <form method="POST" action="{{ url_for('dashboard.examiner_begin_request', req_id=selected_req.id, tab=tab_token) }}">
+            <input type="hidden" name="tab_token" value="{{ tab_token }}">
+            <button type="submit" class="btn ws-btn-role">Begin Examination</button>
+          </form>
+        {% endif %}
+      </div>
+
+      <details style="margin-bottom:12px;">
+        <summary style="cursor:pointer; color:#22D3EE; font-size:0.85rem; font-weight:600;">Request Clarification</summary>
+        <form method="POST" action="{{ url_for('dashboard.examiner_clarify_request', req_id=selected_req.id, tab=tab_token) }}" class="auth-form" style="margin-top:10px;">
+          <input type="hidden" name="tab_token" value="{{ tab_token }}">
+          <select name="reason_category" class="form-control">
+            {% for cr in clarification_reasons %}<option value="{{ cr }}">{{ cr }}</option>{% endfor %}
+          </select>
+          <textarea name="question_text" class="form-control" rows="2" required placeholder="Describe what clarification is needed..."></textarea>
+          <button type="submit" class="btn btn-secondary">Send Clarification Request</button>
+        </form>
+      </details>
+
+      <details style="margin-bottom:14px;">
+        <summary style="cursor:pointer; color:#F59E0B; font-size:0.85rem; font-weight:600;">Return Request</summary>
+        <form method="POST" action="{{ url_for('dashboard.examiner_return_request', req_id=selected_req.id, tab=tab_token) }}" class="auth-form" style="margin-top:10px;">
+          <input type="hidden" name="tab_token" value="{{ tab_token }}">
+          <textarea name="reason" class="form-control" rows="2" required placeholder="Reason for returning request..."></textarea>
+          <button type="submit" class="btn btn-ghost">Return to Investigator</button>
+        </form>
+      </details>
+
+      {% if selected_req.clarifications %}
+        <h3 style="font-size:0.88rem; margin-bottom:8px;">Clarification Timeline</h3>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          {% for cl in selected_req.clarifications %}
+            <div style="background:var(--ws-bg-surface); border:1px solid var(--ws-border); border-radius:8px; padding:10px; font-size:0.82rem;">
+              <div style="display:flex; justify-content:space-between; color:var(--ws-text-muted); margin-bottom:4px;">
+                <strong>{{ cl.sender_name }} ({{ cl.sender_role|title }})</strong>
+                <span>{{ cl.created_at[:16].replace('T',' ') }}</span>
+              </div>
+              <div>{{ cl.message }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="ws-empty-mini">Select an examination request to view details and actions.</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

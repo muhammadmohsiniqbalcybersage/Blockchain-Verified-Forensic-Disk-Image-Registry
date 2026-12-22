@@ -1,0 +1,55 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header">
+  <h1 class="ws-page-title">Review Decision Center</h1>
+  <p class="ws-page-subtitle">Record independent review approval, return for correction, or request technical re-examination.</p>
+</div>
+
+{% if error %}<div class="alert-box alert-error" style="margin-bottom:16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" style="margin-bottom:16px;">{{ success }}</div>{% endif %}
+
+{% if rev.selected_sub %}
+  <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:18px;" class="admin-op-grid">
+    <section class="ws-panel" id="approve" style="margin-bottom:0;">
+      <h2 class="ws-panel-title" style="margin-bottom:8px;">01. Approve Review</h2>
+      {% if not rev.checklist.can_approve %}
+        <div class="alert-box alert-error" style="font-size:0.82rem; margin-bottom:12px;">&#128274; {{ rev.checklist.block_reason }}</div>
+      {% endif %}
+      <form method="POST" action="{{ url_for('dashboard.reviewer_decisions', tab=tab_token) }}" class="auth-form" style="margin-top:0;">
+        <input type="hidden" name="tab_token" value="{{ tab_token }}">
+        <input type="hidden" name="submission_id" value="{{ rev.selected_sub.id }}">
+        <input type="hidden" name="decision" value="approve">
+        <textarea name="remarks" class="form-control" rows="3" required placeholder="Approval remarks..." {% if not rev.checklist.can_approve %}disabled{% endif %}></textarea>
+        <button type="submit" class="btn ws-btn-role" {% if not rev.checklist.can_approve %}disabled{% endif %}>Approve Review</button>
+      </form>
+    </section>
+
+    <section class="ws-panel" id="return" style="margin-bottom:0;">
+      <h2 class="ws-panel-title" style="margin-bottom:8px;">02. Return for Correction</h2>
+      <form method="POST" action="{{ url_for('dashboard.reviewer_decisions', tab=tab_token) }}" class="auth-form" style="margin-top:0;">
+        <input type="hidden" name="tab_token" value="{{ tab_token }}">
+        <input type="hidden" name="submission_id" value="{{ rev.selected_sub.id }}">
+        <input type="hidden" name="decision" value="return">
+        <input type="text" name="required_corrections" class="form-control" required placeholder="Required corrections...">
+        <textarea name="remarks" class="form-control" rows="2" required placeholder="Detailed reviewer remarks..."></textarea>
+        <button type="submit" class="btn btn-secondary" style="border-color:#F59E0B; color:#F59E0B;">Return for Correction</button>
+      </form>
+    </section>
+
+    <section class="ws-panel" id="reexamine" style="margin-bottom:0;">
+      <h2 class="ws-panel-title" style="margin-bottom:8px;">03. Request Re-examination</h2>
+      <form method="POST" action="{{ url_for('dashboard.reviewer_decisions', tab=tab_token) }}" class="auth-form" style="margin-top:0;">
+        <input type="hidden" name="tab_token" value="{{ tab_token }}">
+        <input type="hidden" name="submission_id" value="{{ rev.selected_sub.id }}">
+        <input type="hidden" name="decision" value="reexamine">
+        <select name="reexam_reason" class="form-control">{% for rr in reexam_reasons %}<option value="{{ rr }}">{{ rr }}</option>{% endfor %}</select>
+        <textarea name="technical_concern" class="form-control" rows="2" required placeholder="Technical concern and required action..."></textarea>
+        <button type="submit" class="btn btn-secondary">Request Re-examination</button>
+      </form>
+    </section>
+  </div>
+{% else %}
+  <div class="ws-panel"><div class="ws-empty-mini">No review submission selected.</div></div>
+{% endif %}
+{% endblock %}

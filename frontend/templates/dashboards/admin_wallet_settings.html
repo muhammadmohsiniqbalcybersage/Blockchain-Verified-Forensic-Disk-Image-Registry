@@ -1,0 +1,77 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div
+  class="auth-card auth-card-wide"
+  style="margin-inline: 0;"
+  id="wallet-verification-app"
+  data-mode="admin_link"
+  data-draft-ref="{{ user.user_reference }}"
+  data-tab-id="{{ tab_token }}"
+  data-challenge-url="{{ url_for('dashboard.api_admin_wallet_challenge', tab=tab_token) }}"
+  data-verify-url="{{ url_for('dashboard.api_admin_wallet_verify', tab=tab_token) }}"
+  data-initial-verified="{{ 'true' if admin_wallet else 'false' }}"
+>
+  <span class="auth-step-label">SYSTEM SETTINGS &bull; WALLET INITIALIZATION</span>
+  <h1 class="auth-title">Administrator Wallet Settings</h1>
+  <p class="auth-subtitle">Voluntarily link a dedicated test wallet to your Administrator account. Current password confirmation and a fresh EIP-4361 signature are required.</p>
+
+  {% if admin_wallet %}
+    <div class="alert-box alert-success">
+      Current Linked Wallet: <strong style="font-family: var(--font-mono);">{{ admin_wallet.display_wallet_address }}</strong> (Verified {{ admin_wallet.verified_at }})
+    </div>
+  {% endif %}
+
+  <div id="metamask-missing-box" class="alert-box alert-error" hidden>
+    <p><strong>MetaMask is required to link an Administrator wallet.</strong></p>
+  </div>
+
+  <div id="wallet-error-box" class="alert-box alert-error" role="alert" hidden>
+    <span id="wallet-error-text"></span>
+  </div>
+
+  <div class="form-group" style="margin-top: 20px;">
+    <label for="admin-current-password" class="form-label">Current Administrator Password (Required)</label>
+    <input type="password" id="admin-current-password" class="form-control" placeholder="Confirm your current password" autocomplete="current-password">
+  </div>
+
+  <div class="wallet-card">
+    <div class="wallet-card-header">
+      <div class="wallet-provider-brand">
+        <div class="wallet-provider-name">MetaMask</div>
+      </div>
+      <div class="wallet-status-pill" id="wallet-status-pill">
+        <span class="status-dot status-dot-cyan"></span>
+        <span id="wallet-status-label">Not Connected</span>
+      </div>
+    </div>
+
+    <div style="margin-top: 16px;">
+      <button type="button" id="btn-connect-metamask" class="btn ws-btn-role btn-full">Connect MetaMask</button>
+    </div>
+
+    <div id="wallet-connected-panel" hidden>
+      <div class="wallet-details-grid">
+        <div class="wallet-address-box" id="wallet-address-display"></div>
+        <button type="button" id="btn-copy-wallet" class="btn btn-ghost">Copy</button>
+      </div>
+      <div class="wallet-meta-row">
+        <span>Network: <strong id="wallet-network-display">Ethereum</strong></span>
+        <button type="button" id="btn-change-wallet" class="btn btn-ghost">Change Wallet</button>
+      </div>
+      <div style="margin-top: 14px;">
+        <button type="button" id="btn-sign-verify" class="btn btn-secondary btn-full">Sign &amp; Link Wallet</button>
+      </div>
+    </div>
+
+    <div id="wallet-verified-panel" class="wallet-verified-checklist" hidden>
+      <div>&#10003; Administrator Wallet Verified &amp; Linked</div>
+      <div style="font-size: 0.8rem;">Timestamp: <span id="wallet-verified-timestamp"></span></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/metamask_registration.js') }}" defer></script>
+{% endblock %}

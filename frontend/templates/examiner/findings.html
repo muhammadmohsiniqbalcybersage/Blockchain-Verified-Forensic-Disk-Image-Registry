@@ -1,0 +1,58 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+  <div>
+    <h1 class="ws-page-title">Technical Findings</h1>
+    <p class="ws-page-subtitle">Seven-section structured forensic laboratory findings with versioned publication &amp; audit trail.</p>
+  </div>
+  {% if lab.selected_case %}
+    <a href="{{ url_for('reports.examiner_generate_report_wizard', tab=tab_token, case_id=lab.selected_case.case_id) }}" class="btn btn-secondary">Generate Report</a>
+  {% endif %}
+</div>
+
+{% if error %}<div class="alert-box alert-error" style="margin-bottom:16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" style="margin-bottom:16px;">{{ success }}</div>{% endif %}
+
+{% if lab.selected_case %}
+  <form method="GET" action="{{ url_for('dashboard.examiner_findings') }}" class="ws-panel" style="display:flex; gap:12px; align-items:center; padding:12px 16px;">
+    <input type="hidden" name="tab" value="{{ tab_token }}">
+    <label style="font-size:0.85rem; color:var(--ws-text-muted);">Case:</label>
+    <select name="case_id" class="form-control" style="max-width:360px;" onchange="this.form.submit()">
+      {% for c in lab.cases %}
+        <option value="{{ c.case_id }}" {% if c.id == lab.selected_case.id %}selected{% endif %}>{{ c.case_id }} &bull; {{ c.title }}</option>
+      {% endfor %}
+    </select>
+    {% if tf %}
+      <span class="status-pill {% if tf.status == 'Published' %}status-active{% else %}status-pending{% endif %}">{{ tf.status }} &bull; v{{ tf.version_number }} ({{ tf.sections_completed }}/7)</span>
+    {% endif %}
+  </form>
+
+  <form method="POST" action="{{ url_for('dashboard.examiner_findings', tab=tab_token, case_id=lab.selected_case.case_id) }}" class="ws-panel">
+    <input type="hidden" name="tab_token" value="{{ tab_token }}">
+    <input type="hidden" name="case_db_id" value="{{ lab.selected_case.id }}">
+    {% if lab.selected_evidence %}<input type="hidden" name="evidence_db_id" value="{{ lab.selected_evidence.id }}">{% endif %}
+
+    {% for key, label in sections %}
+      <div class="form-group" style="margin-bottom:14px;">
+        <label class="form-label">{{ label }}</label>
+        <textarea name="{{ key }}" class="form-control" rows="3" placeholder="Enter {{ label|lower }}...">{{ tf[key] if tf else '' }}</textarea>
+      </div>
+    {% endfor %}
+
+    {% if tf and tf.status == 'Published' %}
+      <div class="form-group" style="margin-bottom:14px;">
+        <label class="form-label" style="color:#F59E0B;">Amendment Reason (Required to revise published findings)</label>
+        <input type="text" name="amendment_reason" class="form-control" placeholder="Document reason for creating v{{ tf.version_number + 1 }}..." required>
+      </div>
+    {% endif %}
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button type="submit" name="action" value="draft" class="btn btn-secondary">Save Draft</button>
+      <button type="submit" name="action" value="publish" class="btn ws-btn-role">Publish Technical Findings</button>
+    </div>
+  </form>
+{% else %}
+  <div class="ws-panel"><div class="ws-empty-mini">No assigned cases available for technical findings.</div></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header">
+  <h1 class="ws-page-title">Integrity Alerts</h1>
+  <p class="ws-page-subtitle">Unresolved and historical integrity incidents on assigned review cases.</p>
+</div>
+
+<div class="table-card">
+  <table class="data-table">
+    <thead><tr><th>Incident Ref</th><th>Case / Evidence</th><th>Severity</th><th>Finding</th><th>Status</th><th>Detected</th></tr></thead>
+    <tbody>
+      {% for inc in incidents %}
+        <tr>
+          <td style="font-family:var(--font-mono); color:#EF4444;">{{ inc.incident_ref }}</td>
+          <td><strong>{{ inc.case_id }}</strong> &bull; {{ inc.ev_code }}</td>
+          <td><span class="ws-priority-badge priority-{{ inc.severity|lower }}">{{ inc.severity }}</span></td>
+          <td style="white-space:normal;">{{ inc.finding_summary }}</td>
+          <td><span class="status-pill status-pending">{{ inc.status }}</span></td>
+          <td>{{ inc.detected_at[:16].replace('T',' ') }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No integrity alerts on your assigned review cases.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

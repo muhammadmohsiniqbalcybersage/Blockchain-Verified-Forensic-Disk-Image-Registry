@@ -1,0 +1,46 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+  <div>
+    <h1 class="ws-page-title">Notifications</h1>
+    <p class="ws-page-subtitle">Updates scoped strictly to your account ({{ user.email }}).</p>
+  </div>
+  <form method="POST" action="{{ url_for('dashboard.mark_all_notifications_read_route') }}">
+    <input type="hidden" name="tab_token" value="{{ tab_token }}">
+    <button type="submit" class="btn btn-secondary">Mark All as Read</button>
+  </form>
+</div>
+
+<section class="ws-panel">
+  {% if notif_data['items'] %}
+    <div class="ws-task-list">
+      {% for n in notif_data['items'] %}
+        <article class="ws-task-item">
+          <div class="ws-task-info">
+            <div class="ws-task-badges">
+              <span class="ws-stage-badge">{{ n.related_module }}</span>
+              {% if not n.is_read %}
+                <span class="status-pill status-pending">Unread</span>
+              {% else %}
+                <span class="status-pill status-active">Read</span>
+              {% endif %}
+            </div>
+            <h2 class="ws-task-title">{{ n.title }}</h2>
+            <p style="font-size: 0.9rem; color: var(--text-secondary); margin-top: 4px;">{{ n.description }}</p>
+            <div class="ws-task-meta" style="margin-top: 6px;">{{ n.created_at }}</div>
+          </div>
+          {% if n.destination_url %}
+            <a href="{{ n.destination_url }}&tab={{ tab_token }}" class="btn ws-btn-role">View &rarr;</a>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="ws-empty-state">
+      <div class="ws-empty-title">No notifications</div>
+      <p class="ws-empty-desc">You have no notifications at this time.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

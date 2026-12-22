@@ -1,0 +1,40 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header">
+  <h1 class="ws-page-title">Processing Queue</h1>
+  <p class="ws-page-subtitle">Monitor local disk image validation, streaming hash computation, and integrity verification jobs.</p>
+</div>
+
+{% if error %}<div class="alert-box alert-error" style="margin-bottom:16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" style="margin-bottom:16px;">{{ success }}</div>{% endif %}
+
+<div class="table-card">
+  <table class="data-table">
+    <thead><tr><th>Job Ref</th><th>Operation</th><th>Case / Evidence</th><th>Progress</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for j in jobs %}
+        <tr>
+          <td style="font-family:var(--font-mono); color:#22D3EE;">{{ j.job_ref }}</td>
+          <td>{{ j.operation_type }}</td>
+          <td>{{ j.case_id or '—' }} &bull; {{ j.ev_code or '—' }}</td>
+          <td>{{ j.progress_percent|int }}%</td>
+          <td><span class="status-pill status-pending">{{ j.status }}</span></td>
+          <td>
+            {% if j.status in ['Queued', 'Processing'] %}
+              <form method="POST" action="{{ url_for('dashboard.examiner_cancel_job', job_id=j.id, tab=tab_token) }}">
+                <input type="hidden" name="tab_token" value="{{ tab_token }}">
+                <button type="submit" class="btn btn-ghost" style="padding:4px 10px; font-size:0.8rem;">Cancel</button>
+              </form>
+            {% else %}
+              <span style="color:var(--ws-text-muted); font-size:0.8rem;">—</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" style="text-align:center; color:var(--ws-text-muted); padding:28px;">Processing queue is currently empty. No active hashing or validation workers running.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header">
+  <h1 class="ws-page-title">Chain of Custody &amp; Evidence Handover</h1>
+  <p class="ws-page-subtitle">Initiate evidence handovers to Investigators and monitor centralized append-only custody records.</p>
+</div>
+
+{% if error %}<div class="alert-box alert-error" style="margin-bottom:16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" style="margin-bottom:16px;">{{ success }}</div>{% endif %}
+
+<div class="ws-tabs" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+  <a href="{{ url_for('dashboard.examiner_custody', tab=tab_token, ctab='held') }}" class="btn {% if ctab == 'held' %}ws-btn-role{% else %}btn-ghost{% endif %}" style="padding:6px 12px; font-size:0.82rem;">Currently Held ({{ held|length }})</a>
+  <a href="{{ url_for('dashboard.examiner_handover', tab=tab_token) }}" class="btn {% if ctab == 'outgoing' %}ws-btn-role{% else %}btn-ghost{% endif %}" style="padding:6px 12px; font-size:0.82rem;">Handover &amp; Outgoing ({{ outgoing|length }})</a>
+  <a href="{{ url_for('dashboard.examiner_custody', tab=tab_token, ctab='incoming') }}" class="btn {% if ctab == 'incoming' %}ws-btn-role{% else %}btn-ghost{% endif %}" style="padding:6px 12px; font-size:0.82rem;">Incoming ({{ incoming|length }})</a>
+  <a href="{{ url_for('dashboard.examiner_custody_history', tab=tab_token) }}" class="btn {% if ctab == 'timeline' %}ws-btn-role{% else %}btn-ghost{% endif %}" style="padding:6px 12px; font-size:0.82rem;">Custody Timeline ({{ timeline|length }})</a>
+</div>
+
+{% if ctab == 'outgoing' %}
+  <section class="ws-panel">
+    <h2 class="ws-panel-title" style="margin-bottom:12px;">Initiate Evidence Handover</h2>
+    {% if held and recipients %}
+      <form method="POST" action="{{ url_for('dashboard.examiner_initiate_transfer', tab=tab_token) }}" class="auth-form" style="margin-top:0;">
+        <input type="hidden" name="tab_token" value="{{ tab_token }}">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Evidence Held</label>
+            <select name="evidence_db_id" class="form-control" required>
+              {% for ev in held %}<option value="{{ ev.id }}">{{ ev.evidence_id }} &mdash; {{ ev.filename }} ({{ ev.case_id }})</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Recipient</label>
+            <select name="to_user_id" class="form-control" required>
+              {% for rec in recipients %}<option value="{{ rec.id }}">{{ rec.full_name }} ({{ rec.role_name }})</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <input type="text" name="purpose" class="form-control" required placeholder="Transfer purpose (e.g. Examination complete, handover to Investigator)">
+          <input type="text" name="location" class="form-control" required placeholder="Transfer location (e.g. Forensic Lab -> Investigation Center)">
+        </div>
+        <div class="form-row-2">
+          <input type="text" name="method" class="form-control" value="Encrypted Local Vault" required>
+          <input type="text" name="condition_at_send" class="form-control" value="Intact / Hash Verified" required>
+        </div>
+        <input type="text" name="seal_ref" class="form-control" placeholder="Seal / Packaging Reference (Optional)">
+        <textarea name="remarks" class="form-control" rows="2" placeholder="Handover remarks..."></textarea>
+        <button type="submit" class="btn ws-btn-role">Initiate Custody Transfer</button>
+      </form>
+    {% else %}
+      <div class="ws-empty-mini">No held evidence or eligible recipients available for handover.</div>
+    {% endif %}
+  </section>
+{% endif %}
+
+<div class="table-card">
+  {% if ctab == 'timeline' %}
+    <table class="data-table">
+      <thead><tr><th>Event Ref</th><th>Event Type</th><th>Evidence / Case</th><th>Actor</th><th>Remarks</th><th>Timestamp</th></tr></thead>
+      <tbody>
+        {% for ev in timeline %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#22D3EE;">{{ ev.event_ref }}</td>
+            <td>{{ ev.event_type }}</td>
+            <td>{{ ev.ev_code }} &bull; {{ ev.case_id }}</td>
+            <td>{{ ev.actor_name }}</td>
+            <td style="white-space:normal;">{{ ev.remarks }}</td>
+            <td>{{ ev.timestamp[:16].replace('T',' ') }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No custody timeline events yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <table class="data-table">
+      <thead><tr><th>Evidence / Ref</th><th>Case</th><th>Filename</th><th>Status</th><th>Date</th></tr></thead>
+      <tbody>
+        {% set rows = held if ctab == 'held' else (outgoing if ctab == 'outgoing' else incoming) %}
+        {% for r in rows %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#22D3EE;">{{ r.transfer_ref if r.transfer_ref else r.evidence_id }}</td>
+            <td style="font-family:var(--font-mono);">{{ r.case_id }}</td>
+            <td>{{ r.filename }}</td>
+            <td><span class="status-pill status-pending">{{ r.status if r.status else r.integrity_status }}</span></td>
+            <td>{{ (r.requested_at or r.registered_at)[:16].replace('T',' ') }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No records in this custody view.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,675 @@
+{
+  "contractName": "EvidenceRegistry",
+  "compilerVersion": "0.8.20",
+  "sourceHash": "a359b0fc114d3e0d4620ae5d6e2b7e01c25756b42a807f9ffdc0b550be63da56",
+  "abi": [
+    {
+      "inputs": [],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "DuplicateEvidenceProof",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidAddress",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidCommitment",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidEvidenceRef",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ProofNotFound",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "UnauthorizedAdmin",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "UnauthorizedRegistrar",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "evidenceRef",
+          "type": "bytes32"
+        },
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "commitment",
+          "type": "bytes32"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "registrar",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint16",
+          "name": "schemaVersion",
+          "type": "uint16"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "timestamp",
+          "type": "uint256"
+        }
+      ],
+      "name": "EvidenceRegistered",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "registrar",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "authorizedBy",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "timestamp",
+          "type": "uint256"
+        }
+      ],
+      "name": "RegistrarAuthorized",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "registrar",
+          "type": "address"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "revokedBy",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "timestamp",
+          "type": "uint256"
+        }
+      ],
+      "name": "RegistrarRevoked",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "admin",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "authorizedRegistrars",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "evidenceRef",
+          "type": "bytes32"
+        }
+      ],
+      "name": "evidenceExists",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "evidenceRef",
+          "type": "bytes32"
+        }
+      ],
+      "name": "getEvidenceProof",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint16",
+          "name": "",
+          "type": "uint16"
+        },
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getTotalRegisteredProofs",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "registrar",
+          "type": "address"
+        }
+      ],
+      "name": "grantRegistrarRole",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "evidenceRef",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "commitment",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint16",
+          "name": "schemaVersion",
+          "type": "uint16"
+        }
+      ],
+      "name": "registerEvidence",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "registrar",
+          "type": "address"
+        }
+      ],
+      "name": "revokeRegistrarRole",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "evidenceRef",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "expectedCommitment",
+          "type": "bytes32"
+        }
+      ],
+      "name": "verifyEvidenceCommitment",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ],
+  "bytecode": "0x60a060405234801561000f575f80fd5b503360808190525f8181526002602052604090819020805460ff191660011790555181907fc6a731101ba296de5cca92d01b434813325a4fea182acc72199ff0965090bcff906100629042815260200190565b60405180910390a360805161073f6100905f395f81816101a7015281816104bf0152610591015261073f5ff3fe608060405234801561000f575f80fd5b5060043610610090575f3560e01c8063a0d596cc11610063578063a0d596cc14610135578063a9c6b3fa14610148578063ee3ee5b81461016a578063ef8eb8fc1461017d578063f851a440146101a2575f80fd5b806323b9cb6a1461009457806373d0ac34146100ed5780637da70dd9146100fd5780638f11125314610112575b5f80fd5b6100a76100a236600461064a565b6101e1565b60408051968752602087019590955261ffff909316938501939093526001600160a01b031660608401526080830191909152151560a082015260c0015b60405180910390f35b5f546040519081526020016100e4565b61011061010b366004610661565b61029f565b005b61012561012036600461069d565b610432565b60405190151581526020016100e4565b6101106101433660046106bd565b6104b4565b6101256101563660046106bd565b60026020525f908152604090205460ff1681565b6101106101783660046106bd565b610586565b61012561018b36600461064a565b5f9081526001602052604090206004015460ff1690565b6101c97f000000000000000000000000000000000000000000000000000000000000000081565b6040516001600160a01b0390911681526020016100e4565b5f818152600160208181526040808420815160c081018352815481529381015492840192909252600282015461ffff8116918401919091526201000090046001600160a01b03166060830152600381015460808301526004015460ff16151560a08201819052829182918291829182919061026f576040516336131e5760e01b815260040160405180910390fd5b8051602082015160408301516060840151608085015160a090950151939c929b5090995097509195509350915050565b335f9081526002602052604090205460ff166102ce57604051631a88efbf60e11b815260040160405180910390fd5b826102ec5760405163c91d374f60e01b815260040160405180910390fd5b8161030a57604051636033c4fd60e11b815260040160405180910390fd5b5f8381526001602052604090206004015460ff161561033c57604051631b9aca8f60e11b815260040160405180910390fd5b6040805160c081018252848152602080820185815261ffff80861684860190815233606086019081524260808701908152600160a088018181525f8d81529782905298872097518855945187860155915160028701805492516001600160a01b031662010000026001600160b01b031990931691909416171790915551600384015592516004909201805492151560ff1990931692909217909155805481906103e69084906106ea565b90915550506040805161ffff831681524260208201523391849186917f82cc70772e5807bec7668d213fa14b09a3b5a08d2ef092658647473f80088cb6910160405180910390a4505050565b5f828152600160208181526040808420815160c081018352815481529381015492840192909252600282015461ffff8116918401919091526201000090046001600160a01b03166060830152600381015460808301526004015460ff16151560a082018190526104a5575f9150506104ae565b60200151821490505b92915050565b336001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016146104fd57604051630a4229c960e31b815260040160405180910390fd5b6001600160a01b0381166105245760405163e6c4247b60e01b815260040160405180910390fd5b6001600160a01b0381165f8181526002602052604090819020805460ff19166001179055513391907fc6a731101ba296de5cca92d01b434813325a4fea182acc72199ff0965090bcff9061057b9042815260200190565b60405180910390a350565b336001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016146105cf57604051630a4229c960e31b815260040160405180910390fd5b6001600160a01b0381166105f65760405163e6c4247b60e01b815260040160405180910390fd5b6001600160a01b0381165f8181526002602052604090819020805460ff19169055513391907f819e5c7ead051c75f9528f8ca50e54666ed6248d0d4c8958c0dcca1b4f7dbea19061057b9042815260200190565b5f6020828403121561065a575f80fd5b5035919050565b5f805f60608486031215610673575f80fd5b8335925060208401359150604084013561ffff81168114610692575f80fd5b809150509250925092565b5f80604083850312156106ae575f80fd5b50508035926020909101359150565b5f602082840312156106cd575f80fd5b81356001600160a01b03811681146106e3575f80fd5b9392505050565b808201808211156104ae57634e487b7160e01b5f52601160045260245ffdfea2646970667358221220ceb9ac49cabcda9333fa0f1c857ac5c441fea9f5a0f6f1c1294def192a6f275664736f6c63430008140033",
+  "deployedBytecode": "0x608060405234801561000f575f80fd5b5060043610610090575f3560e01c8063a0d596cc11610063578063a0d596cc14610135578063a9c6b3fa14610148578063ee3ee5b81461016a578063ef8eb8fc1461017d578063f851a440146101a2575f80fd5b806323b9cb6a1461009457806373d0ac34146100ed5780637da70dd9146100fd5780638f11125314610112575b5f80fd5b6100a76100a236600461064a565b6101e1565b60408051968752602087019590955261ffff909316938501939093526001600160a01b031660608401526080830191909152151560a082015260c0015b60405180910390f35b5f546040519081526020016100e4565b61011061010b366004610661565b61029f565b005b61012561012036600461069d565b610432565b60405190151581526020016100e4565b6101106101433660046106bd565b6104b4565b6101256101563660046106bd565b60026020525f908152604090205460ff1681565b6101106101783660046106bd565b610586565b61012561018b36600461064a565b5f9081526001602052604090206004015460ff1690565b6101c97f000000000000000000000000000000000000000000000000000000000000000081565b6040516001600160a01b0390911681526020016100e4565b5f818152600160208181526040808420815160c081018352815481529381015492840192909252600282015461ffff8116918401919091526201000090046001600160a01b03166060830152600381015460808301526004015460ff16151560a08201819052829182918291829182919061026f576040516336131e5760e01b815260040160405180910390fd5b8051602082015160408301516060840151608085015160a090950151939c929b5090995097509195509350915050565b335f9081526002602052604090205460ff166102ce57604051631a88efbf60e11b815260040160405180910390fd5b826102ec5760405163c91d374f60e01b815260040160405180910390fd5b8161030a57604051636033c4fd60e11b815260040160405180910390fd5b5f8381526001602052604090206004015460ff161561033c57604051631b9aca8f60e11b815260040160405180910390fd5b6040805160c081018252848152602080820185815261ffff80861684860190815233606086019081524260808701908152600160a088018181525f8d81529782905298872097518855945187860155915160028701805492516001600160a01b031662010000026001600160b01b031990931691909416171790915551600384015592516004909201805492151560ff1990931692909217909155805481906103e69084906106ea565b90915550506040805161ffff831681524260208201523391849186917f82cc70772e5807bec7668d213fa14b09a3b5a08d2ef092658647473f80088cb6910160405180910390a4505050565b5f828152600160208181526040808420815160c081018352815481529381015492840192909252600282015461ffff8116918401919091526201000090046001600160a01b03166060830152600381015460808301526004015460ff16151560a082018190526104a5575f9150506104ae565b60200151821490505b92915050565b336001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016146104fd57604051630a4229c960e31b815260040160405180910390fd5b6001600160a01b0381166105245760405163e6c4247b60e01b815260040160405180910390fd5b6001600160a01b0381165f8181526002602052604090819020805460ff19166001179055513391907fc6a731101ba296de5cca92d01b434813325a4fea182acc72199ff0965090bcff9061057b9042815260200190565b60405180910390a350565b336001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016146105cf57604051630a4229c960e31b815260040160405180910390fd5b6001600160a01b0381166105f65760405163e6c4247b60e01b815260040160405180910390fd5b6001600160a01b0381165f8181526002602052604090819020805460ff19169055513391907f819e5c7ead051c75f9528f8ca50e54666ed6248d0d4c8958c0dcca1b4f7dbea19061057b9042815260200190565b5f6020828403121561065a575f80fd5b5035919050565b5f805f60608486031215610673575f80fd5b8335925060208401359150604084013561ffff81168114610692575f80fd5b809150509250925092565b5f80604083850312156106ae575f80fd5b50508035926020909101359150565b5f602082840312156106cd575f80fd5b81356001600160a01b03811681146106e3575f80fd5b9392505050565b808201808211156104ae57634e487b7160e01b5f52601160045260245ffdfea2646970667358221220ceb9ac49cabcda9333fa0f1c857ac5c441fea9f5a0f6f1c1294def192a6f275664736f6c63430008140033",
+  "metadata": {
+    "compiler": {
+      "version": "0.8.20+commit.a1b79de6"
+    },
+    "language": "Solidity",
+    "output": {
+      "abi": [
+        {
+          "inputs": [],
+          "stateMutability": "nonpayable",
+          "type": "constructor"
+        },
+        {
+          "inputs": [],
+          "name": "DuplicateEvidenceProof",
+          "type": "error"
+        },
+        {
+          "inputs": [],
+          "name": "InvalidAddress",
+          "type": "error"
+        },
+        {
+          "inputs": [],
+          "name": "InvalidCommitment",
+          "type": "error"
+        },
+        {
+          "inputs": [],
+          "name": "InvalidEvidenceRef",
+          "type": "error"
+        },
+        {
+          "inputs": [],
+          "name": "ProofNotFound",
+          "type": "error"
+        },
+        {
+          "inputs": [],
+          "name": "UnauthorizedAdmin",
+          "type": "error"
+        },
+        {
+          "inputs": [],
+          "name": "UnauthorizedRegistrar",
+          "type": "error"
+        },
+        {
+          "anonymous": false,
+          "inputs": [
+            {
+              "indexed": true,
+              "internalType": "bytes32",
+              "name": "evidenceRef",
+              "type": "bytes32"
+            },
+            {
+              "indexed": true,
+              "internalType": "bytes32",
+              "name": "commitment",
+              "type": "bytes32"
+            },
+            {
+              "indexed": true,
+              "internalType": "address",
+              "name": "registrar",
+              "type": "address"
+            },
+            {
+              "indexed": false,
+              "internalType": "uint16",
+              "name": "schemaVersion",
+              "type": "uint16"
+            },
+            {
+              "indexed": false,
+              "internalType": "uint256",
+              "name": "timestamp",
+              "type": "uint256"
+            }
+          ],
+          "name": "EvidenceRegistered",
+          "type": "event"
+        },
+        {
+          "anonymous": false,
+          "inputs": [
+            {
+              "indexed": true,
+              "internalType": "address",
+              "name": "registrar",
+              "type": "address"
+            },
+            {
+              "indexed": true,
+              "internalType": "address",
+              "name": "authorizedBy",
+              "type": "address"
+            },
+            {
+              "indexed": false,
+              "internalType": "uint256",
+              "name": "timestamp",
+              "type": "uint256"
+            }
+          ],
+          "name": "RegistrarAuthorized",
+          "type": "event"
+        },
+        {
+          "anonymous": false,
+          "inputs": [
+            {
+              "indexed": true,
+              "internalType": "address",
+              "name": "registrar",
+              "type": "address"
+            },
+            {
+              "indexed": true,
+              "internalType": "address",
+              "name": "revokedBy",
+              "type": "address"
+            },
+            {
+              "indexed": false,
+              "internalType": "uint256",
+              "name": "timestamp",
+              "type": "uint256"
+            }
+          ],
+          "name": "RegistrarRevoked",
+          "type": "event"
+        },
+        {
+          "inputs": [],
+          "name": "admin",
+          "outputs": [
+            {
+              "internalType": "address",
+              "name": "",
+              "type": "address"
+            }
+          ],
+          "stateMutability": "view",
+          "type": "function"
+        },
+        {
+          "inputs": [
+            {
+              "internalType": "address",
+              "name": "",
+              "type": "address"
+            }
+          ],
+          "name": "authorizedRegistrars",
+          "outputs": [
+            {
+              "internalType": "bool",
+              "name": "",
+              "type": "bool"
+            }
+          ],
+          "stateMutability": "view",
+          "type": "function"
+        },
+        {
+          "inputs": [
+            {
+              "internalType": "bytes32",
+              "name": "evidenceRef",
+              "type": "bytes32"
+            }
+          ],
+          "name": "evidenceExists",
+          "outputs": [
+            {
+              "internalType": "bool",
+              "name": "",
+              "type": "bool"
+            }
+          ],
+          "stateMutability": "view",
+          "type": "function"
+        },
+        {
+          "inputs": [
+            {
+              "internalType": "bytes32",
+              "name": "evidenceRef",
+              "type": "bytes32"
+            }
+          ],
+          "name": "getEvidenceProof",
+          "outputs": [
+            {
+              "internalType": "bytes32",
+              "name": "",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint16",
+              "name": "",
+              "type": "uint16"
+            },
+            {
+              "internalType": "address",
+              "name": "",
+              "type": "address"
+            },
+            {
+              "internalType": "uint256",
+              "name": "",
+              "type": "uint256"
+            },
+            {
+              "internalType": "bool",
+              "name": "",
+              "type": "bool"
+            }
+          ],
+          "stateMutability": "view",
+          "type": "function"
+        },
+        {
+          "inputs": [],
+          "name": "getTotalRegisteredProofs",
+          "outputs": [
+            {
+              "internalType": "uint256",
+              "name": "",
+              "type": "uint256"
+            }
+          ],
+          "stateMutability": "view",
+          "type": "function"
+        },
+        {
+          "inputs": [
+            {
+              "internalType": "address",
+              "name": "registrar",
+              "type": "address"
+            }
+          ],
+          "name": "grantRegistrarRole",
+          "outputs": [],
+          "stateMutability": "nonpayable",
+          "type": "function"
+        },
+        {
+          "inputs": [
+            {
+              "internalType": "bytes32",
+              "name": "evidenceRef",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "commitment",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint16",
+              "name": "schemaVersion",
+              "type": "uint16"
+            }
+          ],
+          "name": "registerEvidence",
+          "outputs": [],
+          "stateMutability": "nonpayable",
+          "type": "function"
+        },
+        {
+          "inputs": [
+            {
+              "internalType": "address",
+              "name": "registrar",
+              "type": "address"
+            }
+          ],
+          "name": "revokeRegistrarRole",
+          "outputs": [],
+          "stateMutability": "nonpayable",
+          "type": "function"
+        },
+        {
+          "inputs": [
+            {
+              "internalType": "bytes32",
+              "name": "evidenceRef",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "expectedCommitment",
+              "type": "bytes32"
+            }
+          ],
+          "name": "verifyEvidenceCommitment",
+          "outputs": [
+            {
+              "internalType": "bool",
+              "name": "",
+              "type": "bool"
+            }
+          ],
+          "stateMutability": "view",
+          "type": "function"
+        }
+      ],
+      "devdoc": {
+        "details": "Stores only opaque evidence references and Keccak-256/SHA-256 commitments.      Never stores disk images, filenames, personal data, or confidential case details.",
+        "kind": "dev",
+        "methods": {},
+        "title": "EvidenceRegistry",
+        "version": 1
+      },
+      "userdoc": {
+        "kind": "user",
+        "methods": {},
+        "notice": "Append-only cryptographic commitment registry for forensic disk images.",
+        "version": 1
+      }
+    },
+    "settings": {
+      "compilationTarget": {
+        "EvidenceRegistry.sol": "EvidenceRegistry"
+      },
+      "evmVersion": "shanghai",
+      "libraries": {},
+      "metadata": {
+        "bytecodeHash": "ipfs"
+      },
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "remappings": []
+    },
+    "sources": {
+      "EvidenceRegistry.sol": {
+        "keccak256": "0x5468b211b040204f876692230ad3cadad609331e0981b40ce823e189e3ba1afa",
+        "license": "MIT",
+        "urls": [
+          "bzz-raw://255061e60fc47263fe8ff537c99126a1d1f95133d2e52d1c491ae2e64405ef80",
+          "dweb:/ipfs/QmajT2gfYYsBJjU5t3MjGjWWJCCcyvmdXmGczo2ZmzR72b"
+        ]
+      }
+    },
+    "version": 1
+  },
+  "artifactChecksum": "be6f735d5658e22c3220c5e3627dd575fb669f567b73e10199aa7143144dca09"
+}

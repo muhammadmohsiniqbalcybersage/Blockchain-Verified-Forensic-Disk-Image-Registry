@@ -1,0 +1,37 @@
+{% extends "layouts/workspace.html" %}
+{% block title %}{{ module_title }} | Forensic Registry{% endblock %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px;">
+  <div>
+    <h1 class="ws-page-title" style="margin:0 0 4px;">{{ module_title }}</h1>
+    <p class="ws-page-subtitle" style="margin:0;color:#A4B5CE;">{{ module_subtitle }}</p>
+  </div>
+  <a href="{{ url_for('dashboard.admin_cases', tab=tab_token) }}" class="btn btn-secondary">View Cases</a>
+</div>
+
+<div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:18px;">
+  <div style="overflow-x:auto;">
+    <table class="ws-table" style="width:100%;border-collapse:collapse;">
+      <thead>
+        <tr style="border-bottom:1px solid #263A59;color:#A4B5CE;font-size:0.78rem;text-align:left;">
+          {% for col in columns %}
+          <th style="padding:8px;">{{ col }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr style="border-bottom:1px solid #1B2C4A;">
+          {% for val in row %}
+          <td style="padding:9px 8px;font-size:0.82rem;color:#E2E8F0;word-break:break-all;">{{ val }}</td>
+          {% endfor %}
+        </tr>
+        {% else %}
+        <tr><td colspan="{{ columns|length }}" style="padding:14px;color:#A4B5CE;">No records found in the current database.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

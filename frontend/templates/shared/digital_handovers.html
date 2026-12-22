@@ -1,0 +1,162 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px;">
+  <div>
+    <h1 class="ws-page-title">Digital Evidence Handovers</h1>
+    <p class="ws-page-subtitle">Authorize, verify and track digitally signed evidence transfers using EIP-712 MetaMask signatures and blockchain proofs.</p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    {% if ho.role != 'reviewer' %}
+      <a href="?tab={{ tab_token }}&htab=new" class="btn ws-btn-role">+ New Secure Handover</a>
+    {% endif %}
+    <a href="?tab={{ tab_token }}&htab=verify" class="btn btn-secondary">Verify Signature</a>
+    <a href="?tab={{ tab_token }}&htab=history" class="btn btn-ghost">Signature History</a>
+  </div>
+</div>
+
+<!-- MetaMask Wallet Connection Panel (Session-Separated) -->
+<section class="ws-panel" style="border-left:4px solid #F59E0B;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div>
+      <div style="font-size:0.84rem; font-weight:700;">MetaMask Wallet Connection &amp; Session Isolation</div>
+      <div style="font-size:0.78rem; color:var(--ws-text-muted); margin-top:4px;">
+        Registered Wallet: <code id="dh-reg-wallet" style="color:#22D3EE;">{{ ho.my_wallet or 'No Active Wallet' }}</code>
+        &bull; Connected: <code id="dh-conn-wallet">Checking...</code>
+        &bull; Status: <span id="dh-wallet-state" class="status-pill status-pending">Disconnected</span>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button type="button" id="dh-connect-wallet-btn" class="btn btn-secondary" style="padding:5px 12px; font-size:0.78rem;">Connect MetaMask</button>
+    </div>
+  </div>
+  <div id="dh-wallet-warning" hidden style="margin-top:10px; padding:10px; background:rgba(239,68,68,0.12); border:1px solid #EF4444; border-radius:8px; font-size:0.82rem; color:#FCA5A5;">
+    Connected wallet does not match your registered wallet. Please select the correct MetaMask account to continue.
+  </div>
+</section>
+
+<!-- 6 Summary Cards -->
+<div class="ws-stats-grid" style="grid-template-columns:repeat(auto-fit, minmax(155px, 1fr));">
+  <a href="?tab={{ tab_token }}&htab=awaiting" class="ws-stat-card accent-amber" style="text-decoration:none;"><div class="ws-stat-top"><span class="ws-stat-label">Awaiting My Sig</span></div><div class="ws-stat-value">{{ ho.counts.awaiting_my_sig }}</div></a>
+  <a href="?tab={{ tab_token }}&htab=outgoing" class="ws-stat-card accent-blue" style="text-decoration:none;"><div class="ws-stat-top"><span class="ws-stat-label">Awaiting Receiver</span></div><div class="ws-stat-value">{{ ho.counts.awaiting_receiver }}</div></a>
+  <a href="?tab={{ tab_token }}&htab=completed" class="ws-stat-card accent-green" style="text-decoration:none;"><div class="ws-stat-top"><span class="ws-stat-label">Dual-Signed</span></div><div class="ws-stat-value">{{ ho.counts.completed }}</div></a>
+  <a href="?tab={{ tab_token }}&htab=history" class="ws-stat-card accent-red" style="text-decoration:none;"><div class="ws-stat-top"><span class="ws-stat-label">Rejected</span></div><div class="ws-stat-value">{{ ho.counts.rejected }}</div></a>
+  <a href="?tab={{ tab_token }}&htab=proofs" class="ws-stat-card accent-purple" style="text-decoration:none;"><div class="ws-stat-top"><span class="ws-stat-label">Blockchain Confirmed</span></div><div class="ws-stat-value">{{ ho.counts.bc_confirmed }}</div></a>
+  <a href="?tab={{ tab_token }}&htab=history" class="ws-stat-card accent-amber" style="text-decoration:none;"><div class="ws-stat-top"><span class="ws-stat-label">Exceptions</span></div><div class="ws-stat-value">{{ ho.counts.exceptions }}</div></a>
+</div>
+
+<!-- 8 Functional Tabs -->
+<div class="ws-tabs" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px;">
+  {% for k, lbl in [
+    ('overview', 'Overview'),
+    ('new', 'New Secure Handover'),
+    ('incoming', 'Incoming Handovers'),
+    ('outgoing', 'Outgoing Handovers'),
+    ('awaiting', 'Awaiting Signatures'),
+    ('completed', 'Completed Handovers'),
+    ('verify', 'Signature Verification'),
+    ('proofs', 'Blockchain Proofs'),
+    ('history', 'History')
+  ] %}
+    <a href="?tab={{ tab_token }}&htab={{ k }}" class="btn {% if htab == k %}ws-btn-role{% else %}btn-ghost{% endif %}" style="padding:5px 11px; font-size:0.78rem;">{{ lbl }}</a>
+  {% endfor %}
+</div>
+
+<div id="dh-root" data-tab-token="{{ tab_token }}" data-reg-wallet="{{ ho.my_wallet or '' }}"></div>
+<div id="dh-alert-box" class="alert-box" hidden style="margin-bottom:16px;"></div>
+
+{% if htab == 'new' %}
+  <section class="ws-panel">
+    <h2 class="ws-panel-title" style="margin-bottom:10px;">5-Step Secure Dual-Signed Handover Wizard</h2>
+    {% if ho.role == 'reviewer' %}
+      <div class="ws-empty-mini">Independent Reviewers cannot initiate custody handovers.</div>
+    {% elif ho.my_custody and ho.eligible_receivers %}
+      <form id="dh-create-form" style="display:grid; gap:12px; max-width:680px;">
+        <div><label class="form-label">Step 1: Select Evidence in My Custody</label>
+          <select id="dh-ev" class="form-control">{% for e in ho.my_custody %}<option value="{{ e.id }}">{{ e.evidence_id }} &bull; {{ e.filename }} ({{ e.case_id }})</option>{% endfor %}</select>
+        </div>
+        <div><label class="form-label">Step 2: Select Verified Receiver</label>
+          <select id="dh-rec" class="form-control">{% for r in ho.eligible_receivers %}<option value="{{ r.id }}">{{ r.full_name }} ({{ r.assigned_role }} &bull; {{ r.display_wallet_address[:10] }}...)</option>{% endfor %}</select>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div><label class="form-label">Step 3: Purpose</label><input type="text" id="dh-purpose" class="form-control" value="Forensic Examination"></div>
+          <div><label class="form-label">Destination Location</label><input type="text" id="dh-dest" class="form-control" value="Forensic Vault B"></div>
+        </div>
+        <label class="form-checkbox-row"><input type="checkbox" id="dh-verify-chk" checked><span>Step 4: Execute Pre-Handover Integrity Verification</span></label>
+        <label class="form-checkbox-row"><input type="checkbox" id="dh-auth-chk"><span>Step 5: I authorize the release of this evidence to the identified receiver under the displayed handover terms.</span></label>
+        <button type="submit" class="btn ws-btn-role">Create Handover &amp; Prepare EIP-712 Signature</button>
+      </form>
+    {% else %}
+      <div class="ws-empty-mini">Ensure you hold evidence in custody and an eligible receiver has an active verified wallet.</div>
+    {% endif %}
+  </section>
+
+{% else %}
+  {% set sel = ho.selected_ho %}
+  {% if sel and htab in ('overview', 'verify') %}
+    <!-- Dual Signature Visualization Panel -->
+    <section class="ws-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <div>
+          <h2 class="ws-panel-title">{{ sel.handover_ref }} &bull; {{ sel.ev_code }} ({{ sel.case_id }})</h2>
+          <p class="ws-panel-subtitle" style="margin:2px 0 0;">Status: <strong>{{ sel.status }}</strong> &bull; Blockchain: <strong>{{ sel.blockchain_status }}</strong></p>
+        </div>
+        <button type="button" class="btn btn-secondary dh-cert-btn" data-ho-id="{{ sel.id }}">Generate Handover Certificate PDF</button>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;" class="admin-op-grid">
+        <div style="padding:14px; background:#0A1428; border:1px solid {{ '#10B981' if sel.sender_sig_status == 'Verified' else '#F59E0B' }}; border-radius:10px;">
+          <div style="font-size:0.86rem; font-weight:700; color:#22D3EE;">SENDER — {{ sel.sender_name }} ({{ sel.sender_role }})</div>
+          <div style="font-family:var(--font-mono); font-size:0.74rem; margin-top:4px; word-break:break-all;">Wallet: {{ sel.sender_wallet }}</div>
+          <div style="margin-top:6px;"><span class="status-pill {% if sel.sender_sig_status == 'Verified' %}status-active{% else %}status-pending{% endif %}">{{ sel.sender_sig_status }}</span></div>
+          {% if sel.sender_sig %}
+            <div style="font-family:var(--font-mono); font-size:0.7rem; color:#94A3B8; margin-top:6px; word-break:break-all;">Digest: {{ sel.sender_sig.message_digest }}</div>
+            <button type="button" class="btn btn-ghost dh-reverify-btn" data-sig-id="{{ sel.sender_sig.id }}" style="margin-top:8px; padding:4px 10px; font-size:0.76rem;">Verify Sender Signature</button>
+          {% elif sel.status == 'Awaiting Sender Signature' and ho.role != 'reviewer' %}
+            <button type="button" class="btn ws-btn-role dh-sign-btn" data-ho-id="{{ sel.id }}" data-action="SENDER_RELEASE" style="margin-top:8px; padding:5px 12px; font-size:0.78rem;">Sign with MetaMask</button>
+          {% endif %}
+        </div>
+
+        <div style="padding:14px; background:#0A1428; border:1px solid {{ '#10B981' if sel.receiver_sig_status == 'Verified' else '#F59E0B' }}; border-radius:10px;">
+          <div style="font-size:0.86rem; font-weight:700; color:#10B981;">RECEIVER — {{ sel.receiver_name }} ({{ sel.receiver_role }})</div>
+          <div style="font-family:var(--font-mono); font-size:0.74rem; margin-top:4px; word-break:break-all;">Wallet: {{ sel.receiver_wallet }}</div>
+          <div style="margin-top:6px;"><span class="status-pill {% if sel.receiver_sig_status == 'Verified' %}status-active{% else %}status-pending{% endif %}">{{ sel.receiver_sig_status }}</span></div>
+          {% if sel.receiver_sig %}
+            <div style="font-family:var(--font-mono); font-size:0.7rem; color:#94A3B8; margin-top:6px; word-break:break-all;">Digest: {{ sel.receiver_sig.message_digest }}</div>
+            <button type="button" class="btn btn-ghost dh-reverify-btn" data-sig-id="{{ sel.receiver_sig.id }}" style="margin-top:8px; padding:4px 10px; font-size:0.76rem;">Verify Receiver Signature</button>
+          {% elif sel.status == 'Awaiting Receiver' and ho.role != 'reviewer' %}
+            <button type="button" class="btn ws-btn-role dh-sign-btn" data-ho-id="{{ sel.id }}" data-action="RECEIVER_RECEIPT" style="margin-top:8px; padding:5px 12px; font-size:0.78rem;">Accept &amp; Sign Receipt</button>
+            <button type="button" class="btn btn-ghost dh-reject-btn" data-ho-id="{{ sel.id }}" style="margin-top:8px; padding:5px 10px; font-size:0.78rem;">Reject</button>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Handover ID</th><th>Evidence / Case</th><th>Sender &rarr; Receiver</th><th>Sender Sig</th><th>Receiver Sig</th><th>Status</th><th>Blockchain</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for h in ho.handovers %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#22D3EE;">{{ h.handover_ref }}</td>
+            <td><strong>{{ h.ev_code }}</strong> ({{ h.case_id }})</td>
+            <td>{{ h.sender_name }} &rarr; {{ h.receiver_name }}</td>
+            <td><span class="status-pill {% if h.sender_sig_status == 'Verified' %}status-active{% else %}status-pending{% endif %}">{{ h.sender_sig_status }}</span></td>
+            <td><span class="status-pill {% if h.receiver_sig_status == 'Verified' %}status-active{% else %}status-pending{% endif %}">{{ h.receiver_sig_status }}</span></td>
+            <td><span class="status-pill {% if h.status == 'Completed' %}status-active{% elif h.status in ('Rejected','Cancelled','Expired') %}status-rejected{% else %}status-pending{% endif %}">{{ h.status }}</span></td>
+            <td>{{ h.blockchain_status }}</td>
+            <td><button type="button" class="btn btn-secondary dh-cert-btn" data-ho-id="{{ h.id }}" style="padding:3px 9px; font-size:0.75rem;">Certificate</button></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No digital handovers recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/digital_handovers.js') }}" defer></script>
+{% endblock %}

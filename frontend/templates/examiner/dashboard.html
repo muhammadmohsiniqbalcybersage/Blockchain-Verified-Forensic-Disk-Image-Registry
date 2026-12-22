@@ -1,0 +1,214 @@
+{% extends 'layouts/workspace.html' %}
+{% from 'components/chart_card.html' import render_chart_card %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px;">
+  <div>
+    <h1 class="ws-page-title">Forensic Laboratory</h1>
+    <p class="ws-page-subtitle">Process forensic evidence, verify integrity and maintain blockchain-backed examination records.</p>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <a href="{{ url_for('dashboard.examiner_evidence_registry', tab=tab_token, case_id=lab.selected_case.case_id if lab.selected_case else '') }}" class="btn ws-btn-role">+ Register Evidence</a>
+    <a href="{{ url_for('dashboard.examiner_hash_engine', tab=tab_token, case_id=lab.selected_case.case_id if lab.selected_case else '', evidence_id=lab.selected_evidence.evidence_id if lab.selected_evidence else '') }}" class="btn btn-secondary"># Calculate Hash</a>
+    <a href="{{ url_for('reports.examiner_generate_report_wizard', tab=tab_token, case_id=lab.selected_case.case_id if lab.selected_case else '') }}" class="btn btn-secondary">Generate Report</a>
+  </div>
+</div>
+
+<!-- 4 Primary Stat Cards -->
+<div class="ws-stats-grid ws-stats-grid-4">
+  {% for st in lab.primary_stats %}
+    <a href="{{ st.url }}?tab={{ tab_token }}" class="ws-stat-card accent-{{ st.accent }}" style="text-decoration:none;">
+      <div class="ws-stat-top">
+        <span class="ws-stat-label">{{ st.label }}</span>
+      </div>
+      <div class="ws-stat-value">{{ st.value }}</div>
+    </a>
+  {% endfor %}
+</div>
+
+{% if lab.cases %}
+  <!-- Dynamic Case & Evidence Selector -->
+  <form method="GET" action="{{ url_for('dashboard.examiner_dashboard') }}" class="ws-panel" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:12px 16px;">
+    <input type="hidden" name="tab" value="{{ tab_token }}">
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; flex:1; min-width:0;">
+      <select name="case_id" class="form-control" style="max-width:340px;" onchange="this.form.submit()">
+        {% for c in lab.cases %}
+          <option value="{{ c.case_id }}" {% if lab.selected_case and c.case_id == lab.selected_case.case_id %}selected{% endif %}>{{ c.case_id }} &bull; {{ c.title }} ({{ c.status }})</option>
+        {% endfor %}
+      </select>
+      {% if lab.case_evidence %}
+        <select name="evidence_id" class="form-control" style="max-width:300px;" onchange="this.form.submit()">
+          {% for ev in lab.case_evidence %}
+            <option value="{{ ev.evidence_id }}" {% if lab.selected_evidence and ev.evidence_id == lab.selected_evidence.evidence_id %}selected{% endif %}>{{ ev.evidence_id }} &bull; {{ ev.filename }}</option>
+          {% endfor %}
+        </select>
+      {% else %}
+        <span style="color:var(--ws-text-muted); font-size:0.85rem;">No evidence registered for this case yet</span>
+      {% endif %}
+    </div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      {% if lab.selected_case %}
+        <a href="{{ url_for('dashboard.case_details', case_id=lab.selected_case.case_id, tab=tab_token) }}" class="ws-link-btn">View Case &rarr;</a>
+      {% endif %}
+      {% if lab.selected_evidence %}
+        <a href="{{ url_for('dashboard.examiner_evidence_registry', tab=tab_token, case_id=lab.selected_case.case_id, evidence_id=lab.selected_evidence.evidence_id) }}" class="ws-link-btn">View Evidence &rarr;</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <!-- Evidence Workflow Tracker -->
+  <section class="ws-panel" aria-label="Evidence Workflow Tracker">
+    <div class="ws-panel-header">
+      <div>
+        <h2 class="ws-panel-title">Evidence Workflow</h2>
+        <p class="ws-panel-subtitle">
+          {% if lab.selected_evidence %}
+            {{ lab.selected_evidence.evidence_id }} &bull; {{ lab.selected_evidence.filename }} ({{ lab.selected_evidence.evidence_format }})
+          {% else %}
+            {{ lab.selected_case.case_id }} &bull; Register a forensic disk image to start the pipeline
+          {% endif %}
+        </p>
+      </div>
+      {% if lab.selected_evidence %}
+        <span class="status-pill {% if lab.selected_evidence.integrity_status|lower == 'verified' %}status-active{% elif lab.selected_evidence.integrity_status|lower == 'mismatch' %}status-rejected{% else %}status-pending{% endif %}">{{ lab.selected_evidence.integrity_status }}</span>
+      {% endif %}
+    </div>
+
+    <div class="step-progress" style="max-width:100%; grid-template-columns:repeat(5, 1fr); margin-bottom:18px;">
+      {% for stg in lab.workflow.stages %}
+        <div class="step-segment {% if stg.state == 'completed' %}is-completed{% elif stg.state == 'current' %}is-current{% elif stg.state == 'mismatch' %}is-rejected{% else %}is-upcoming{% endif %}">
+          <span class="step-indicator-dot">{% if stg.state == 'completed' %}&#10003;{% else %}{{ stg.num }}{% endif %}</span>
+          <div class="step-meta">
+            <span class="step-num">STAGE 0{{ stg.num }}</span>
+            <span class="step-name">{{ stg.label }}</span>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:18px; align-items:center;" class="admin-op-grid">
+      <div>
+        {% if lab.selected_evidence %}
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--ws-bg-surface); border:1px solid var(--ws-border); border-radius:8px; padding:8px 12px;">
+              <span style="font-size:0.78rem; color:var(--ws-text-muted); font-weight:600;">SHA-256</span>
+              <code style="font-size:0.8rem; color:#22D3EE; word-break:break-all;">{{ lab.selected_evidence.sha256_hash[:12] }}...{{ lab.selected_evidence.sha256_hash[-8:] }}</code>
+              <button type="button" class="btn btn-ghost" style="padding:3px 8px; font-size:0.75rem;" onclick="navigator.clipboard.writeText('{{ lab.selected_evidence.sha256_hash }}'); this.textContent='Copied';">Copy</button>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--ws-bg-surface); border:1px solid var(--ws-border); border-radius:8px; padding:8px 12px;">
+              <span style="font-size:0.78rem; color:var(--ws-text-muted); font-weight:600;">SHA-512</span>
+              <code style="font-size:0.8rem; color:#A4B5CE; word-break:break-all;">{{ lab.selected_evidence.sha512_hash[:12] }}...{{ lab.selected_evidence.sha512_hash[-8:] }}</code>
+              <button type="button" class="btn btn-ghost" style="padding:3px 8px; font-size:0.75rem;" onclick="navigator.clipboard.writeText('{{ lab.selected_evidence.sha512_hash }}'); this.textContent='Copied';">Copy</button>
+            </div>
+          </div>
+        {% else %}
+          <div class="ws-empty-mini">No hash digests available yet. Register an E01 or DD image to begin.</div>
+        {% endif %}
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:10px; align-items:flex-end;">
+        <div style="font-size:0.82rem; color:var(--ws-text-secondary);">
+          <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:{% if lab.blockchain_monitor.connected %}#10B981{% else %}#F59E0B{% endif %}; margin-right:6px;"></span>
+          {{ lab.blockchain_monitor.network_name }} &bull; {{ 'Connected' if lab.blockchain_monitor.connected else 'Unavailable' }}
+        </div>
+        <a href="{{ url_for(lab.workflow.next_action.endpoint, tab=tab_token, case_id=lab.selected_case.case_id) }}" class="btn ws-btn-role">{{ lab.workflow.next_action.label }} &rarr;</a>
+        <span style="font-size:0.76rem; color:var(--ws-text-muted); text-align:right;">{{ lab.workflow.next_action.reason }}</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2-Column Middle Cards: Processing Queue + Chain of Custody -->
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:20px;" class="admin-op-grid">
+    <section class="ws-panel" style="margin-bottom:0;">
+      <div class="ws-panel-header">
+        <h2 class="ws-panel-title">Processing Queue</h2>
+        <a href="{{ url_for('dashboard.examiner_processing_queue', tab=tab_token) }}" class="ws-link-btn">View queue &rarr;</a>
+      </div>
+      {% if lab.active_job %}
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong>{{ lab.active_job.ev_code or lab.active_job.job_ref }} &bull; {{ lab.active_job.ev_filename or lab.active_job.operation_type }}</strong>
+          <span class="status-pill status-pending">{{ lab.active_job.status }} &bull; {{ lab.active_job.progress_percent|int }}%</span>
+        </div>
+        <div style="height:8px; background:var(--ws-bg-surface); border-radius:99px; overflow:hidden; border:1px solid var(--ws-border);">
+          <div style="width:{{ lab.active_job.progress_percent }}%; height:100%; background:#06B6D4;"></div>
+        </div>
+      {% else %}
+        <div class="ws-empty-mini">No active hashing or processing jobs in queue.</div>
+      {% endif %}
+    </section>
+
+    <section class="ws-panel" style="margin-bottom:0;">
+      <div class="ws-panel-header">
+        <h2 class="ws-panel-title">Chain of Custody</h2>
+        <a href="{{ url_for('dashboard.examiner_custody', tab=tab_token) }}" class="ws-link-btn">View timeline &rarr;</a>
+      </div>
+      {% if lab.selected_evidence %}
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.88rem;">
+          <span style="color:var(--ws-text-muted);">Current Custodian</span>
+          <strong>{{ lab.selected_evidence.custodian_name or lab.selected_evidence.registered_by_name or g.current_user.full_name }}</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:0.88rem;">
+          <span style="color:var(--ws-text-muted);">Transfer Status</span>
+          <span class="status-pill status-pending">{{ lab.latest_transfer.status if lab.latest_transfer else 'Not initiated' }}</span>
+        </div>
+      {% else %}
+        <div class="ws-empty-mini">Register evidence to track custody transfers.</div>
+      {% endif %}
+    </section>
+  </div>
+{% else %}
+  <section class="ws-panel">
+    <div class="ws-empty-state">
+      <div class="ws-empty-title">No Examination Cases Assigned Yet</div>
+      <p class="ws-empty-desc">Once an Administrator assigns you as Forensic Examiner on a case, your Case &amp; Evidence Selector, Workflow Tracker, and Tools will appear here.</p>
+    </div>
+  </section>
+{% endif %}
+
+{% include 'components/task_panel.html' %}
+
+<!-- Expandable Secondary Lab Overview & System Health -->
+<!-- Forensic Examiner Live Analytics -->
+<section class="ws-panel" id="fr-exa-analytics" style="margin-top:20px;">
+  <div class="ws-panel-header">
+    <div>
+      <h2 class="ws-panel-title">Laboratory Analytics</h2>
+      <p class="ws-panel-subtitle">Processing pipeline, registration volume, and blockchain anchoring status for your assigned cases.</p>
+    </div>
+    <div class="fr-analytics-filters">
+      <select id="fr-exa-days" class="form-control" aria-label="Laboratory timeframe">
+        <option value="7">Last 7 Days</option>
+        <option value="30" selected>Last 30 Days</option>
+        <option value="90">Last 90 Days</option>
+      </select>
+    </div>
+  </div>
+  <div class="fr-analytics-grid">
+    {{ render_chart_card('chart-exa-processing', 'Evidence Processing Status', 'Mutually exclusive current pipeline state') }}
+    {{ render_chart_card('chart-exa-reg', 'Evidence Registration Activity', 'Daily registered disk images') }}
+    {{ render_chart_card('chart-exa-anchoring', 'Blockchain Anchoring Status', 'Confirmed, pending, and failed proofs') }}
+  </div>
+</section>
+
+<details class="ws-panel" style="margin-top:20px;">
+  <summary style="cursor:pointer; font-weight:600; color:var(--ws-text-main); list-style:none; display:flex; justify-content:space-between; align-items:center;">
+    <span>Laboratory Overview &amp; System Health</span>
+    <span style="font-size:0.8rem; color:#22D3EE;">Expand &darr;</span>
+  </summary>
+  <div style="margin-top:16px; display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px;">
+    {% for s in lab.secondary_stats %}
+      <div style="background:var(--ws-bg-surface); border:1px solid var(--ws-border); border-radius:10px; padding:12px;">
+        <div style="font-size:0.78rem; color:var(--ws-text-muted);">{{ s.label }}</div>
+        <div style="font-size:1.35rem; font-weight:700; color:#F8FAFC; margin-top:4px;">{{ s.value }}</div>
+      </div>
+    {% endfor %}
+  </div>
+  <div style="margin-top:14px; display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; font-size:0.82rem;">
+    <div>Evidence Storage: <strong>{{ lab.lab_health.evidence_storage }}</strong>{% if lab.lab_health.disk_free_gb is not none %} ({{ lab.lab_health.disk_free_gb }} GB free){% endif %}</div>
+    <div>Hash Engine: <strong>{{ lab.lab_health.hash_engine }}</strong></div>
+    <div>Blockchain RPC: <strong>{{ lab.lab_health.blockchain_rpc }}</strong></div>
+    <div>Contract Status: <strong>{{ lab.lab_health.contract_status }}</strong></div>
+    <div>Report Engine: <strong>{{ lab.lab_health.report_engine }}</strong></div>
+  </div>
+</details>
+{% endblock %}

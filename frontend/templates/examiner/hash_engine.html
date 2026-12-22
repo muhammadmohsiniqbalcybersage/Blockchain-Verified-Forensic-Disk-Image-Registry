@@ -1,0 +1,210 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px;">
+  <div>
+    <h1 class="ws-page-title">Forensic Hash Engine</h1>
+    <p class="ws-page-subtitle">Stream local E01 and DD images using Python <code>hashlib</code> (SHA-256 &amp; SHA-512) without loading files into RAM.</p>
+  </div>
+  <a href="{{ url_for('dashboard.examiner_hash_engine', tab=tab_token, export='csv') }}" class="btn btn-secondary">Export History CSV</a>
+</div>
+
+<!-- 4 Live Statistics Cards -->
+<div class="ws-stats-grid">
+  <div class="ws-stat-card accent-cyan"><div class="ws-stat-top"><span class="ws-stat-label">Registered Evidence</span></div><div class="ws-stat-value">{{ overview.stats.registered }}</div></div>
+  <div class="ws-stat-card accent-green"><div class="ws-stat-top"><span class="ws-stat-label">Hashing Completed</span></div><div class="ws-stat-value">{{ overview.stats.completed }}</div></div>
+  <div class="ws-stat-card accent-amber"><div class="ws-stat-top"><span class="ws-stat-label">Active Hash Jobs</span></div><div class="ws-stat-value">{{ overview.stats.active_jobs }}</div></div>
+  <div class="ws-stat-card accent-red"><div class="ws-stat-top"><span class="ws-stat-label">Integrity Mismatches</span></div><div class="ws-stat-value">{{ overview.stats.mismatches }}</div></div>
+</div>
+
+<!-- Horizontal Tabs -->
+<div class="ws-tabs" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+  {% for k, lbl in [('calculate','Calculate Hash'),('compare','Compare Hashes'),('queue','Processing Queue'),('history','Hash History'),('certificates','Hash Certificates')] %}
+    <a href="{{ url_for('dashboard.examiner_hash_engine', tab=tab_token, htab=k, evidence_id=overview.selected_ev.evidence_id if overview.selected_ev else '') }}" class="btn {% if htab == k %}ws-btn-role{% else %}btn-ghost{% endif %}" style="padding:6px 14px; font-size:0.84rem;">{{ lbl }}</a>
+  {% endfor %}
+</div>
+
+<div id="hash-msg-box" class="alert-box" hidden style="margin-bottom:16px;"></div>
+
+{% if htab == 'calculate' %}
+  {% if overview.evidence_list %}
+    <!-- Evidence Selection -->
+    <form method="GET" action="{{ url_for('dashboard.examiner_hash_engine') }}" class="ws-panel" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:14px 16px;">
+      <input type="hidden" name="tab" value="{{ tab_token }}">
+      <input type="hidden" name="htab" value="calculate">
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; flex:1;">
+        <select name="evidence_id" id="hash-ev-select" class="form-control" style="max-width:460px;" onchange="this.form.submit()">
+          {% for ev in overview.evidence_list %}
+            <option value="{{ ev.evidence_id }}" {% if overview.selected_ev and ev.evidence_id == overview.selected_ev.evidence_id %}selected{% endif %}>{{ ev.evidence_id }} &bull; {{ ev.filename }} ({{ ev.case_id }} &bull; {{ ev.evidence_format }})</option>
+          {% endfor %}
+        </select>
+        <span class="status-pill {% if overview.file_available %}status-active{% else %}status-rejected{% endif %}">
+          {{ 'Local File Ready' if overview.file_available else 'Local File Missing' }}
+        </span>
+      </div>
+      {% if overview.selected_ev %}
+        <span style="font-size:0.82rem; color:var(--ws-text-muted);">Scope: <strong style="color:#22D3EE;">{{ overview.selected_ev.hashing_scope or 'RAW_FILE_BYTES' }}</strong> &bull; {{ overview.selected_ev.file_size_bytes or 0 }} bytes</span>
+      {% endif %}
+    </form>
+
+    {% if overview.selected_ev %}
+      <!-- Hash Configuration + Live Processing Monitor -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px;" class="admin-op-grid">
+        <section class="ws-panel" style="margin-bottom:0;" id="hash-config-panel" data-tab-token="{{ tab_token }}" data-ev-db-id="{{ overview.selected_ev.id }}">
+          <h2 class="ws-panel-title" style="margin-bottom:12px;">Hash Configuration</h2>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label class="form-label">Algorithm</label>
+            <select id="hash-algo" class="form-control">
+              <option value="BOTH" selected>Both Algorithms (SHA-256 + SHA-512 Single Pass)</option>
+              <option value="SHA256">SHA-256 Only</option>
+              <option value="SHA512">SHA-512 Only</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:14px;">
+            <label class="form-label">Operation Mode</label>
+            <select id="hash-mode" class="form-control">
+              {% for m in op_modes %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+            </select>
+          </div>
+          <button type="button" id="hash-start-btn" class="btn ws-btn-role" {% if not overview.file_available %}disabled{% endif %}>Calculate Hashes</button>
+        </section>
+
+        <section class="ws-panel" style="margin-bottom:0;">
+          <div class="ws-panel-header">
+            <h2 class="ws-panel-title">Live Processing Monitor</h2>
+            <span id="hm-status" class="status-pill status-pending">{{ overview.latest_job.status if overview.latest_job else 'Idle' }}</span>
+          </div>
+          <div style="height:8px; background:var(--ws-bg-surface); border-radius:99px; overflow:hidden; border:1px solid var(--ws-border); margin-bottom:10px;">
+            <div id="hm-bar" style="width:{% if overview.latest_job and overview.latest_job.status == 'Completed' %}100{% else %}0{% endif %}%; height:100%; background:#06B6D4;"></div>
+          </div>
+          <div id="hm-metrics" style="font-size:0.82rem; color:var(--ws-text-muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+            <span id="hm-bytes">{% if overview.latest_job %}{{ overview.latest_job.processed_bytes }} / {{ overview.latest_job.total_bytes }} bytes{% else %}Ready to hash{% endif %}</span>
+            <span id="hm-speed">{% if overview.latest_job and overview.latest_job.speed_mbps %}{{ overview.latest_job.speed_mbps }} MB/s{% endif %}</span>
+          </div>
+          <div style="margin-top:10px;">
+            <button type="button" id="hm-cancel-btn" class="btn btn-ghost" hidden style="padding:4px 10px; font-size:0.8rem; color:#F59E0B;">Cancel Processing</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- SHA-256 and SHA-512 Result Cards -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px;" class="admin-op-grid">
+        <section class="ws-panel" style="margin-bottom:0;">
+          <div class="ws-panel-header">
+            <h2 class="ws-panel-title">SHA-256 Result</h2>
+            <button type="button" class="btn btn-ghost" id="copy-sha256" style="padding:4px 10px; font-size:0.78rem;" onclick="const v=document.getElementById('val-sha256').textContent.trim(); if(v && v!=='Pending'){navigator.clipboard.writeText(v); this.textContent='Copied';}">Copy Full Hash</button>
+          </div>
+          <code id="val-sha256" style="display:block; font-size:0.8rem; color:#22D3EE; word-break:break-all; background:var(--ws-bg-surface); padding:10px; border-radius:8px; border:1px solid var(--ws-border);">{{ overview.selected_ev.sha256_hash or 'Pending' }}</code>
+        </section>
+
+        <section class="ws-panel" style="margin-bottom:0;">
+          <div class="ws-panel-header">
+            <h2 class="ws-panel-title">SHA-512 Result</h2>
+            <button type="button" class="btn btn-ghost" id="copy-sha512" style="padding:4px 10px; font-size:0.78rem;" onclick="const v=document.getElementById('val-sha512').textContent.trim(); if(v && v!=='Pending'){navigator.clipboard.writeText(v); this.textContent='Copied';}">Copy Full Hash</button>
+          </div>
+          <code id="val-sha512" style="display:block; font-size:0.76rem; color:#A4B5CE; word-break:break-all; background:var(--ws-bg-surface); padding:10px; border-radius:8px; border:1px solid var(--ws-border);">{{ overview.selected_ev.sha512_hash or 'Pending' }}</code>
+        </section>
+      </div>
+
+      <!-- Blockchain Readiness Panel -->
+      <section class="ws-panel">
+        <div class="ws-panel-header">
+          <h2 class="ws-panel-title">Blockchain Commitment Readiness</h2>
+          <span class="status-pill {% if overview.blockchain_readiness == 'Ready for Anchoring' %}status-active{% else %}status-pending{% endif %}" id="bc-readiness-pill">{{ overview.blockchain_readiness }}</span>
+        </div>
+        <div class="summary-grid" style="margin-top:0;">
+          <div><span class="summary-item-label">Baseline Ref</span><span class="summary-item-value" id="bsl-ref">{{ overview.baseline.baseline_ref if overview.baseline else 'Pending Baseline' }}</span></div>
+          <div><span class="summary-item-label">Commitment Digest (SHA-256)</span><span class="summary-item-value" id="bsl-commit" style="font-family:var(--font-mono); font-size:0.76rem; word-break:break-all;">{{ overview.baseline.commitment_digest if overview.baseline else 'Calculated upon baseline completion' }}</span></div>
+        </div>
+      </section>
+    {% endif %}
+  {% else %}
+    <div class="ws-panel"><div class="ws-empty-mini">No registered evidence items available. Register an E01 or DD image in the Evidence Registry first.</div></div>
+  {% endif %}
+
+{% elif htab == 'compare' %}
+  <section class="ws-panel" id="hash-compare-panel" data-tab-token="{{ tab_token }}">
+    <h2 class="ws-panel-title" style="margin-bottom:12px;">Side-by-Side Hash Comparison</h2>
+    {% if overview.evidence_list %}
+      <div class="form-group" style="margin-bottom:12px;">
+        <label class="form-label">Select Evidence Baseline</label>
+        <select id="cmp-ev-id" class="form-control" style="max-width:460px;">
+          {% for ev in overview.evidence_list %}
+            <option value="{{ ev.id }}" {% if overview.selected_ev and ev.id == overview.selected_ev.id %}selected{% endif %}>{{ ev.evidence_id }} &bull; {{ ev.filename }} ({{ ev.hashing_scope or 'RAW_FILE_BYTES' }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label class="form-label">Expected / External SHA-256 (64 hex chars)</label>
+        <input type="text" id="cmp-sha256" class="form-control" placeholder="Paste 64-character SHA-256 hex digest...">
+      </div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label class="form-label">Expected / External SHA-512 (128 hex chars, optional)</label>
+        <input type="text" id="cmp-sha512" class="form-control" placeholder="Paste 128-character SHA-512 hex digest...">
+      </div>
+      <button type="button" id="cmp-run-btn" class="btn ws-btn-role">Compare Hashes</button>
+      <div id="cmp-result-box" class="alert-box" hidden style="margin-top:14px;"></div>
+    {% else %}
+      <div class="ws-empty-mini">No registered evidence available to compare.</div>
+    {% endif %}
+  </section>
+
+{% elif htab == 'queue' %}
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Job ID</th><th>Evidence</th><th>Algorithm</th><th>Progress</th><th>Speed</th><th>Status</th><th>Requested By</th></tr></thead>
+      <tbody>
+        {% for j in overview.jobs %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#22D3EE;">{{ j.job_ref }}</td>
+            <td><strong>{{ j.ev_code }}</strong><div style="font-size:0.76rem; color:var(--ws-text-muted);">{{ j.filename }}</div></td>
+            <td>{{ j.algorithm }}</td>
+            <td>{{ j.processed_bytes }} / {{ j.total_bytes }} B</td>
+            <td>{{ j.speed_mbps or 0 }} MB/s</td>
+            <td><span class="status-pill {% if j.status == 'Completed' %}status-active{% elif j.status in ('Failed','Cancelled') %}status-rejected{% else %}status-pending{% endif %}">{{ j.status }}</span></td>
+            <td>{{ j.requested_by_name }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No hash jobs recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+{% elif htab == 'history' %}
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Record ID</th><th>Evidence</th><th>Algorithm</th><th>SHA-256</th><th>Scope</th><th>Result</th><th>Calculated By</th><th>Date</th></tr></thead>
+      <tbody>
+        {% for h in overview.history %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#22D3EE;">{{ h.record_ref }}</td>
+            <td>{{ h.ev_code }} ({{ h.case_id }})</td>
+            <td>{{ h.algorithm }}</td>
+            <td style="font-family:var(--font-mono); font-size:0.76rem;">{{ (h.sha256_hash or '—')[:16] }}...</td>
+            <td>{{ h.hashing_scope }}</td>
+            <td><span class="status-pill {% if h.verification_result in ('Baseline Recorded','MATCH') %}status-active{% else %}status-rejected{% endif %}">{{ h.verification_result }}</span></td>
+            <td>{{ h.calculated_by_name }}</td>
+            <td>{{ h.created_at[:16].replace('T',' ') }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No hash history records yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+{% elif htab == 'certificates' %}
+  <section class="ws-panel">
+    <h2 class="ws-panel-title" style="margin-bottom:8px;">PDF Hash Certificates</h2>
+    <p class="ws-panel-subtitle" style="margin-bottom:14px;">Generate court-ready A4 SHA-256 and SHA-512 Hash Certificates using the centralized ReportLab engine.</p>
+    {% if overview.selected_ev %}
+      <a href="{{ url_for('reports.examiner_generate_report_wizard', tab=tab_token, case_id=overview.selected_ev.case_id) }}" class="btn ws-btn-role">Generate Hash Certificate PDF &rarr;</a>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/hash_engine.js') }}" defer></script>
+{% endblock %}

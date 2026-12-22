@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Public Blockchain Proof Verification | Forensic Registry</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icons/shield-check-logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/variables.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/3d_design_system.css') }}">
+  <script src="{{ url_for('static', filename='js/global_3d_fx.js') }}" defer></script>
+</head>
+<body style="background:#060E20; color:#F8FAFC; min-height:100vh; padding:40px 20px;">
+  <main style="max-width:760px; margin:0 auto; background:#101D34; border:1px solid #263A59; border-radius:16px; padding:28px;">
+    <h1 style="font-size:1.45rem; margin-bottom:6px;">Public Blockchain Proof Reference</h1>
+    <p style="color:#A4B5CE; font-size:0.88rem; margin-bottom:20px;">Privacy-safe public commitment verification. Confidential case details and original disk images are never exposed.</p>
+    {% if proof %}
+      <div class="alert-box alert-success" style="margin-bottom:18px;">
+        <strong>{{ proof.verification_status }}</strong> &bull; {{ proof.network_name }} (Chain ID {{ proof.chain_id }})
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; font-size:0.85rem;">
+        <div><span style="color:#A4B5CE;">Verification Ref</span><div style="font-family:var(--font-mono); color:#22D3EE;">{{ proof.verification_ref }}</div></div>
+        <div><span style="color:#A4B5CE;">Block Number</span><div style="font-family:var(--font-mono);">#{{ proof.block_number }}</div></div>
+        <div style="grid-column:span 2;"><span style="color:#A4B5CE;">Contract Address</span><div style="font-family:var(--font-mono); word-break:break-all;">{{ proof.contract_address }}</div></div>
+        <div style="grid-column:span 2;"><span style="color:#A4B5CE;">Transaction Hash</span><div style="font-family:var(--font-mono); word-break:break-all;">{{ proof.tx_hash }}</div></div>
+        <div style="grid-column:span 2;"><span style="color:#A4B5CE;">Evidence Commitment (Keccak-256)</span><div style="font-family:var(--font-mono); word-break:break-all; color:#22D3EE;">{{ proof.commitment_hex }}</div></div>
+      </div>
+      {% if proof.explorer_url %}
+        <div style="margin-top:18px;">
+          <a href="{{ proof.explorer_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">View Transaction on Sepolia Etherscan &rarr;</a>
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="alert-box alert-error">Verification reference <code>{{ verification_ref }}</code> was not found.</div>
+    {% endif %}
+  </main>
+</body>
+</html>

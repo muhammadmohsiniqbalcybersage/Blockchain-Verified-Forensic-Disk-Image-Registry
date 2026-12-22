@@ -1,0 +1,54 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header">
+  <h1 class="ws-page-title">Active Sessions Monitoring</h1>
+  <p class="ws-page-subtitle">Inspect and selectively revoke individual tab sessions without affecting unrelated users.</p>
+</div>
+
+<div class="table-card">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>User</th>
+        <th>Assigned Role</th>
+        <th>Session Ref</th>
+        <th>Login Timestamp</th>
+        <th>Expires</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in sessions_list %}
+        <tr>
+          <td><strong>{{ s.full_name }}</strong><br><small style="color: var(--ws-text-muted);">{{ s.email }}</small></td>
+          <td>{{ s.role }}</td>
+          <td style="font-family: var(--font-mono);">tab_{{ s.session_token[:6] }}...</td>
+          <td>{{ s.created_at[:19].replace('T', ' ') }}</td>
+          <td>{{ s.expires_at[:19].replace('T', ' ') }}</td>
+          <td>
+            {% if s.session_token == tab_token %}
+              <span class="status-pill status-active">Current Session</span>
+            {% elif s.revoked_at %}
+              <span class="status-pill status-rejected">Revoked</span>
+            {% else %}
+              <span class="status-pill status-active">Active</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if not s.revoked_at and s.session_token != tab_token %}
+              <form method="POST" action="{{ url_for('dashboard.admin_revoke_session', session_id=s.id, tab=tab_token) }}" style="display:inline;">
+                <input type="hidden" name="tab_token" value="{{ tab_token }}">
+                <button type="submit" class="btn btn-ghost" style="padding: 6px 12px; font-size: 0.8rem; color: #FCA5A5; border-color: rgba(239,68,68,0.45);">Revoke Session</button>
+              </form>
+            {% else %}
+              <span style="color: var(--ws-text-muted); font-size: 0.8rem;">—</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

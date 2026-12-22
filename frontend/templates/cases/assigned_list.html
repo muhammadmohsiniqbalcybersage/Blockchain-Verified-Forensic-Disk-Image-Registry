@@ -1,0 +1,40 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header">
+  <h1 class="ws-page-title">{{ page_heading }}</h1>
+  <p class="ws-page-subtitle">Cases strictly assigned to your account ({{ user.full_name }}).</p>
+</div>
+
+<div class="table-card">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Case</th>
+        <th>Priority</th>
+        <th>Current Stage</th>
+        <th>Next Action</th>
+        <th>Deadline</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in cases_list %}
+        <tr>
+          <td>
+            <a href="{{ url_for('dashboard.case_details', case_id=c.case_id, tab=tab_token) }}" style="font-weight: 600;">{{ c.title }}</a>
+            <div style="font-family: var(--font-mono); font-size: 0.78rem; color: #22D3EE;">{{ c.case_id }}</div>
+          </td>
+          <td><span class="ws-priority-badge priority-{{ c.priority|lower }}">{{ c.priority }}</span></td>
+          <td><span class="status-pill ws-stage-badge">{{ c.next_info.stage }}</span></td>
+          <td>{{ c.next_info.next_action }}</td>
+          <td>{{ c.deadline or 'None' }}</td>
+          <td><a href="{{ url_for('dashboard.case_details', case_id=c.case_id, tab=tab_token) }}" class="btn ws-btn-role" style="padding: 5px 12px; font-size: 0.78rem;">Open Case</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" style="text-align: center; color: var(--ws-text-muted); padding: 28px;">No cases are currently assigned to you.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

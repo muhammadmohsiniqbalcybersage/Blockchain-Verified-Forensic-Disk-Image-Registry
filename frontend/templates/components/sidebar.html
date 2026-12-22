@@ -1,0 +1,118 @@
+<aside class="ws-sidebar" id="ws-sidebar" aria-label="{{ role_meta.workspace_name }} Navigation">
+  <!-- Brand Header -->
+  <div class="ws-sidebar-header">
+    <a href="{{ url_for(role_meta.dashboard_endpoint, tab=tab_token) }}" class="ws-brand-link" title="FORENSIC REGISTRY">
+      <img src="{{ url_for('static', filename='icons/shield-check-logo.svg') }}" alt="" width="34" height="34" class="ws-brand-logo">
+      <div class="ws-brand-text">
+        <span class="ws-brand-name">FORENSIC REGISTRY</span>
+        <span class="ws-brand-workspace">{{ role_meta.workspace_name }}</span>
+      </div>
+    </a>
+  </div>
+
+  <!-- Scrollable Permission-Filtered Navigation -->
+  <nav class="ws-sidebar-nav" data-fr-scroll="{{ user.user_reference }}:{{ role_meta.id }}" aria-label="Sidebar menu">
+    {% for group in sidebar_groups %}
+      <div class="ws-nav-group {% if group.collapsible %}is-collapsible{% endif %} {% if group.is_open %}is-open{% endif %}">
+        {% if group.collapsible %}
+          <button type="button" class="ws-nav-group-toggle" aria-expanded="{{ 'true' if group.is_open else 'false' }}" title="{{ group.heading }}">
+            <span class="ws-nav-toggle-left">
+              <span class="ws-nav-icon" aria-hidden="true">
+                {% if group.icon in ('cases', 'clipboard') %}
+                  <svg viewBox="0 0 20 20" fill="none"><path d="M3 6.5C3 5.4 3.9 4.5 5 4.5H8.5L10 6.5H15C16.1 6.5 17 7.4 17 8.5V14.5C17 15.6 16.1 16.5 15 16.5H5C3.9 16.5 3 15.6 3 14.5V6.5Z" stroke="currentColor" stroke-width="1.6"/></svg>
+                {% elif group.icon in ('team', 'users') %}
+                  <svg viewBox="0 0 20 20" fill="none"><circle cx="8" cy="7" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M3 16C3 13.5 5.2 12 8 12C10.8 12 13 13.5 13 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="14.5" cy="8" r="2" stroke="currentColor" stroke-width="1.4"/><path d="M14.5 12C16.2 12 17.5 13 17.5 14.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                {% elif group.icon == 'user-check' %}
+                  <svg viewBox="0 0 20 20" fill="none"><circle cx="8" cy="7" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M3 16C3 13.5 5.2 12 8 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12 13.5L14 15.5L17.5 11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                {% elif group.icon in ('drive', 'inbox') %}
+                  <svg viewBox="0 0 20 20" fill="none"><rect x="3" y="4" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M3 11.5H17" stroke="currentColor" stroke-width="1.6"/><circle cx="13.5" cy="14" r="1" fill="currentColor"/></svg>
+                {% elif group.icon == 'cube' %}
+                  <svg viewBox="0 0 20 20" fill="none"><path d="M10 2.5L16.5 6.2V13.8L10 17.5L3.5 13.8V6.2L10 2.5Z" stroke="currentColor" stroke-width="1.6"/><path d="M10 10L16.5 6.2M10 10L3.5 6.2M10 10V17.5" stroke="currentColor" stroke-width="1.4"/></svg>
+                {% elif group.icon in ('notes', 'report', 'award') %}
+                  <svg viewBox="0 0 20 20" fill="none"><path d="M5 3H12L15.5 6.5V17H5V3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 10H13M7.5 13H11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                {% else %}
+                  <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.6"/><path d="M10 6.5V10L12.5 11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                {% endif %}
+              </span>
+              <span class="ws-nav-heading-text fr-nav-text">{{ group.heading }}</span>
+            </span>
+            <span class="ws-nav-toggle-right">
+              {% if group.badge_count and group.badge_count > 0 %}
+                <span class="ws-nav-badge">{{ group.badge_count }}</span>
+              {% endif %}
+              <span class="ws-chevron" aria-hidden="true">&#9662;</span>
+            </span>
+          </button>
+        {% else %}
+          <div class="ws-nav-heading">{{ group.heading }}</div>
+        {% endif %}
+        <ul class="ws-nav-list" {% if group.collapsible and not group.is_open %}hidden{% endif %}>
+          {% for item in group['items'] %}
+            <li>
+              <a
+                href="{{ item.url }}"
+                class="ws-nav-item {% if item.active %}is-active{% endif %}"
+                title="{{ item.label }}"
+                data-tooltip="{{ item.label }}"
+                {% if item.active %}aria-current="page"{% endif %}
+              >
+                <span class="ws-nav-icon" aria-hidden="true">
+                  {% if item.icon == 'dashboard' %}
+                    <svg viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/></svg>
+                  {% elif item.icon in ('cases', 'clipboard') %}
+                    <svg viewBox="0 0 20 20" fill="none"><path d="M3 6.5C3 5.4 3.9 4.5 5 4.5H8.5L10 6.5H15C16.1 6.5 17 7.4 17 8.5V14.5C17 15.6 16.1 16.5 15 16.5H5C3.9 16.5 3 15.6 3 14.5V6.5Z" stroke="currentColor" stroke-width="1.6"/></svg>
+                  {% elif item.icon in ('team', 'users') %}
+                    <svg viewBox="0 0 20 20" fill="none"><circle cx="8" cy="7" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M3 16C3 13.5 5.2 12 8 12C10.8 12 13 13.5 13 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="14.5" cy="8" r="2" stroke="currentColor" stroke-width="1.4"/><path d="M14.5 12C16.2 12 17.5 13 17.5 14.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                  {% elif item.icon == 'user-check' %}
+                    <svg viewBox="0 0 20 20" fill="none"><circle cx="8" cy="7" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M3 16C3 13.5 5.2 12 8 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12 13.5L14 15.5L17.5 11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  {% elif item.icon in ('drive', 'inbox') %}
+                    <svg viewBox="0 0 20 20" fill="none"><rect x="3" y="4" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M3 11.5H17" stroke="currentColor" stroke-width="1.6"/><circle cx="13.5" cy="14" r="1" fill="currentColor"/></svg>
+                  {% elif item.icon == 'cube' %}
+                    <svg viewBox="0 0 20 20" fill="none"><path d="M10 2.5L16.5 6.2V13.8L10 17.5L3.5 13.8V6.2L10 2.5Z" stroke="currentColor" stroke-width="1.6"/><path d="M10 10L16.5 6.2M10 10L3.5 6.2M10 10V17.5" stroke="currentColor" stroke-width="1.4"/></svg>
+                  {% elif item.icon in ('shield-check', 'check-circle') %}
+                    <svg viewBox="0 0 20 20" fill="none"><path d="M10 2.5L4 5V9.8C4 13.8 6.6 17 10 18C13.4 17 16 13.8 16 9.8V5L10 2.5Z" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 10.2L9.3 12L13 8.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  {% elif item.icon == 'alert' %}
+                    <svg viewBox="0 0 20 20" fill="none"><path d="M10 3L17.5 16H2.5L10 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 8V11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="10" cy="14" r="0.9" fill="currentColor"/></svg>
+                  {% elif item.icon == 'hash' %}
+                    <svg viewBox="0 0 20 20" fill="none"><path d="M7.5 3.5L5.5 16.5M14.5 3.5L12.5 16.5M3.5 7.5H16.5M3.5 12.5H16.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                  {% elif item.icon in ('report', 'notes', 'award') %}
+                    <svg viewBox="0 0 20 20" fill="none"><path d="M5 3H12L15.5 6.5V17H5V3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 10H13M7.5 13H11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                  {% elif item.icon == 'settings' %}
+                    <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M10 3V5M10 15V17M3 10H5M15 10H17M5 5L6.5 6.5M13.5 13.5L15 15M15 5L13.5 6.5M6.5 13.5L5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                  {% else %}
+                    <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.6"/><path d="M10 6.5V10L12.5 11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                  {% endif %}
+                </span>
+                <span class="ws-nav-label fr-nav-text">{{ item.label }}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endfor %}
+  </nav>
+
+  <!-- Bottom Fixed Controls: My Profile & Sign Out -->
+  <div class="ws-sidebar-footer">
+    <a
+      href="{{ url_for('dashboard.workspace_profile', tab=tab_token) }}"
+      class="ws-nav-item {% if request.endpoint == 'dashboard.workspace_profile' %}is-active{% endif %}"
+      title="My Profile"
+    >
+      <span class="ws-nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="7" r="3.2" stroke="currentColor" stroke-width="1.6"/><path d="M4 17C4 14 6.7 12.2 10 12.2C13.3 12.2 16 14 16 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </span>
+      <span class="ws-nav-label fr-nav-text">My Profile</span>
+    </a>
+
+    <form method="POST" action="{{ url_for('auth.logout') }}" class="ws-signout-form">
+      <input type="hidden" name="tab_token" value="{{ tab_token }}">
+      <button type="submit" class="ws-nav-item ws-signout-btn" title="Sign Out">
+        <span class="ws-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M8 16H4.5C3.7 16 3 15.3 3 14.5V5.5C3 4.7 3.7 4 4.5 4H8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12.5 13.5L16.5 10L12.5 6.5M16 10H7.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="ws-nav-label fr-nav-text">Sign Out</span>
+      </button>
+    </form>
+  </div>
+</aside>

@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+
+{% block title %}500 — Internal Server Error | Forensic Registry{% endblock %}
+
+{% block content %}
+<section class="placeholder-section">
+  <div class="container">
+    <div class="placeholder-card">
+      <span class="section-badge">ERROR 500</span>
+      <h1 class="placeholder-title">Internal Server Error</h1>
+      <p class="placeholder-desc">
+        An unexpected server error occurred while processing your request. Please try again or return to the home page.
+      </p>
+      <div class="placeholder-actions">
+        <a href="{{ url_for('public.landing') }}" class="btn btn-primary">Back to Home</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

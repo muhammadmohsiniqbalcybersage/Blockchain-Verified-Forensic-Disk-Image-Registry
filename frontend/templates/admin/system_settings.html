@@ -1,0 +1,600 @@
+{% extends "layouts/workspace.html" %}
+{% block title %}System Settings | Forensic Registry{% endblock %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px;">
+  <div>
+    <h1 class="ws-page-title" style="margin:0 0 4px;">System Settings</h1>
+    <p class="ws-page-subtitle" style="margin:0;color:#A4B5CE;">Configure blockchain services, forensic storage, security, backups and application preferences.</p>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    <span id="ss-unsaved-badge" class="badge badge-warning" style="display:none;">Unsaved Changes</span>
+    <button type="button" class="btn btn-secondary" onclick="ssRefreshHealth()">Refresh Status</button>
+    <button type="button" class="btn btn-ghost" onclick="ssSwitchTab('history')">View Change History</button>
+  </div>
+</div>
+
+<!-- 6 Top-Level Dynamic System Cards (3x2 Desktop, 2x3 Tablet, 1x6 Mobile) -->
+<div class="ss-overview-grid">
+  {% set ov_color = '#10B981' if blockchain_badge.tone == 'green' else ('#F59E0B' if blockchain_badge.tone == 'yellow' else ('#EF4444' if blockchain_badge.tone == 'red' else '#64748B')) %}
+  <div class="ss-overview-card" style="border-left-color:{{ ov_color }};">
+    <div style="font-size:0.74rem;color:#A4B5CE;text-transform:uppercase;">Active Blockchain</div>
+    <div style="font-size:1.1rem;font-weight:700;color:#22D3EE;margin-top:6px;">{{ system_health.blockchain.active_network|upper }}</div>
+    <div style="font-size:0.78rem;color:{{ ov_color }};" id="ss-ov-chain">{{ blockchain_badge.label }}{% if blockchain_badge.latest_block_number is not none %} &bull; #{{ blockchain_badge.latest_block_number }}{% endif %}</div>
+  </div>
+  <div class="ss-overview-card" style="border-left-color:{{ '#10B981' if db_health.integrity_ok and db_health.foreign_key_ok else '#EF4444' }};">
+    <div style="font-size:0.74rem;color:#A4B5CE;text-transform:uppercase;">Database Health</div>
+    <div style="font-size:1.1rem;font-weight:700;color:{{ '#10B981' if db_health.integrity_ok and db_health.foreign_key_ok else '#EF4444' }};margin-top:6px;">{{ db_health.health_status }}</div>
+    <div style="font-size:0.78rem;color:#A4B5CE;">{{ (db_health.database_size_bytes / 1024)|round(1) }} KB &bull; {{ db_health.record_counts.cases }} cases</div>
+  </div>
+  <div class="ss-overview-card" style="border-left-color:#06B6D4;">
+    <div style="font-size:0.74rem;color:#A4B5CE;text-transform:uppercase;">Evidence Storage</div>
+    <div style="font-size:1.1rem;font-weight:700;color:#06B6D4;margin-top:6px;">{{ (storage_overview.total_managed_bytes / (1024*1024))|round(2) }} MB</div>
+    <div style="font-size:0.78rem;color:#A4B5CE;">{{ storage_overview.accessible_evidence_count }}/{{ storage_overview.registered_evidence_count }} accessible</div>
+  </div>
+  <div class="ss-overview-card" style="border-left-color:#10B981;">
+    <div style="font-size:0.74rem;color:#A4B5CE;text-transform:uppercase;">Last Backup</div>
+    <div style="font-size:1.1rem;font-weight:700;color:#10B981;margin-top:6px;">{{ db_health.last_backup.status if db_health.last_backup else 'None' }}</div>
+    <div style="font-size:0.78rem;color:#A4B5CE;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ db_health.last_backup.backup_id if db_health.last_backup else '' }}">{{ db_health.last_backup.backup_id if db_health.last_backup else 'Create initial backup' }}</div>
+  </div>
+  <div class="ss-overview-card" style="border-left-color:#2563EB;">
+    <div style="font-size:0.74rem;color:#A4B5CE;text-transform:uppercase;">Security Status</div>
+    <div style="font-size:1.1rem;font-weight:700;color:#2563EB;margin-top:6px;">Enforced</div>
+    <div style="font-size:0.78rem;color:#A4B5CE;">Min {{ all_settings.security.min_password_length }} chars &bull; {{ all_sessions|length }} active tabs</div>
+  </div>
+  <div class="ss-overview-card" style="border-left-color:#A78BFA;">
+    <div style="font-size:0.74rem;color:#A4B5CE;text-transform:uppercase;">Background Services</div>
+    <div style="font-size:1.1rem;font-weight:700;color:#A78BFA;margin-top:6px;">{{ system_health.overall_status }}</div>
+    <div style="font-size:0.78rem;color:#A4B5CE;">CPU {{ system_health.cpu_percent }}% &bull; RAM {{ system_health.ram_percent }}%</div>
+  </div>
+</div>
+
+<!-- 9 Horizontal Scrollable Settings Tabs -->
+<div class="ss-tabs-bar" role="tablist" aria-label="System Settings Sections">
+  {% set tabs = [
+    ('general', 'General'),
+    ('blockchain', 'Blockchain'),
+    ('storage', 'Storage & Hashing'),
+    ('backups', 'Backup & Recovery'),
+    ('security', 'Security'),
+    ('notifications', 'Notifications'),
+    ('reports', 'Reports'),
+    ('health', 'System Health'),
+    ('history', 'Configuration History')
+  ] %}
+  {% for tid, tlabel in tabs %}
+  <button type="button" class="btn btn-sm ss-tab-btn {{ 'btn-primary' if active_tab == tid else 'btn-ghost' }}" data-tab="{{ tid }}" onclick="ssSwitchTab('{{ tid }}')">{{ tlabel }}</button>
+  {% endfor %}
+</div>
+
+<div id="ss-alert-banner" style="margin-bottom:14px;"></div>
+
+<!-- TAB 1: GENERAL SETTINGS -->
+<div id="ss-panel-general" class="ss-tab-panel" style="display:{{ 'block' if active_tab == 'general' else 'none' }};">
+  <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:20px;">
+    <h3 style="margin:0 0 14px;color:#F8FAFC;">General Application &amp; Branding Configuration</h3>
+    <form id="ss-form-general" class="ss-watched-form" onsubmit="return ssSaveCategory(event, 'general')">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;">
+        <div class="form-group"><label class="form-label">Application Display Name</label><input name="app_display_name" class="form-control" value="{{ all_settings.general.app_display_name }}" required></div>
+        <div class="form-group"><label class="form-label">Organization Name</label><input name="organization_name" class="form-control" value="{{ all_settings.general.organization_name }}" required></div>
+        <div class="form-group"><label class="form-label">Contact Email</label><input type="email" name="contact_email" class="form-control" value="{{ all_settings.general.contact_email }}" required></div>
+        <div class="form-group">
+          <label class="form-label">Default Display Timezone</label>
+          <select name="default_timezone" class="form-control">
+            {% for tz in ['Asia/Karachi', 'UTC', 'Europe/London', 'America/New_York', 'Asia/Dubai'] %}
+            <option value="{{ tz }}" {{ 'selected' if all_settings.general.default_timezone == tz else '' }}>{{ tz }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date Format</label>
+          <select name="date_format" class="form-control">
+            {% for df in ['YYYY-MM-DD', 'DD/MM/YYYY', 'MM/DD/YYYY'] %}
+            <option value="{{ df }}" {{ 'selected' if all_settings.general.date_format == df else '' }}>{{ df }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Time Format</label>
+          <select name="time_format" class="form-control">
+            <option value="24h" {{ 'selected' if all_settings.general.time_format == '24h' else '' }}>24-hour</option>
+            <option value="12h" {{ 'selected' if all_settings.general.time_format == '12h' else '' }}>12-hour</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Records Per Page</label><input type="number" name="records_per_page" min="10" max="200" class="form-control" value="{{ all_settings.general.records_per_page }}"></div>
+        <div class="form-group"><label class="form-label">Default Confidentiality</label><input name="default_confidentiality" class="form-control" value="{{ all_settings.general.default_confidentiality }}"></div>
+        <div class="form-group" style="grid-column:1 / -1;"><label class="form-label">Application Description</label><input name="app_description" class="form-control" value="{{ all_settings.general.app_description }}"></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <button type="button" class="btn btn-ghost" onclick="ssResetCategory('general')">Restore Section Defaults</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- TAB 2: BLOCKCHAIN CONFIGURATION & SMART CONTRACTS -->
+<div id="ss-panel-blockchain" class="ss-tab-panel" style="display:{{ 'block' if active_tab == 'blockchain' else 'none' }};">
+  <div class="ss-net-grid">
+    {% for net in networks %}
+    {% set rdy = readiness_map.get(net.network_key, {}) %}
+    <div class="ws-card" style="background:#101D34;border:1px solid {{ '#2563EB' if net.is_active else '#263A59' }};border-radius:14px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+          <div>
+            <h3 style="margin:0;color:#F8FAFC;font-size:1.05rem;">{{ net.network_name }}</h3>
+            <small style="color:#94A3B8;">{{ 'Local development Ethereum node (Chain ID 1337)' if net.network_key == 'ganache' else 'Public Ethereum Sepolia Testnet (Chain ID 11155111)' }}</small>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span class="badge {{ 'badge-primary' if net.is_active else 'badge-secondary' }}">{{ 'ACTIVE NETWORK' if net.is_active else 'STANDBY' }}</span>
+            <span id="bc-conn-badge-{{ net.network_key }}" class="badge badge-secondary">Checking...</span>
+          </div>
+        </div>
+
+        <div class="ss-net-metrics" id="bc-metrics-{{ net.network_key }}">
+          <div><small>Expected Chain ID</small><b>{{ net.expected_chain_id }}</b></div>
+          <div><small>Actual Chain ID</small><b id="bc-m-chain-{{ net.network_key }}">--</b></div>
+          <div><small>Latest Block</small><b id="bc-m-block-{{ net.network_key }}">--</b></div>
+          <div><small>Response Time</small><b id="bc-m-lat-{{ net.network_key }}">--</b></div>
+          <div style="grid-column:1 / -1;"><small>Primary Contract Address</small>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <b id="bc-m-addr-{{ net.network_key }}" style="font-family:var(--font-mono);font-size:0.75rem;word-break:break-all;">{{ net.contract_address or 'Not Configured' }}</b>
+              {% if net.contract_address %}<button type="button" class="btn btn-xs btn-ghost" onclick="navigator.clipboard.writeText('{{ net.contract_address }}');ssAlert('Contract address copied.','success')">Copy</button>{% endif %}
+            </div>
+          </div>
+          <div><small>Contract Status</small><b id="bc-m-cstat-{{ net.network_key }}">Unchecked</b></div>
+          <div><small>Anchoring Readiness</small><b id="bc-m-ready-{{ net.network_key }}" style="color:{{ '#10B981' if rdy.ready else '#F59E0B' }};">{{ 'Ready' if rdy.ready else 'Action Required' }}</b></div>
+        </div>
+
+        {% if net.network_key == 'sepolia' %}
+        <!-- LIVE METAMASK WALLET MONITORING & GAS FEE ESTIMATION PANEL -->
+        <div id="mm-sepolia-panel" class="mm-wallet-panel" aria-live="polite">
+          <div class="mm-panel-header">
+            <div class="mm-panel-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 12h4"/><circle cx="16" cy="12" r="1"/></svg>
+              <span>Live MetaMask Wallet &amp; Gas Management</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span id="mm-readiness-badge" class="badge badge-warning">Checking Wallet...</span>
+              <span id="mm-last-updated" style="font-size:0.72rem;color:#8BA2C4;">Updated: --</span>
+            </div>
+          </div>
+
+          <!-- Smart Contract Selection -->
+          <div class="mm-contract-selector">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span style="font-size:0.74rem;font-weight:600;color:#CBD5E1;text-transform:uppercase;letter-spacing:0.04em;">Target Smart Contract</span>
+              <span id="mm-combined-cost" style="font-size:0.74rem;color:#94A3B8;">Combined undeployed est.: --</span>
+            </div>
+            <div id="mm-contract-cards" class="mm-contract-cards">
+              <button type="button" class="mm-contract-opt selected" data-contract="EvidenceRegistry" onclick="mmSelectContract('EvidenceRegistry')">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;"><strong style="color:#F8FAFC;font-size:0.8rem;">EvidenceRegistry</strong><span class="badge badge-secondary" id="mm-cstat-EvidenceRegistry">Checking</span></div>
+                <div style="font-size:0.7rem;color:#8BA2C4;margin-top:3px;" id="mm-caddr-EvidenceRegistry">Not deployed</div>
+                <div style="font-size:0.7rem;color:#FBBF24;margin-top:2px;" id="mm-cfee-EvidenceRegistry">Est. fee: --</div>
+              </button>
+              <button type="button" class="mm-contract-opt" data-contract="CustodyRegistry" onclick="mmSelectContract('CustodyRegistry')">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;"><strong style="color:#F8FAFC;font-size:0.8rem;">CustodyRegistry</strong><span class="badge badge-secondary" id="mm-cstat-CustodyRegistry">Checking</span></div>
+                <div style="font-size:0.7rem;color:#8BA2C4;margin-top:3px;" id="mm-caddr-CustodyRegistry">Not deployed</div>
+                <div style="font-size:0.7rem;color:#FBBF24;margin-top:2px;" id="mm-cfee-CustodyRegistry">Est. fee: --</div>
+              </button>
+              <button type="button" class="mm-contract-opt" data-contract="DocumentRegistry" onclick="mmSelectContract('DocumentRegistry')">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;"><strong style="color:#F8FAFC;font-size:0.8rem;">DocumentRegistry</strong><span class="badge badge-secondary" id="mm-cstat-DocumentRegistry">Checking</span></div>
+                <div style="font-size:0.7rem;color:#8BA2C4;margin-top:3px;" id="mm-caddr-DocumentRegistry">Not deployed</div>
+                <div style="font-size:0.7rem;color:#FBBF24;margin-top:2px;" id="mm-cfee-DocumentRegistry">Est. fee: --</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Wallet & Network KPIs -->
+          <div class="mm-subgrid">
+            <div class="mm-kpi-card">
+              <div class="mm-kpi-label">Authenticated Administrator</div>
+              <div class="mm-kpi-val" id="mm-admin-name">{{ current_user.full_name if current_user else '--' }}</div>
+              <div class="mm-kpi-sub" id="mm-admin-email">{{ current_user.email if current_user else '--' }}</div>
+            </div>
+            <div class="mm-kpi-card" id="mm-card-install">
+              <div class="mm-kpi-label">MetaMask &amp; Connection</div>
+              <div class="mm-kpi-val" id="mm-install-status"><span class="mm-skeleton"></span></div>
+              <div class="mm-kpi-sub" id="mm-conn-status">Detecting provider...</div>
+            </div>
+            <div class="mm-kpi-card" id="mm-card-verify">
+              <div class="mm-kpi-label">Ownership Verification</div>
+              <div class="mm-kpi-val" id="mm-verify-status"><span class="mm-skeleton"></span></div>
+              <div class="mm-kpi-sub" id="mm-network-info">Network: -- (Chain ID --)</div>
+            </div>
+            <div class="mm-kpi-card">
+              <div class="mm-kpi-label">Live EIP-4361 Ownership</div>
+              <div class="mm-kpi-val" id="mm-ownership-badge">Pending Check</div>
+              <div class="mm-kpi-sub" id="mm-ownership-sub">Click Verify Wallet Ownership to sign</div>
+            </div>
+            <div class="mm-kpi-card">
+              <div class="mm-kpi-label">Connected MetaMask Wallet</div>
+              <div class="mm-kpi-val" id="mm-connected-addr" style="font-family:var(--font-mono);font-size:0.74rem;">Not Connected</div>
+            </div>
+            <div class="mm-kpi-card">
+              <div class="mm-kpi-label">Registered Admin Wallet (SQLite)</div>
+              <div class="mm-kpi-val" id="mm-registered-addr" style="font-family:var(--font-mono);font-size:0.74rem;">Loading...</div>
+            </div>
+            <div class="mm-kpi-card accent-blue">
+              <div class="mm-kpi-label">Available Sepolia ETH</div>
+              <div class="mm-kpi-val" id="mm-balance-eth" style="color:#22D3EE;">-- ETH</div>
+              <div class="mm-kpi-sub" id="mm-balance-wei">-- Wei</div>
+            </div>
+            <div class="mm-kpi-card accent-amber">
+              <div class="mm-kpi-label">Live Network Gas (EIP-1559)</div>
+              <div class="mm-kpi-val" id="mm-gas-price-gwei" style="color:#FBBF24;">-- Gwei</div>
+              <div class="mm-kpi-sub" id="mm-fee-breakdown">Base: -- · Priority: -- · Max: --</div>
+            </div>
+            <div class="mm-kpi-card accent-amber">
+              <div class="mm-kpi-label">Estimated Deployment Fee</div>
+              <div class="mm-kpi-val" id="mm-est-fee-eth">-- ETH</div>
+              <div class="mm-kpi-sub" id="mm-est-gas-units">Gas Est: -- · Limit: --</div>
+            </div>
+            <div class="mm-kpi-card accent-amber" id="mm-card-maxcost">
+              <div class="mm-kpi-label">Max Cost &amp; Remaining Balance</div>
+              <div class="mm-kpi-val" id="mm-max-cost-eth">-- ETH</div>
+              <div class="mm-kpi-sub" id="mm-remaining-eth">Remaining: -- · Needed: 0 ETH</div>
+            </div>
+          </div>
+
+          <!-- Mismatch Guidance Warning -->
+          <div id="mm-mismatch-banner" class="mm-warning-banner" style="display:none;">
+            <strong style="display:block;color:#EF4444;margin-bottom:4px;">Connected MetaMask Wallet Does Not Match Registered Administrator Wallet.</strong>
+            <div id="mm-mismatch-details" style="margin-bottom:8px;">Expected: -- · Connected: --</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-xs btn-primary" onclick="mmOpenChangeRegisteredModal()">Change Registered Wallet</button>
+              <button type="button" class="btn btn-xs btn-secondary" onclick="mmReconnectRegisteredWallet()">Reconnect Registered Wallet in MetaMask</button>
+            </div>
+          </div>
+
+          <!-- Insufficient Balance Warning -->
+          <div id="mm-insufficient-banner" class="mm-warning-banner" style="display:none;">
+            <strong style="display:block;color:#EF4444;margin-bottom:4px;">Insufficient Sepolia ETH to deploy this contract.</strong>
+            <div id="mm-insufficient-details">Available: -- ETH · Required Max Cost: -- ETH · Additional ETH Required: -- ETH</div>
+          </div>
+
+          <!-- Live 9-Point Readiness Checklist -->
+          <div class="mm-checklist" id="mm-checklist">
+            <div class="mm-check-item" data-check="installed"><span>○</span> MetaMask Installed</div>
+            <div class="mm-check-item" data-check="connected"><span>○</span> Wallet Connected</div>
+            <div class="mm-check-item" data-check="matched"><span>○</span> Registered Wallet Matched</div>
+            <div class="mm-check-item" data-check="sepolia"><span>○</span> Sepolia Network Selected</div>
+            <div class="mm-check-item" data-check="rpc"><span>○</span> RPC Connected</div>
+            <div class="mm-check-item" data-check="bytecode"><span>○</span> Bytecode Available</div>
+            <div class="mm-check-item" data-check="estimated"><span>○</span> Gas Fee Estimated</div>
+            <div class="mm-check-item" data-check="balance"><span>○</span> Sufficient Sepolia ETH</div>
+            <div class="mm-check-item" data-check="admin"><span>○</span> Administrator Authorized</div>
+          </div>
+
+          <!-- Functional Wallet Action Buttons -->
+          <div class="mm-wallet-actions">
+            <button type="button" id="mm-btn-connect" class="btn btn-xs btn-primary" onclick="mmConnectWallet()">Connect MetaMask</button>
+            <button type="button" id="mm-btn-change-conn" class="btn btn-xs btn-secondary" onclick="mmChangeConnectedWallet()">Change Connected Wallet</button>
+            <button type="button" id="mm-btn-reconnect-reg" class="btn btn-xs btn-secondary" onclick="mmReconnectRegisteredWallet()">Reconnect Registered Wallet</button>
+            <button type="button" id="mm-btn-disconnect" class="btn btn-xs btn-ghost" onclick="mmDisconnectWallet()">Disconnect Wallet</button>
+            <button type="button" id="mm-btn-verify-own" class="btn btn-xs btn-secondary" onclick="mmVerifyWalletOwnership()">Verify Wallet Ownership</button>
+            <button type="button" id="mm-btn-change-reg" class="btn btn-xs btn-secondary" onclick="mmOpenChangeRegisteredModal()">Change Registered Wallet</button>
+            <button type="button" id="mm-btn-switch" class="btn btn-xs btn-secondary" onclick="mmSwitchToSepolia()">Switch to Sepolia</button>
+            <button type="button" id="mm-btn-refresh" class="btn btn-xs btn-secondary" onclick="mmRefreshWalletAndGas({estimateAll:false})">Refresh Balance</button>
+            <button type="button" id="mm-btn-estimate" class="btn btn-xs btn-secondary" onclick="mmRefreshWalletAndGas({estimateAll:true})">Estimate Gas Fee</button>
+            <button type="button" id="mm-btn-copy" class="btn btn-xs btn-ghost" onclick="mmCopyWalletAddress()">Copy Wallet Address</button>
+            <a id="mm-btn-etherscan" class="btn btn-xs btn-ghost" href="https://sepolia.etherscan.io" target="_blank" rel="noopener noreferrer">View on Etherscan</a>
+            <a id="mm-btn-faucet" class="btn btn-xs btn-ghost" href="https://cloud.google.com/application/web3/faucet/ethereum/sepolia" target="_blank" rel="noopener noreferrer">Get Free Sepolia ETH</a>
+          </div>
+          <div id="mm-gas-error" style="display:none;font-size:0.78rem;color:#F87171;margin-bottom:6px;"></div>
+        </div>
+        {% endif %}
+
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+          <button type="button" id="bc-test-btn-{{ net.network_key }}" class="btn btn-sm btn-secondary" onclick="ssTestNetwork('{{ net.network_key }}')">Test Connection</button>
+          {% if net.network_key == 'ganache' %}
+            <button type="button" id="bc-gstart-btn" class="btn btn-sm btn-secondary" onclick="ssStartGanache()">{{ 'Ganache Running' if ganache_runtime.running else 'Start Ganache' }}</button>
+            {% if ganache_runtime.managed_pid %}
+              <button type="button" id="bc-gstop-btn" class="btn btn-sm btn-ghost" onclick="ssStopGanache()">Stop Ganache</button>
+            {% endif %}
+            <button type="button" id="bc-deploy-ganache-btn" class="btn btn-sm btn-secondary" onclick="ssDeployGanache()">Deploy Contract</button>
+          {% else %}
+            <button type="button" id="bc-deploy-sepolia-btn" class="btn btn-sm btn-primary" onclick="ssDeploySepoliaMetaMask()" disabled>Deploy Contract</button>
+          {% endif %}
+          <button type="button" id="bc-detect-btn-{{ net.network_key }}" class="btn btn-sm btn-ghost" onclick="ssDetectContract('{{ net.network_key }}')">Detect Contract</button>
+          <button type="button" id="bc-act-btn-{{ net.network_key }}" class="btn btn-sm {{ 'btn-success' if net.is_active else 'btn-primary' }}" onclick="ssActivateNetwork('{{ net.network_key }}')">{{ 'Active Network ✓' if net.is_active else 'Activate Network' }}</button>
+        </div>
+        <div id="bc-status-{{ net.network_key }}" style="margin-top:10px;font-size:0.82rem;"></div>
+
+        <details style="margin-top:12px;border-top:1px solid #1E3252;padding-top:10px;">
+          <summary style="cursor:pointer;color:#94A3B8;font-size:0.82rem;font-weight:600;">Advanced Configuration</summary>
+          <div style="margin-top:10px;">
+            <div class="form-group"><label class="form-label">RPC Endpoint URL</label><input id="bc-rpc-{{ net.network_key }}" class="form-control" value="{{ net.rpc_url or '' }}" placeholder="{{ 'http://127.0.0.1:7545' if net.network_key == 'ganache' else 'https://ethereum-sepolia-rpc.publicnode.com' }}"></div>
+            <div class="form-group"><label class="form-label">Expected Chain ID</label><input id="bc-chain-{{ net.network_key }}" type="number" class="form-control" value="{{ net.expected_chain_id }}"></div>
+            <div class="form-group"><label class="form-label">Primary Contract Address</label><input id="bc-contract-{{ net.network_key }}" class="form-control" value="{{ net.contract_address or '' }}" placeholder="Auto-loaded from deployment if blank (0x...)"></div>
+          </div>
+        </details>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:18px;">
+    <h3 style="margin:0 0 12px;color:#F8FAFC;">Deployed Smart Contracts Registry</h3>
+    <div style="overflow-x:auto;">
+      <table class="ws-table" style="width:100%;border-collapse:collapse;">
+        <thead><tr style="border-bottom:1px solid #263A59;color:#A4B5CE;font-size:0.78rem;text-align:left;"><th style="padding:8px;">Contract</th><th style="padding:8px;">Network</th><th style="padding:8px;">Address</th><th style="padding:8px;">Block</th></tr></thead>
+        <tbody>
+          {% for c in contracts %}
+          <tr style="border-bottom:1px solid #1B2C4A;">
+            <td style="padding:8px;color:#F8FAFC;">{{ c.contract_name or 'ForensicRegistry' }}</td>
+            <td style="padding:8px;color:#22D3EE;">{{ c.network_key }}</td>
+            <td style="padding:8px;font-family:var(--font-mono);font-size:0.76rem;color:#CBD5E1;">{{ c.contract_address }}</td>
+            <td style="padding:8px;color:#A4B5CE;">#{{ c.block_number or '—' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" style="padding:10px;color:#A4B5CE;">Active contract deployments are stored in <code>blockchain/deployments/</code> (EvidenceRegistry, CustodyRegistry, DocumentRegistry).</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3: STORAGE & HASHING -->
+<div id="ss-panel-storage" class="ss-tab-panel" style="display:{{ 'block' if active_tab == 'storage' else 'none' }};">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+    <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:18px;">
+      <h3 style="margin:0 0 12px;color:#F8FAFC;">Evidence Storage Management</h3>
+      <div style="font-size:0.84rem;color:#CBD5E1;display:flex;flex-direction:column;gap:6px;">
+        <div><strong>Evidence Root:</strong> <code>{{ storage_overview.evidence_root }}</code></div>
+        <div><strong>Disk Free:</strong> {{ (storage_overview.disk_free_bytes / (1024*1024*1024))|round(2) }} GB / {{ (storage_overview.disk_total_bytes / (1024*1024*1024))|round(2) }} GB</div>
+        <div><strong>Registered Evidence:</strong> {{ storage_overview.registered_evidence_count }} ({{ storage_overview.accessible_evidence_count }} accessible, {{ storage_overview.missing_evidence_count }} missing)</div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="ss-storage-test-path" class="form-control" style="max-width:260px;" value="storage/evidence">
+        <button type="button" class="btn btn-sm btn-secondary" onclick="ssTestStorage()">Test Storage Access</button>
+      </div>
+      <div id="ss-storage-result" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:18px;">
+      <h3 style="margin:0 0 12px;color:#F8FAFC;">Hash Engine Policy</h3>
+      <form id="ss-form-hash_engine" class="ss-watched-form" onsubmit="return ssSaveCategory(event, 'hash_engine')">
+        <div class="form-group"><label class="form-label">Chunk Size (MB, 1–64)</label><input type="number" name="chunk_size_mb" min="1" max="64" class="form-control" value="{{ all_settings.hash_engine.chunk_size_mb }}"></div>
+        <div class="form-group"><label class="form-label">Max Concurrent Hash Jobs (1–8)</label><input type="number" name="max_concurrent_jobs" min="1" max="8" class="form-control" value="{{ all_settings.hash_engine.max_concurrent_jobs }}"></div>
+        <label style="display:flex;align-items:center;gap:8px;color:#22D3EE;font-size:0.84rem;margin:8px 0;">
+          <input type="checkbox" name="mandatory_sha256" checked disabled> Mandatory SHA-256 Hashing (Enforced)
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;color:#E2E8F0;font-size:0.84rem;margin:8px 0;">
+          <input type="checkbox" name="enable_sha512" {{ 'checked' if all_settings.hash_engine.enable_sha512 else '' }}> Enable Dual SHA-512 Hashing
+        </label>
+        <button type="submit" class="btn btn-sm btn-primary" style="margin-top:8px;">Save Hash Policy</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 4: BACKUP & RECOVERY -->
+<div id="ss-panel-backups" class="ss-tab-panel" style="display:{{ 'block' if active_tab == 'backups' else 'none' }};">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px;">
+    <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:18px;">
+      <h3 style="margin:0 0 12px;color:#F8FAFC;">Create Consistent SQLite Backup</h3>
+      <div class="form-group">
+        <label class="form-label">Backup Scope</label>
+        <select id="ss-backup-type" class="form-control">
+          <option value="DATABASE">TYPE 1 — Database Snapshot Only</option>
+          <option value="APPLICATION">TYPE 2 — Application Backup (DB + PDF Reports)</option>
+          <option value="FULL_FORENSIC">TYPE 3 — Full Forensic Backup (DB + Reports + Evidence)</option>
+        </select>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;color:#22D3EE;font-size:0.84rem;margin:10px 0;">
+        <input type="checkbox" id="ss-backup-encrypt"> Encrypt Backup Archive (Fernet AES-128-CBC + HMAC)
+      </label>
+      <button type="button" class="btn btn-primary" onclick="ssCreateBackup()">Create &amp; Validate Backup</button>
+      <div id="ss-backup-create-out" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:18px;">
+      <h3 style="margin:0 0 12px;color:#F8FAFC;">Automatic Backup Scheduler</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group"><label class="form-label">Frequency</label><select id="ss-sched-freq" class="form-control"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></div>
+        <div class="form-group"><label class="form-label">Execution Time (UTC)</label><input id="ss-sched-time" type="time" class="form-control" value="{{ backup_schedule.execution_time }}"></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;color:#E2E8F0;font-size:0.84rem;margin:8px 0;">
+        <input type="checkbox" id="ss-sched-enabled" {{ 'checked' if backup_schedule.enabled else '' }}> Enable Scheduled Backups
+      </label>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button type="button" class="btn btn-sm btn-secondary" onclick="ssSaveSchedule()">Save Schedule</button>
+        <button type="button" class="btn btn-sm btn-primary" onclick="ssRunScheduledNow()">Run Scheduled Backup Now</button>
+      </div>
+      <div style="font-size:0.78rem;color:#A4B5CE;margin-top:8px;">Last Status: {{ backup_schedule.last_status }} &bull; Last Success: {{ backup_schedule.last_success_at or '—' }}</div>
+    </div>
+  </div>
+
+  <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:18px;">
+    <h3 style="margin:0 0 12px;color:#F8FAFC;">Backup Archive History</h3>
+    <div style="overflow-x:auto;">
+      <table class="ws-table" style="width:100%;border-collapse:collapse;">
+        <thead><tr style="border-bottom:1px solid #263A59;color:#A4B5CE;font-size:0.78rem;text-align:left;"><th style="padding:8px;">Backup ID</th><th style="padding:8px;">Type</th><th style="padding:8px;">Size</th><th style="padding:8px;">Encrypted</th><th style="padding:8px;">Status</th><th style="padding:8px;">Created</th><th style="padding:8px;">Actions</th></tr></thead>
+        <tbody>
+          {% for b in backups %}
+          <tr style="border-bottom:1px solid #1B2C4A;">
+            <td style="padding:8px;font-family:var(--font-mono);color:#22D3EE;">{{ b.backup_id }}</td>
+            <td style="padding:8px;">{{ b.backup_type }}</td>
+            <td style="padding:8px;">{{ (b.size_bytes / 1024)|round(1) }} KB</td>
+            <td style="padding:8px;">{{ 'Yes' if b.encrypted else 'No' }}</td>
+            <td style="padding:8px;"><span class="badge badge-success">{{ b.status }}</span></td>
+            <td style="padding:8px;font-size:0.76rem;color:#A4B5CE;">{{ b.created_at }}</td>
+            <td style="padding:8px;display:flex;gap:6px;">
+              <button type="button" class="btn btn-xs btn-ghost" onclick="ssValidateBackup('{{ b.backup_id }}')">Validate</button>
+              <a class="btn btn-xs btn-secondary" href="/api/admin/settings/backups/download/{{ b.backup_id }}?tab={{ tab_token }}">Download</a>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" style="padding:10px;color:#A4B5CE;">No backups created yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 5: SECURITY POLICIES -->
+<div id="ss-panel-security" class="ss-tab-panel" style="display:{{ 'block' if active_tab == 'security' else 'none' }};">
+  <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:20px;">
+    <h3 style="margin:0 0 12px;color:#F8FAFC;">Security &amp; Session Policies</h3>
+    <form id="ss-form-security" class="ss-watched-form" onsubmit="return ssSaveCategory(event, 'security')">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
+        <div class="form-group"><label class="form-label">Min Password Length</label><input type="number" name="min_password_length" min="8" max="64" class="form-control" value="{{ all_settings.security.min_password_length }}"></div>
+        <div class="form-group"><label class="form-label">Max Failed Logins</label><input type="number" name="max_failed_logins" min="3" max="20" class="form-control" value="{{ all_settings.security.max_failed_logins }}"></div>
+        <div class="form-group"><label class="form-label">Lockout Minutes</label><input type="number" name="lockout_minutes" min="5" max="120" class="form-control" value="{{ all_settings.security.lockout_minutes }}"></div>
+        <div class="form-group"><label class="form-label">Session Idle Timeout (Min)</label><input type="number" name="session_idle_minutes" min="5" max="1440" class="form-control" value="{{ all_settings.security.session_idle_minutes }}"></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;color:#22D3EE;font-size:0.84rem;margin:10px 0;">
+        <input type="checkbox" name="require_admin_approval" checked disabled> Require Administrator Account Approval (Enforced)
+      </label>
+      <button type="submit" class="btn btn-primary" style="margin-top:8px;">Save Security Policies</button>
+    </form>
+  </div>
+</div>
+
+<!-- TAB 6: NOTIFICATIONS -->
+<div id="ss-panel-notifications" class="ss-tab-panel" style="display:{{ 'block' if active_tab == 'notifications' else 'none' }};">
+  <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:20px;">
+    <h3 style="margin:0 0 12px;color:#F8FAFC;">Global Notification Policies</h3>
+    <form id="ss-form-notifications" class="ss-watched-form" onsubmit="return ssSaveCategory(event, 'notifications')">
+      <label style="display:flex;align-items:center;gap:8px;color:#22D3EE;font-size:0.85rem;margin:8px 0;">
+        <input type="checkbox" name="critical_alerts_enforced" checked disabled> Enforce In-App Critical Integrity &amp; Security Alerts
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;color:#E2E8F0;font-size:0.85rem;margin:8px 0;">
+        <input type="checkbox" name="browser_notifications" {{ 'checked' if all_settings.notifications.browser_notifications else '' }}> Enable Browser Notifications
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;color:#E2E8F0;font-size:0.85rem;margin:8px 0;">
+        <input type="checkbox" name="sound_enabled" {{ 'checked' if all_settings.notifications.sound_enabled else '' }}> Enable Notification Sound
+      </label>
+      <button type="submit" class="btn btn-primary" style="margin-top:10px;">Save Notification Policy</button>
+    </form>
+  </div>
+</div>
+
+<!-- TAB 7: REPORTS & QR CONFIG -->
+<div id="ss-panel-reports" class="ss-tab-panel" style="display:{{ 'block' if active_tab == 'reports' else 'none' }};">
+  <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:20px;">
+    <h3 style="margin:0 0 12px;color:#F8FAFC;">Report &amp; QR Verification Configuration</h3>
+    <form id="ss-form-reports" class="ss-watched-form" onsubmit="return ssSaveCategory(event, 'reports')">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;">
+        <div class="form-group"><label class="form-label">Report Organization Name</label><input name="report_org_name" class="form-control" value="{{ all_settings.reports.report_org_name }}"></div>
+        <div class="form-group"><label class="form-label">Trusted Verification Base URL</label><input name="trusted_verification_url" class="form-control" value="{{ all_settings.reports.trusted_verification_url }}"></div>
+        <div class="form-group"><label class="form-label">Report Header</label><input name="report_header" class="form-control" value="{{ all_settings.reports.report_header }}"></div>
+        <div class="form-group"><label class="form-label">Report Footer</label><input name="report_footer" class="form-control" value="{{ all_settings.reports.report_footer }}"></div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="margin-top:12px;">Save Report Configuration</button>
+    </form>
+  </div>
+</div>
+
+<!-- TAB 8: LIVE SYSTEM HEALTH -->
+<div id="ss-panel-health" class="ss-tab-panel" style="display:{{ 'block' if active_tab == 'health' else 'none' }};">
+  <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <h3 style="margin:0;color:#F8FAFC;">Live System Health Monitor</h3>
+      <button type="button" class="btn btn-sm btn-primary" onclick="ssRefreshHealth()">Run Live Diagnostics</button>
+    </div>
+    <div id="ss-health-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+      <div style="background:#13223C;padding:12px;border-radius:10px;"><strong>Uptime:</strong> {{ system_health.uptime_seconds }}s</div>
+      <div style="background:#13223C;padding:12px;border-radius:10px;"><strong>CPU Usage:</strong> {{ system_health.cpu_percent }}%</div>
+      <div style="background:#13223C;padding:12px;border-radius:10px;"><strong>RAM Usage:</strong> {{ system_health.ram_percent }}% ({{ system_health.ram_used_mb }} MB)</div>
+      <div style="background:#13223C;padding:12px;border-radius:10px;"><strong>SQLite Integrity:</strong> {{ 'OK' if db_health.integrity_ok else 'ERROR' }}</div>
+      <div style="background:#13223C;padding:12px;border-radius:10px;"><strong>Foreign Keys:</strong> {{ 'OK' if db_health.foreign_key_ok else 'ERROR' }}</div>
+      <div style="background:#13223C;padding:12px;border-radius:10px;"><strong>RPC Latency:</strong> {{ system_health.blockchain.rpc_latency_ms or '—' }} ms</div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 9: CONFIGURATION HISTORY -->
+<div id="ss-panel-history" class="ss-tab-panel" style="display:{{ 'block' if active_tab == 'history' else 'none' }};">
+  <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:18px;">
+    <h3 style="margin:0 0 12px;color:#F8FAFC;">Configuration Audit History</h3>
+    <div style="overflow-x:auto;">
+      <table class="ws-table" style="width:100%;border-collapse:collapse;">
+        <thead><tr style="border-bottom:1px solid #263A59;color:#A4B5CE;font-size:0.78rem;text-align:left;"><th style="padding:8px;">Audit ID</th><th style="padding:8px;">Category</th><th style="padding:8px;">Setting</th><th style="padding:8px;">New Value</th><th style="padding:8px;">Actor</th><th style="padding:8px;">Timestamp</th></tr></thead>
+        <tbody>
+          {% for a in config_audit %}
+          <tr style="border-bottom:1px solid #1B2C4A;">
+            <td style="padding:8px;font-family:var(--font-mono);color:#22D3EE;">{{ a.audit_id }}</td>
+            <td style="padding:8px;">{{ a.category }}</td>
+            <td style="padding:8px;">{{ a.setting_name }}</td>
+            <td style="padding:8px;font-size:0.78rem;color:#CBD5E1;">{{ a.new_value }}</td>
+            <td style="padding:8px;">{{ a.actor_name }}</td>
+            <td style="padding:8px;font-size:0.76rem;color:#A4B5CE;">{{ a.created_at }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" style="padding:10px;color:#A4B5CE;">No configuration changes logged yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<!-- Sepolia Contract Deployment Confirmation Modal -->
+<div id="mm-deploy-modal" class="mm-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="mm-modal-title">
+  <div class="mm-modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 id="mm-modal-title" style="margin:0;font-size:1.05rem;color:#F8FAFC;">Confirm Sepolia Smart Contract Deployment</h3>
+      <button type="button" class="btn btn-xs btn-ghost" onclick="mmCloseDeployModal()">✕</button>
+    </div>
+    <p style="margin:0 0 12px;font-size:0.82rem;color:#94A3B8;">Review the live transaction parameters below. Account, network, balance, and gas estimate will be re-verified immediately before opening MetaMask.</p>
+    <div class="mm-subgrid" style="margin-bottom:14px;">
+      <div class="mm-kpi-card"><div class="mm-kpi-label">Contract Name</div><div class="mm-kpi-val" id="mm-mod-contract">--</div></div>
+      <div class="mm-kpi-card"><div class="mm-kpi-label">Network</div><div class="mm-kpi-val" id="mm-mod-network">Ethereum Sepolia (11155111)</div></div>
+      <div class="mm-kpi-card" style="grid-column:1 / -1;"><div class="mm-kpi-label">Sender Wallet Address</div><div class="mm-kpi-val" id="mm-mod-sender" style="font-family:var(--font-mono);font-size:0.76rem;">--</div></div>
+      <div class="mm-kpi-card accent-blue"><div class="mm-kpi-label">Available Balance</div><div class="mm-kpi-val" id="mm-mod-balance">--</div></div>
+      <div class="mm-kpi-card accent-amber"><div class="mm-kpi-label">Estimated Gas Fee</div><div class="mm-kpi-val" id="mm-mod-estfee">--</div></div>
+      <div class="mm-kpi-card accent-amber"><div class="mm-kpi-label">Maximum Transaction Cost</div><div class="mm-kpi-val" id="mm-mod-maxcost">--</div></div>
+      <div class="mm-kpi-card accent-green"><div class="mm-kpi-label">Est. Remaining Balance</div><div class="mm-kpi-val" id="mm-mod-remaining">--</div></div>
+    </div>
+    <div id="mm-mod-error" class="mm-warning-banner" style="display:none;"></div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <button type="button" class="btn btn-ghost" id="mm-mod-cancel" onclick="mmCloseDeployModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" id="mm-mod-confirm" onclick="mmExecuteConfirmedDeployment()">Confirm &amp; Open MetaMask</button>
+    </div>
+  </div>
+</div>
+
+<!-- Secure Change Registered Wallet Modal -->
+<div id="mm-change-reg-modal" class="mm-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="mm-creg-title">
+  <div class="mm-modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 id="mm-creg-title" style="margin:0;font-size:1.05rem;color:#F8FAFC;">Change Registered Administrator Wallet</h3>
+      <button type="button" class="btn btn-xs btn-ghost" onclick="mmCloseChangeRegisteredModal()">✕</button>
+    </div>
+    <p style="margin:0 0 12px;font-size:0.82rem;color:#94A3B8;">Requires current password confirmation, a MetaMask EIP-4361 signature from the new wallet, duplicate-ownership check, and explicit confirmation. Historical proofs remain preserved.</p>
+    <div class="mm-subgrid" style="margin-bottom:10px;">
+      <div class="mm-kpi-card"><div class="mm-kpi-label">Previous Registered Wallet</div><div class="mm-kpi-val" id="mm-creg-prev-wallet" style="font-family:var(--font-mono);font-size:0.74rem;">--</div></div>
+      <div class="mm-kpi-card"><div class="mm-kpi-label">Currently Connected Wallet</div><div class="mm-kpi-val" id="mm-creg-curr-wallet" style="font-family:var(--font-mono);font-size:0.74rem;">--</div></div>
+    </div>
+    <div class="form-group" style="margin-bottom:10px;">
+      <label class="form-label">Current Administrator Password</label>
+      <input type="password" id="mm-creg-password" class="form-control" autocomplete="current-password" placeholder="Enter your current password">
+    </div>
+    <div class="form-group" style="margin-bottom:10px;">
+      <label class="form-label">New MetaMask Wallet Address</label>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="mm-creg-wallet" class="form-control" readonly placeholder="Click Select Wallet in MetaMask">
+        <button type="button" class="btn btn-sm btn-secondary" onclick="mmPickNewRegisteredWallet()">Select Wallet</button>
+      </div>
+    </div>
+    <label style="display:flex;align-items:flex-start;gap:8px;font-size:0.8rem;color:#CBD5E1;margin-bottom:12px;cursor:pointer;">
+      <input type="checkbox" id="mm-creg-confirm-cb" style="margin-top:3px;">
+      <span>I explicitly confirm replacing my active registered Administrator wallet after cryptographic EIP-4361 verification.</span>
+    </label>
+    <div id="mm-creg-error" class="mm-warning-banner" style="display:none;"></div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <button type="button" class="btn btn-ghost" onclick="mmCloseChangeRegisteredModal()">Cancel</button>
+      <button type="button" class="btn btn-secondary" id="mm-creg-verify-btn" onclick="mmVerifyNewRegisteredWallet()">Verify New Wallet</button>
+      <button type="button" class="btn btn-primary" id="mm-creg-submit" onclick="mmSubmitChangeRegisteredWallet()" disabled>Confirm Wallet Replacement</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/system_settings.js') }}"></script>
+<script src="{{ url_for('static', filename='js/sepolia_wallet_monitor.js') }}"></script>
+{% endblock %}

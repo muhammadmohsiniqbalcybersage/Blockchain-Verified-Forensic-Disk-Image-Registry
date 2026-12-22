@@ -1,0 +1,41 @@
+<header class="ws-topbar">
+  <!-- Left: Sidebar Toggle + Breadcrumbs + Current Module -->
+  <div class="ws-topbar-left">
+    <button type="button" class="ws-icon-btn" id="ws-sidebar-toggle" aria-label="Toggle sidebar" title="Collapse or expand sidebar">
+      <svg viewBox="0 0 20 20" fill="none" width="18" height="18" aria-hidden="true">
+        <path d="M3 5H17M3 10H17M3 15H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>
+    </button>
+    {% include 'components/breadcrumbs.html' %}
+  </div>
+
+  <!-- Center: Permission-Scoped Global Search (Ctrl+K) -->
+  <div class="ws-topbar-search">
+    <div class="ws-search-wrap">
+      <input
+        type="search"
+        id="ws-global-search"
+        class="ws-search-input"
+        placeholder="Search cases, users, evidence, transactions..."
+        aria-label="Global workspace search"
+        autocomplete="off"
+      >
+      <kbd class="ws-search-kbd">Ctrl+K</kbd>
+      <div class="ws-search-results" id="ws-search-results" hidden></div>
+    </div>
+  </div>
+
+  <!-- Right: Blockchain Status, Notifications, Profile Dropdown -->
+  <div class="ws-topbar-right">
+    {% set bc_tone = blockchain_badge.tone if blockchain_badge else 'grey' %}
+    {% set bc_dot = '#10B981' if bc_tone == 'green' else ('#F59E0B' if bc_tone == 'yellow' else ('#EF4444' if bc_tone == 'red' else ('#3B82F6' if bc_tone == 'blue' else '#64748B'))) %}
+    {% set bc_href = url_for('settings_bp.admin_system_settings', tab=tab_token, tab_view='blockchain') if role_meta.id == 'admin' else (url_for('dashboard.examiner_blockchain', tab=tab_token) if role_meta.id == 'examiner' else url_for(role_meta.dashboard_endpoint, tab=tab_token)) %}
+    <a href="{{ bc_href }}" class="ws-chain-pill ws-chain-{{ bc_tone }}" id="ws-header-chain-pill" title="View Blockchain Network Status">
+      <span class="status-dot" id="ws-header-chain-dot" style="background: {{ bc_dot }};"></span>
+      <span class="ws-chain-label" id="ws-header-chain-label">{{ blockchain_badge.label if blockchain_badge else blockchain_status }}</span>
+    </a>
+
+    {% include 'components/notification_panel.html' %}
+    {% include 'components/profile_menu.html' %}
+  </div>
+</header>

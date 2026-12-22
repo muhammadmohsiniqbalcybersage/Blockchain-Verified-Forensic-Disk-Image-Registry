@@ -1,0 +1,265 @@
+{% extends "layouts/workspace.html" %}
+{% block title %}Case 360° — {{ d.case.case_id }} | Forensic Registry{% endblock %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px;">
+  <div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <span style="font-family:var(--font-mono);color:#22D3EE;font-weight:700;">{{ d.case.case_id }}</span>
+      <span class="ws-priority-badge priority-{{ d.case.priority|lower }}">{{ d.case.priority }}</span>
+      <span class="status-pill ws-stage-badge">{{ d.case.status }}</span>
+      <span class="ws-stage-badge">{{ d.case.confidentiality or 'Restricted' }}</span>
+    </div>
+    <h1 class="ws-page-title" style="margin:6px 0 4px;">Case 360° Monitoring — {{ d.case.title }}</h1>
+    <p class="ws-page-subtitle" style="margin:0;color:#A4B5CE;">Department: {{ d.case.department }} &bull; Category: {{ d.case.category }} &bull; Created: {{ format_karachi(d.case.created_at) }}</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a href="{{ url_for('reports.admin_reports_center', tab=tab_token) }}" class="btn btn-ghost">&larr; Back to Reports Center</a>
+    <a href="{{ url_for('dashboard.case_details', case_id=d.case.case_id, tab=tab_token) }}" class="btn btn-secondary">View Case Details</a>
+    <a href="{{ url_for('reports.admin_generate_report_wizard', tab=tab_token, case_id=d.case.case_id, report_type='Complete Forensic Case Dossier') }}" class="btn ws-btn-role">Generate Complete Case Dossier</a>
+    <button type="button" class="btn btn-secondary" onclick="window.print()">Print Report</button>
+  </div>
+</div>
+
+<!-- 16-Stage Dynamic Case Progress Tracker -->
+<section class="ws-panel" style="margin-bottom:18px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+    <div>
+      <h2 class="ws-panel-title" style="margin:0;">Dynamic 16-Stage Case Progress Tracker</h2>
+      <div style="font-size:0.84rem;color:#A4B5CE;margin-top:4px;">
+        Next Required Action: <strong style="color:#F8FAFC;">{{ d.progress.next_action }}</strong> &bull;
+        Responsible: <strong style="color:#22D3EE;">{{ d.progress.responsible_officer }}</strong>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:0.82rem;">
+      <span style="color:#10B981;font-weight:700;">{{ d.progress.completed_count }} Completed</span>
+      <span style="color:#F59E0B;font-weight:700;">{{ d.progress.pending_count }} Pending / Active</span>
+      <span style="color:#EF4444;font-weight:700;">{{ d.progress.failed_count }} Failed</span>
+      <span style="font-size:1.15rem;font-weight:700;color:#22D3EE;">{{ d.progress.progress_pct }}%</span>
+    </div>
+  </div>
+  {% if d.progress.blockers %}
+    <div class="alert-box alert-error" style="margin-bottom:12px;">Outstanding Blockers: {{ d.progress.blockers|join(', ') }}</div>
+  {% endif %}
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:8px;">
+    {% for st in d.progress.stages %}
+      {% set bg = 'rgba(16,185,129,0.14)' if st.state == 'completed' else ('rgba(37,99,235,0.2)' if st.state == 'active' else ('rgba(245,158,11,0.14)' if st.state == 'pending' else ('rgba(239,68,68,0.16)' if st.state == 'failed' else 'var(--ws-bg-surface)'))) %}
+      {% set bd = '#10B981' if st.state == 'completed' else ('#2563EB' if st.state == 'active' else ('#F59E0B' if st.state == 'pending' else ('#EF4444' if st.state == 'failed' else 'var(--ws-border)'))) %}
+      {% set lbl = 'Completed' if st.state == 'completed' else ('In Progress' if st.state == 'active' else ('Pending' if st.state == 'pending' else ('Failed' if st.state == 'failed' else 'Not Started'))) %}
+      <div style="padding:8px 10px;border-radius:8px;background:{{ bg }};border:1px solid {{ bd }};">
+        <div style="display:flex;justify-content:space-between;font-size:0.66rem;font-weight:700;">
+          <span style="color:#A4B5CE;">{{ "%02d"|format(st.step) }}</span>
+          <span style="color:{{ bd }};">{{ lbl }}</span>
+        </div>
+        <div style="font-size:0.78rem;font-weight:600;margin-top:3px;">{{ st.label }}</div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Case Info & Investigation Team -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px;">
+  <section class="ws-panel" id="sec-info" style="margin:0;">
+    <h3 class="ws-panel-title">01. Case Information</h3>
+    <div class="summary-grid" style="margin-top:8px;">
+      <div><span class="summary-item-label">Case ID</span><span class="summary-item-value">{{ d.case.case_id }}</span></div>
+      <div><span class="summary-item-label">Created By</span><span class="summary-item-value">{{ d.case.created_by_name or 'Administrator' }}</span></div>
+      <div><span class="summary-item-label">Deadline</span><span class="summary-item-value">{{ d.case.deadline or 'None' }}</span></div>
+      <div><span class="summary-item-label">Description</span><span class="summary-item-value">{{ d.case.description }}</span></div>
+    </div>
+  </section>
+  <section class="ws-panel" id="sec-team" style="margin:0;">
+    <h3 class="ws-panel-title">02. Investigation Team &amp; Assignments</h3>
+    <div class="summary-grid" style="margin-top:8px;">
+      <div><span class="summary-item-label">Investigator</span><span class="summary-item-value">{{ d.case.investigator_name or 'Unassigned' }} ({{ 'Accepted' if d.case.accepted_at else 'Pending Acceptance' }})</span></div>
+      <div><span class="summary-item-label">Forensic Examiner</span><span class="summary-item-value">{{ d.case.examiner_name or 'Unassigned' }}</span></div>
+      <div><span class="summary-item-label">Independent Reviewer</span><span class="summary-item-value">{{ d.case.reviewer_name or 'Unassigned' }}</span></div>
+      <div><span class="summary-item-label">Assignment Records</span><span class="summary-item-value">{{ d.assignments|length }} assignment event(s)</span></div>
+    </div>
+  </section>
+</div>
+
+<!-- Investigation Activity & Forensic Examination -->
+<section class="ws-panel" id="sec-exam" style="margin-bottom:18px;">
+  <h3 class="ws-panel-title">03. Investigation Activity &amp; Forensic Examination</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px;">
+    <div>
+      <strong style="font-size:0.86rem;color:#22D3EE;">Examination Requests ({{ d.exams|length }})</strong>
+      {% for ex in d.exams %}
+        <div class="ws-stat-card" style="padding:10px;margin-top:8px;font-size:0.82rem;">
+          <strong>{{ ex.request_ref }}</strong> &bull; <span class="status-pill ws-stage-badge">{{ ex.status }}</span><br>
+          Examiner: {{ ex.examiner_name or '—' }} &bull; Scope: {{ ex.examination_scope or '—' }}<br>
+          Started: {{ format_karachi(ex.accepted_at) }} &bull; Completed: {{ format_karachi(ex.completed_at) }}
+        </div>
+      {% else %}
+        <p style="font-size:0.82rem;color:#A4B5CE;">No examination requests recorded.</p>
+      {% endfor %}
+    </div>
+    <div>
+      <strong style="font-size:0.86rem;color:#22D3EE;">Investigation Notes ({{ d.notes|length }}) &amp; Findings</strong>
+      {% for n in d.notes %}
+        <div class="ws-stat-card" style="padding:10px;margin-top:8px;font-size:0.82rem;">
+          <strong>{{ n.note_ref }} — {{ n.title }}</strong><br>
+          {{ n.content }}<br>
+          <small style="color:#A4B5CE;">By {{ n.author_name }} &bull; {{ format_karachi(n.created_at) }}</small>
+        </div>
+      {% else %}
+        <p style="font-size:0.82rem;color:#A4B5CE;">No investigation notes recorded.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Evidence & Hash Information -->
+<section class="ws-panel" id="sec-evidence" style="margin-bottom:18px;">
+  <h3 class="ws-panel-title">04. Evidence Inventory &amp; Cryptographic Hashes ({{ d.evidence|length }})</h3>
+  {% for ev in d.evidence %}
+    <div class="ws-stat-card" style="padding:12px;margin-top:10px;">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div><strong style="color:#22D3EE;">{{ ev.evidence_id }}</strong> — {{ ev.filename }} ({{ ev.evidence_format }}, {{ "{:,}".format(ev.file_size_bytes or 0) }} bytes)</div>
+        <div>Integrity: <strong>{{ ev.integrity_status }}</strong> &bull; Blockchain: <strong>{{ ev.blockchain_status }}</strong> &bull; Custodian: <strong>{{ ev.custodian_name or '—' }}</strong></div>
+      </div>
+      <div style="font-size:0.76rem;margin-top:8px;word-break:break-all;font-family:var(--font-mono);">
+        <div>SHA-256: {{ ev.sha256_hash or 'Pending' }}</div>
+        <div>SHA-512: {{ ev.sha512_hash or 'Pending' }}</div>
+      </div>
+    </div>
+  {% else %}
+    <p style="font-size:0.84rem;color:#A4B5CE;">No evidence registered yet.</p>
+  {% endfor %}
+</section>
+
+<!-- Blockchain & Integrity Verification -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px;">
+  <section class="ws-panel" id="sec-blockchain" style="margin:0;">
+    <h3 class="ws-panel-title">05. Blockchain Proofs ({{ d.proofs|length }})</h3>
+    {% for p in d.proofs %}
+      <div class="ws-stat-card" style="padding:10px;margin-top:8px;font-size:0.8rem;">
+        <strong style="color:#22D3EE;">{{ p.proof_ref }}</strong> &bull; {{ p.network_name }} (Chain {{ p.chain_id }}) &bull; Block #{{ p.block_number }}<br>
+        Status: <strong style="color:#10B981;">{{ p.verification_status }}</strong><br>
+        <div style="font-family:var(--font-mono);font-size:0.72rem;word-break:break-all;margin-top:4px;">Tx: {{ p.tx_hash }}</div>
+      </div>
+    {% else %}
+      <p style="font-size:0.82rem;color:#A4B5CE;">No blockchain proofs anchored yet.</p>
+    {% endfor %}
+  </section>
+  <section class="ws-panel" id="sec-integrity" style="margin:0;">
+    <h3 class="ws-panel-title">06. Three-Way Integrity Verification ({{ d.verifications|length }})</h3>
+    {% for v in d.verifications[:5] %}
+      <div class="ws-stat-card" style="padding:10px;margin-top:8px;font-size:0.8rem;">
+        <strong style="color:#22D3EE;">{{ v.verification_ref }}</strong> &bull; {{ v.overall_result }}<br>
+        Verifier: {{ v.verifier_name or '—' }} &bull; Block #{{ v.block_number or '—' }} &bull; {{ format_karachi(v.created_at) }}
+      </div>
+    {% else %}
+      <p style="font-size:0.82rem;color:#A4B5CE;">No integrity verifications recorded yet.</p>
+    {% endfor %}
+  </section>
+</div>
+
+<!-- Chain of Custody & Digital Signatures -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px;">
+  <section class="ws-panel" id="sec-custody" style="margin:0;">
+    <h3 class="ws-panel-title">07. Chain of Custody ({{ d.custody_events|length }} Events)</h3>
+    {% for ce in d.custody_events[:6] %}
+      <div class="ws-stat-card" style="padding:10px;margin-top:8px;font-size:0.8rem;">
+        <strong>{{ ce.event_id }}</strong> — {{ ce.event_type }}<br>
+        Actor: {{ ce.actor_name }} &bull; {{ ce.remarks or '' }}<br>
+        <small style="color:#A4B5CE;">{{ format_karachi(ce.timestamp) }}</small>
+      </div>
+    {% else %}
+      <p style="font-size:0.82rem;color:#A4B5CE;">No custody events recorded.</p>
+    {% endfor %}
+  </section>
+  <section class="ws-panel" id="sec-signatures" style="margin:0;">
+    <h3 class="ws-panel-title">08. Digital Signatures &amp; Handovers ({{ d.handovers|length }})</h3>
+    {% for h in d.handovers %}
+      <div class="ws-stat-card" style="padding:10px;margin-top:8px;font-size:0.8rem;">
+        <strong>{{ h.handover_ref }}</strong> &bull; {{ h.status }}<br>
+        Sender Sig: {{ h.sender_sig_status }} &bull; Receiver Sig: {{ h.receiver_sig_status }}
+      </div>
+    {% else %}
+      <p style="font-size:0.82rem;color:#A4B5CE;">No dual-signed EIP-712 handovers recorded yet.</p>
+    {% endfor %}
+  </section>
+</div>
+
+<!-- Independent Review & Final Closure -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px;">
+  <section class="ws-panel" id="sec-review" style="margin:0;">
+    <h3 class="ws-panel-title">09. Independent Review &amp; Corrections</h3>
+    {% for rd in d.review_decs %}
+      <div class="ws-stat-card" style="padding:10px;margin-top:8px;font-size:0.8rem;">
+        <strong>{{ rd.decision_ref }}</strong> — {{ rd.decision }} by {{ rd.reviewer_name }}
+      </div>
+    {% else %}
+      <p style="font-size:0.82rem;color:#A4B5CE;">No independent review decisions recorded yet.</p>
+    {% endfor %}
+    {% if d.corrections %}
+      <div style="margin-top:8px;font-size:0.8rem;color:#F59E0B;">Correction Requests: {{ d.corrections|length }}</div>
+    {% endif %}
+  </section>
+  <section class="ws-panel" id="sec-closure" style="margin:0;">
+    <h3 class="ws-panel-title">10. Final Closure Eligibility</h3>
+    <ul style="font-size:0.8rem;margin:8px 0 0;padding-left:16px;">
+      {% for pr in d.closure_prereqs %}
+        <li><span style="color:{{ '#10B981' if pr.passed else '#F59E0B' }};font-weight:700;">{{ '✓' if pr.passed else '!' }}</span> {{ pr.label }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+<!-- Generated Reports -->
+<section class="ws-panel" id="sec-reports" style="margin-bottom:18px;">
+  <h3 class="ws-panel-title">11. Generated Reports &amp; Certificates ({{ d.reports|length }})</h3>
+  {% if d.reports %}
+    <div class="table-card" style="margin-top:10px;">
+      <table class="data-table">
+        <thead><tr><th>Report ID</th><th>Title</th><th>Type</th><th>Author</th><th>Status</th><th>Verification Ref</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for rpt in d.reports %}
+            <tr>
+              <td style="font-family:var(--font-mono);color:#22D3EE;">{{ rpt.report_id }}</td>
+              <td>{{ rpt.title }}</td>
+              <td>{{ rpt.report_type }}</td>
+              <td>{{ rpt.author_name or '—' }}</td>
+              <td>{{ rpt.status }}</td>
+              <td style="font-family:var(--font-mono);font-size:0.78rem;">{{ rpt.verification_ref or '—' }}</td>
+              <td style="white-space:nowrap;">
+                {% if rpt.version_id %}
+                  <a href="{{ url_for('reports.preview_report', version_id=rpt.version_id, tab=tab_token) }}" class="btn btn-secondary btn-sm">Preview PDF</a>
+                  <a href="{{ url_for('reports.download_report', version_id=rpt.version_id, tab=tab_token) }}" class="btn ws-btn-role btn-sm">Download PDF</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="font-size:0.84rem;color:#A4B5CE;">No reports generated yet.</p>
+  {% endif %}
+</section>
+
+<!-- Complete Chronological Activity Timeline -->
+<section class="ws-panel" id="sec-history">
+  <h3 class="ws-panel-title">12. Complete Chronological Activity Timeline ({{ d.timeline|length }})</h3>
+  <div class="table-card" style="margin-top:10px;">
+    <table class="data-table">
+      <thead><tr><th>Timestamp (PKT)</th><th>Actor</th><th>Role</th><th>Action</th><th>Reference</th><th>Result</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for ev in d.timeline %}
+          <tr>
+            <td style="white-space:nowrap;">{{ ev.timestamp_pkt }}</td>
+            <td>{{ ev.actor_name }}</td>
+            <td>{{ ev.actor_role }}</td>
+            <td><strong>{{ ev.action }}</strong></td>
+            <td style="font-family:var(--font-mono);color:#22D3EE;">{{ ev.reference }}</td>
+            <td>{{ ev.result }}</td>
+            <td><a href="{{ ev.section_anchor }}" class="btn btn-ghost btn-sm">View Details</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

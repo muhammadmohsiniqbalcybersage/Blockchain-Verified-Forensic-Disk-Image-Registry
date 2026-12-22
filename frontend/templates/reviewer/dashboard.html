@@ -1,0 +1,160 @@
+{% extends 'layouts/workspace.html' %}
+{% from 'components/chart_card.html' import render_chart_card %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px;">
+  <div>
+    <h1 class="ws-page-title">Independent Review</h1>
+    <p class="ws-page-subtitle">Independently examine forensic evidence, verify blockchain proofs and assess investigation quality.</p>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <a href="{{ url_for('dashboard.reviewer_integrity_findings', tab=tab_token, case_id=rev.selected_case.case_id if rev.selected_case else '') }}" class="btn btn-secondary">+ Add Finding</a>
+    <a href="{{ url_for('reports.reviewer_generate_report_wizard', tab=tab_token, case_id=rev.selected_case.case_id if rev.selected_case else '') }}" class="btn ws-btn-role">Generate Report</a>
+  </div>
+</div>
+
+{% if error %}<div class="alert-box alert-error" style="margin-bottom:16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" style="margin-bottom:16px;">{{ success }}</div>{% endif %}
+
+<!-- 4 Primary Stat Cards -->
+<div class="ws-stats-grid ws-stats-grid-4">
+  {% for st in rev.primary_stats %}
+    <a href="{{ st.url }}{% if '?' in st.url %}&{% else %}?{% endif %}tab={{ tab_token }}" class="ws-stat-card accent-{{ st.accent }}" style="text-decoration:none;">
+      <div class="ws-stat-top"><span class="ws-stat-label">{{ st.label }}</span></div>
+      <div class="ws-stat-value">{{ st.value }}</div>
+    </a>
+  {% endfor %}
+</div>
+
+{% if rev.submissions %}
+  <!-- Dynamic Case & Evidence Selector -->
+  <form method="GET" action="{{ url_for('dashboard.reviewer_dashboard') }}" class="ws-panel" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:12px 16px;">
+    <input type="hidden" name="tab" value="{{ tab_token }}">
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; flex:1; min-width:0;">
+      <select name="case_id" class="form-control" style="max-width:340px;" onchange="this.form.submit()">
+        {% for s in rev.submissions %}
+          <option value="{{ s.case_id }}" {% if rev.selected_sub and s.id == rev.selected_sub.id %}selected{% endif %}>{{ s.case_id }} &bull; {{ s.case_title }}</option>
+        {% endfor %}
+      </select>
+      {% if rev.evidence_items %}
+        <select name="evidence_id" class="form-control" style="max-width:280px;" onchange="this.form.submit()">
+          {% for ev in rev.evidence_items %}
+            <option value="{{ ev.evidence_id }}" {% if rev.selected_evidence and ev.evidence_id == rev.selected_evidence.evidence_id %}selected{% endif %}>{{ ev.evidence_id }} &bull; {{ ev.filename }}</option>
+          {% endfor %}
+        </select>
+      {% endif %}
+    </div>
+    {% if rev.selected_sub %}
+      <a href="{{ url_for('reports.preview_report', version_id=rev.selected_sub.report_version_id, tab=tab_token) }}" class="ws-link-btn">Report v{{ rev.selected_sub.version_label }} &rarr;</a>
+    {% endif %}
+  </form>
+
+  <!-- Verification Checklist -->
+  <section class="ws-panel" aria-label="Verification Checklist">
+    <div class="ws-panel-header">
+      <h2 class="ws-panel-title">Verification Checklist</h2>
+      <span style="font-size:0.86rem; font-weight:600; color:#A78BFA;">{{ rev.checklist.completed_count }} of {{ rev.checklist.total_count }} complete ({{ rev.checklist.percentage }}%)</span>
+    </div>
+    <div style="height:8px; background:var(--ws-bg-surface); border-radius:99px; overflow:hidden; border:1px solid var(--ws-border); margin-bottom:16px;">
+      <div style="width:{{ rev.checklist.percentage }}%; height:100%; background:#8B5CF6;"></div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      {% for cat in rev.checklist.categories %}
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:var(--ws-bg-surface); border:1px solid var(--ws-border); border-radius:10px; padding:12px 14px;">
+          <div>
+            <strong style="display:block; font-size:0.92rem;">{{ cat.title }}</strong>
+            <span style="font-size:0.8rem; color:var(--ws-text-muted);">{{ cat.subtitle }}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:12px;">
+            <span class="status-pill {% if cat.status == 'Passed' %}status-active{% elif cat.status in ('Failed','Unavailable') %}status-rejected{% else %}status-pending{% endif %}">{{ cat.status }}</span>
+            <a href="{{ url_for(cat.endpoint, tab=tab_token, case_id=rev.selected_case.case_id) }}" class="btn {% if cat.status != 'Passed' %}ws-btn-role{% else %}btn-secondary{% endif %}" style="padding:6px 12px; font-size:0.82rem;">{{ cat.action_label }}</a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Review Decision Bar -->
+  <section class="ws-panel" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+    <div>
+      <h2 class="ws-panel-title">Review Decision</h2>
+      {% if not rev.checklist.can_approve %}
+        <p style="font-size:0.82rem; color:#F59E0B; margin-top:4px;">&#128274; {{ rev.checklist.block_reason }}</p>
+      {% else %}
+        <p style="font-size:0.82rem; color:#10B981; margin-top:4px;">All verification checks satisfied. Eligible for approval.</p>
+      {% endif %}
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <a href="{{ url_for('dashboard.reviewer_decisions', tab=tab_token, case_id=rev.selected_case.case_id) }}#return" class="btn btn-secondary" style="border-color:#F59E0B; color:#F59E0B;">Return for Correction</a>
+      <a href="{{ url_for('dashboard.reviewer_decisions', tab=tab_token, case_id=rev.selected_case.case_id) }}#reexamine" class="btn btn-secondary">Re-examine</a>
+      {% if rev.checklist.can_approve %}
+        <a href="{{ url_for('dashboard.reviewer_decisions', tab=tab_token, case_id=rev.selected_case.case_id) }}#approve" class="btn ws-btn-role">Approve</a>
+      {% else %}
+        <button type="button" class="btn btn-ghost" disabled title="{{ rev.checklist.block_reason }}">&#128274; Approve</button>
+      {% endif %}
+    </div>
+  </section>
+{% else %}
+  <section class="ws-panel">
+    <div class="ws-empty-state">
+      <div class="ws-empty-title">No Submitted Investigations Assigned Yet</div>
+      <p class="ws-empty-desc">When an Investigator submits a case and report for independent review, the Verification Checklist and Decision Center will appear here.</p>
+    </div>
+  </section>
+{% endif %}
+
+<!-- My Pending Reviews -->
+<section class="ws-panel" aria-label="My Pending Reviews">
+  <div class="ws-panel-header">
+    <h2 class="ws-panel-title">My Pending Reviews</h2>
+    <a href="{{ url_for('dashboard.reviewer_assigned', tab=tab_token) }}" class="ws-link-btn">View all &rarr;</a>
+  </div>
+  <div class="table-card" style="border:none; box-shadow:none;">
+    <table class="data-table">
+      <thead><tr><th>Case</th><th>Investigator</th><th>Stage</th><th>Next Action</th></tr></thead>
+      <tbody>
+        {% for s in rev.pending_reviews %}
+          <tr>
+            <td><strong>{{ s.case_title }}</strong><div style="font-size:0.78rem; color:#A78BFA; font-family:var(--font-mono);">{{ s.case_id }} &bull; {{ s.review_ref }}</div></td>
+            <td>{{ s.investigator_name or '—' }}</td>
+            <td><span class="status-pill status-pending">{{ s.status }}</span></td>
+            <td>
+              {% if s.status == 'Pending' %}
+                <form method="POST" action="{{ url_for('dashboard.reviewer_start_review', submission_id=s.id, tab=tab_token) }}" style="display:inline;">
+                  <input type="hidden" name="tab_token" value="{{ tab_token }}">
+                  <button type="submit" class="btn ws-btn-role" style="padding:5px 12px; font-size:0.82rem;">Start Review</button>
+                </form>
+              {% else %}
+                <a href="{{ url_for('dashboard.reviewer_review_detail', submission_id=s.id, tab=tab_token) }}" class="btn btn-secondary" style="padding:5px 12px; font-size:0.82rem;">Continue Review</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" style="text-align:center; color:var(--ws-text-muted); padding:20px;">No pending reviews right now.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<!-- Independent Reviewer Live Analytics -->
+<section class="ws-panel" id="fr-rev-analytics" style="margin-top:20px;">
+  <div class="ws-panel-header">
+    <div>
+      <h2 class="ws-panel-title">Independent Review Analytics</h2>
+      <p class="ws-panel-subtitle">Verification outcomes, review decisions, and completed review activity within your assigned scope.</p>
+    </div>
+    <div class="fr-analytics-filters">
+      <select id="fr-rev-days" class="form-control" aria-label="Reviewer timeframe">
+        <option value="7">Last 7 Days</option>
+        <option value="30" selected>Last 30 Days</option>
+        <option value="90">Last 90 Days</option>
+      </select>
+    </div>
+  </div>
+  <div class="fr-analytics-grid">
+    {{ render_chart_card('chart-rev-integrity', 'Integrity Verification Results', 'Three-way verification outcomes') }}
+    {{ render_chart_card('chart-rev-decisions', 'Review Decisions', 'Approved, returned, rejected, and pending') }}
+    {{ render_chart_card('chart-rev-activity', 'Review Activity', 'Completed reviews over time') }}
+  </div>
+</section>
+{% endblock %}

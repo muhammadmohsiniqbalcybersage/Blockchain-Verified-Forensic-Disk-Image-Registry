@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="shieldGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <linearGradient id="shieldInner" x1="20" y1="6" x2="20" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E3A8A" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.9"/>
+    </linearGradient>
+  </defs>
+  <path d="M20 3L6 8.5V19.2C6 27.9 11.95 35.85 20 38C28.05 35.85 34 27.9 34 19.2V8.5L20 3Z" fill="url(#shieldInner)" stroke="url(#shieldGrad)" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M14.5 20.5L18.2 24.2L26 16.4" stroke="#22D3EE" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

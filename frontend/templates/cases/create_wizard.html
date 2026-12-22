@@ -1,0 +1,231 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+  <div>
+    <h1 class="ws-page-title">Create New Investigation Case</h1>
+    <p class="ws-page-subtitle">Four-step forensic case registration wizard with concurrency-safe Case ID generation.</p>
+  </div>
+  <a href="{{ url_for('dashboard.admin_cases', tab=tab_token) }}" class="btn btn-ghost">Cancel</a>
+</div>
+
+{% if error %}<div class="alert-box alert-error" role="alert" style="margin-bottom: 16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" role="status" style="margin-bottom: 16px;">{{ success }}</div>{% endif %}
+
+<!-- 4-Step Visual Progress Indicator -->
+<div class="step-progress" style="max-width: 100%; grid-template-columns: repeat(4, 1fr);" id="wizard-progress">
+  <div class="step-segment is-current" data-step-ind="1"><span class="step-indicator-dot">1</span><div class="step-meta"><span class="step-num">STEP 01</span><span class="step-name">Case Information</span></div></div>
+  <div class="step-segment is-upcoming" data-step-ind="2"><span class="step-indicator-dot">2</span><div class="step-meta"><span class="step-num">STEP 02</span><span class="step-name">Incident &amp; Evidence</span></div></div>
+  <div class="step-segment is-upcoming" data-step-ind="3"><span class="step-indicator-dot">3</span><div class="step-meta"><span class="step-num">STEP 03</span><span class="step-name">Investigation Team</span></div></div>
+  <div class="step-segment is-upcoming" data-step-ind="4"><span class="step-indicator-dot">4</span><div class="step-meta"><span class="step-num">STEP 04</span><span class="step-name">Review &amp; Confirm</span></div></div>
+</div>
+
+<form method="POST" action="{{ url_for('dashboard.admin_create_case', tab=tab_token) }}" id="case-wizard-form" class="ws-panel">
+  <input type="hidden" name="tab_token" value="{{ tab_token }}">
+  <input type="hidden" name="draft_ref" value="{{ draft_ref or '' }}">
+  <input type="hidden" name="wizard_action" id="wizard-action-input" value="create">
+
+  <!-- STEP 01: CASE INFORMATION -->
+  <div class="wizard-pane" data-step="1">
+    <h2 class="ws-panel-title" style="margin-bottom: 16px;">Step 01 — Case Information</h2>
+    <div class="form-row-2">
+      <div class="form-group"><label class="form-label">Case Title *</label><input type="text" name="title" id="wiz-title" class="form-control" value="{{ form_data.get('title', '') }}" required placeholder="e.g. Unauthorized Office Data Theft"></div>
+      <div class="form-group">
+        <label class="form-label">Case Category *</label>
+        <select name="category" id="wiz-category" class="form-control" required>
+          {% for cat in categories %}
+            <option value="{{ cat }}" {% if form_data.get('category') == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-row-2" style="margin-top: 12px;">
+      <div class="form-group">
+        <label class="form-label">Priority *</label>
+        <select name="priority" id="wiz-priority" class="form-control" required>
+          {% for p in priority_levels %}
+            <option value="{{ p }}" {% if form_data.get('priority', 'Medium') == p %}selected{% endif %}>{{ p }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Department *</label><input type="text" name="department" id="wiz-dept" class="form-control" value="{{ form_data.get('department', '') }}" required placeholder="e.g. Cyber Forensics"></div>
+    </div>
+    <div class="form-row-2" style="margin-top: 12px;">
+      <div class="form-group"><label class="form-label">Reporting Date *</label><input type="date" name="reporting_date" id="wiz-rep-date" class="form-control" value="{{ form_data.get('reporting_date', today_date) }}" required></div>
+      <div class="form-group"><label class="form-label">Investigation Deadline (Optional)</label><input type="date" name="deadline" id="wiz-deadline" class="form-control" value="{{ form_data.get('deadline', '') }}"></div>
+    </div>
+    <div class="form-row-2" style="margin-top: 12px;">
+      <div class="form-group"><label class="form-label">External Reference Number</label><input type="text" name="external_reference" class="form-control" value="{{ form_data.get('external_reference', '') }}"></div>
+      <div class="form-group">
+        <label class="form-label">Confidentiality Level</label>
+        <select name="confidentiality" class="form-control">
+          {% for cl in confidentiality_levels %}<option value="{{ cl }}">{{ cl }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-group" style="margin-top: 12px;"><label class="form-label">Investigation Objective *</label><input type="text" name="investigation_objective" id="wiz-objective" class="form-control" value="{{ form_data.get('investigation_objective', '') }}" required placeholder="Primary forensic goal"></div>
+    <div class="form-group" style="margin-top: 12px;"><label class="form-label">Case Description *</label><textarea name="description" id="wiz-desc" class="form-control" rows="3" required>{{ form_data.get('description', '') }}</textarea></div>
+  </div>
+
+  <!-- STEP 02: INCIDENT & EXPECTED EVIDENCE -->
+  <div class="wizard-pane" data-step="2" hidden>
+    <h2 class="ws-panel-title" style="margin-bottom: 16px;">Step 02 — Incident &amp; Expected Evidence Information</h2>
+    <div class="alert-box alert-info" style="margin-bottom: 16px;">
+      Actual E01/DD forensic disk images and cryptographic hashes are registered later by the Forensic Examiner.
+    </div>
+    <div class="form-row-2">
+      <div class="form-group" style="position: relative;">
+        <label class="form-label" for="wiz-incident-display">Incident Date / Time (Asia/Karachi)</label>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <input type="text" id="wiz-incident-display" class="form-control" readonly tabindex="0" aria-haspopup="dialog" aria-expanded="false"
+                 value="{{ incident_datetime_display if incident_datetime_display and incident_datetime_display != '—' else '' }}"
+                 placeholder="Select date &amp; time (e.g. 21 Dec 2026, 02:30 PM)" style="cursor:pointer;flex:1;">
+          <button type="button" id="wiz-incident-btn" class="btn btn-secondary" aria-label="Open Incident Date and Time Picker" style="padding:8px 11px;display:inline-flex;align-items:center;justify-content:center;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </button>
+        </div>
+        <input type="hidden" name="incident_datetime" id="wiz-incident-utc" value="{{ form_data.get('incident_datetime', '') }}">
+      </div>
+      <div class="form-group"><label class="form-label">Incident Location</label><input type="text" name="incident_location" class="form-control" value="{{ form_data.get('incident_location', '') }}"></div>
+    </div>
+    <div class="form-row-2" style="margin-top: 12px;">
+      <div class="form-group">
+        <label class="form-label">Suspected Device Type</label>
+        <select name="suspected_device_type" class="form-control">
+          {% for dt in device_types %}<option value="{{ dt }}">{{ dt }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Expected Evidence Format</label>
+        <select name="expected_evidence_format" class="form-control">
+          {% for ef in expected_formats %}<option value="{{ ef }}">{{ ef }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-row-2" style="margin-top: 12px;">
+      <div class="form-group">
+        <label class="form-label">Acquisition Status</label>
+        <select name="acquisition_status" class="form-control">
+          {% for acq in acquisition_statuses %}<option value="{{ acq }}">{{ acq }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Approximate Quantity</label><input type="number" name="expected_evidence_qty" class="form-control" min="1" value="{{ form_data.get('expected_evidence_qty', 1) }}"></div>
+    </div>
+    <div class="form-group" style="margin-top: 12px;"><label class="form-label">Incident Summary</label><textarea name="incident_summary" class="form-control" rows="2">{{ form_data.get('incident_summary', '') }}</textarea></div>
+  </div>
+
+  <!-- STEP 03: INVESTIGATION TEAM ASSIGNMENT -->
+  <div class="wizard-pane" data-step="3" hidden>
+    <h2 class="ws-panel-title" style="margin-bottom: 16px;">Step 03 — Investigation Team Assignment</h2>
+    <p class="ws-panel-subtitle" style="margin-bottom: 16px;">Assign active eligible users or leave unassigned to complete later.</p>
+
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;" class="admin-op-grid">
+      <div class="ws-stat-card">
+        <div class="ws-stat-label" style="color: #10B981;">CARD 01 — INVESTIGATOR</div>
+        <p style="font-size: 0.78rem; color: var(--ws-text-muted); margin: 6px 0 10px;">Manages investigation, requests examinations, submits findings.</p>
+        <select name="investigator_id" id="wiz-inv" class="form-control">
+          <option value="">— Unassigned —</option>
+          {% for u in investigators %}
+            <option value="{{ u.id }}">{{ u.full_name }} ({{ u.user_reference }} • {{ u.workload }} active)</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="ws-stat-card">
+        <div class="ws-stat-label" style="color: #06B6D4;">CARD 02 — FORENSIC EXAMINER</div>
+        <p style="font-size: 0.78rem; color: var(--ws-text-muted); margin: 6px 0 10px;">Registers E01/DD images, computes hashes, anchors proofs.</p>
+        <select name="examiner_id" id="wiz-exa" class="form-control">
+          <option value="">— Unassigned —</option>
+          {% for u in examiners %}
+            <option value="{{ u.id }}">{{ u.full_name }} ({{ u.user_reference }} • {{ u.workload }} active)</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="ws-stat-card">
+        <div class="ws-stat-label" style="color: #8B5CF6;">CARD 03 — INDEPENDENT REVIEWER</div>
+        <p style="font-size: 0.78rem; color: var(--ws-text-muted); margin: 6px 0 10px;">Independently verifies integrity and reviews findings.</p>
+        <select name="reviewer_id" id="wiz-rev" class="form-control">
+          <option value="">— Unassigned —</option>
+          {% for u in reviewers %}
+            <option value="{{ u.id }}">{{ u.full_name }} ({{ u.user_reference }} • {{ u.workload }} active)</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 04: REVIEW & CONFIRM -->
+  <div class="wizard-pane" data-step="4" hidden>
+    <h2 class="ws-panel-title" style="margin-bottom: 16px;">Step 04 — Review &amp; Confirm</h2>
+    <div class="summary-grid" style="margin-top: 0;">
+      <div><span class="summary-item-label">Case Title</span><span class="summary-item-value" id="rev-title">—</span></div>
+      <div><span class="summary-item-label">Category &amp; Priority</span><span class="summary-item-value" id="rev-cat-pri">—</span></div>
+      <div><span class="summary-item-label">Department</span><span class="summary-item-value" id="rev-dept">—</span></div>
+      <div><span class="summary-item-label">Deadline</span><span class="summary-item-value" id="rev-deadline">—</span></div>
+      <div><span class="summary-item-label">Investigator</span><span class="summary-item-value" id="rev-inv">Unassigned</span></div>
+      <div><span class="summary-item-label">Examiner &amp; Reviewer</span><span class="summary-item-value" id="rev-exa-rev">Unassigned</span></div>
+    </div>
+  </div>
+
+  <div style="margin-top: 22px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; border-top: 1px solid var(--ws-border); padding-top: 16px;">
+    <div style="display: flex; gap: 8px;">
+      <button type="button" id="wiz-prev-btn" class="btn btn-ghost" hidden>&larr; Previous</button>
+      <button type="submit" id="wiz-draft-btn" class="btn btn-secondary" onclick="document.getElementById('wizard-action-input').value='draft'">Save Draft</button>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <button type="button" id="wiz-next-btn" class="btn ws-btn-role">Next &rarr;</button>
+      <button type="submit" id="wiz-submit-btn" class="btn ws-btn-role" hidden onclick="document.getElementById('wizard-action-input').value='create'">Create Investigation Case</button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/incident_datetime_picker.js') }}"></script>
+<script>
+(function () {
+  let step = 1;
+  const panes = document.querySelectorAll('.wizard-pane');
+  const inds = document.querySelectorAll('[data-step-ind]');
+  const prevBtn = document.getElementById('wiz-prev-btn');
+  const nextBtn = document.getElementById('wiz-next-btn');
+  const submitBtn = document.getElementById('wiz-submit-btn');
+
+  function updateStep() {
+    panes.forEach(function (p) { p.hidden = parseInt(p.getAttribute('data-step'), 10) !== step; });
+    inds.forEach(function (el) {
+      const n = parseInt(el.getAttribute('data-step-ind'), 10);
+      el.className = 'step-segment ' + (n < step ? 'is-completed' : (n === step ? 'is-current' : 'is-upcoming'));
+    });
+    prevBtn.hidden = step === 1;
+    nextBtn.hidden = step === 4;
+    submitBtn.hidden = step !== 4;
+
+    if (step === 4) {
+      document.getElementById('rev-title').textContent = document.getElementById('wiz-title').value || '—';
+      document.getElementById('rev-cat-pri').textContent = document.getElementById('wiz-category').value + ' • ' + document.getElementById('wiz-priority').value;
+      document.getElementById('rev-dept').textContent = document.getElementById('wiz-dept').value || '—';
+      document.getElementById('rev-deadline').textContent = document.getElementById('wiz-deadline').value || 'None';
+      const invSel = document.getElementById('wiz-inv');
+      const exaSel = document.getElementById('wiz-exa');
+      const revSel = document.getElementById('wiz-rev');
+      document.getElementById('rev-inv').textContent = invSel.options[invSel.selectedIndex].text;
+      document.getElementById('rev-exa-rev').textContent = exaSel.options[exaSel.selectedIndex].text + ' / ' + revSel.options[revSel.selectedIndex].text;
+    }
+  }
+
+  nextBtn.addEventListener('click', function () {
+    if (step === 1) {
+      if (!document.getElementById('wiz-title').value.trim() || !document.getElementById('wiz-dept').value.trim() || !document.getElementById('wiz-desc').value.trim()) {
+        document.getElementById('wiz-title').reportValidity();
+        return;
+      }
+    }
+    if (step < 4) { step++; updateStep(); }
+  });
+  prevBtn.addEventListener('click', function () {
+    if (step > 1) { step--; updateStep(); }
+  });
+  updateStep();
+})();
+</script>
+{% endblock %}

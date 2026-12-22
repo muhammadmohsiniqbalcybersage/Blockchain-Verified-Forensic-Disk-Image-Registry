@@ -1,0 +1,92 @@
+{% extends 'layouts/workspace.html' %}
+{% from 'components/avatar.html' import render_avatar %}
+
+{% block workspace_content %}
+<div class="auth-card auth-card-wide" style="margin-inline: 0;">
+  <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
+    <div>
+      <span class="auth-step-label">ACCOUNT APPROVALS</span>
+      <h1 class="auth-title">Review Request</h1>
+    </div>
+    <a href="{{ url_for('dashboard.admin_approvals', tab=tab_token) }}" class="btn btn-ghost">&larr; Back to All Requests</a>
+  </div>
+
+  {% if error %}
+    <div class="alert-box alert-error" role="alert">{{ error }}</div>
+  {% endif %}
+
+  <div style="display: flex; align-items: center; gap: 16px; margin-top: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--border-subtle);">
+    {{ render_avatar(applicant.profile_picture_path, applicant.full_name, size='circle', user_id=applicant.id) }}
+    <div>
+      <h2 style="font-size: 1.25rem; color: var(--text-primary);">{{ applicant.full_name }}</h2>
+      <p style="font-size: 0.9rem; color: var(--text-muted);">{{ applicant.email }}</p>
+    </div>
+    <div style="margin-left: auto;">
+      {% if applicant.wallet_verified_at %}
+        <span class="status-pill status-active">&#10003; Wallet Signature Verified</span>
+      {% else %}
+        <span class="status-pill status-pending">Wallet Unverified</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="summary-grid">
+    <div>
+      <span class="summary-item-label">Department</span>
+      <span class="summary-item-value">{{ applicant.department }}</span>
+    </div>
+    <div>
+      <span class="summary-item-label">Requested Role</span>
+      <span class="summary-item-value">{{ applicant.requested_role }}</span>
+    </div>
+    <div>
+      <span class="summary-item-label">Connected Wallet Address</span>
+      <span class="summary-item-value" style="font-family: var(--font-mono); color: var(--accent-cyan);">{{ applicant.display_wallet_address or 'Not linked' }}</span>
+    </div>
+    <div>
+      <span class="summary-item-label">Wallet Verification Timestamp</span>
+      <span class="summary-item-value">{{ applicant.wallet_verified_at or 'N/A' }}</span>
+    </div>
+    <div>
+      <span class="summary-item-label">Registration Reference</span>
+      <span class="summary-item-value" style="font-family: var(--font-mono);">{{ applicant.registration_reference or applicant.user_reference }}</span>
+    </div>
+    <div>
+      <span class="summary-item-label">Current Status</span>
+      <span class="summary-item-value">{{ applicant.account_status }}</span>
+    </div>
+  </div>
+
+  {% if applicant.account_status == 'Pending' %}
+    <form method="POST" action="{{ url_for('dashboard.admin_approve_account', target_user_id=applicant.id, tab=tab_token) }}" class="auth-form" style="border-top: 1px solid var(--border-subtle); padding-top: 20px;">
+      <input type="hidden" name="tab_token" value="{{ tab_token }}">
+      <div class="form-group">
+        <label for="assigned_role" class="form-label">Assign Role (Administrator cannot be assigned)</label>
+        <select id="assigned_role" name="assigned_role" class="form-control" required>
+          {% for role in allowed_roles %}
+            <option value="{{ role }}" {% if applicant.requested_role == role %}selected{% endif %}>{{ role }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn ws-btn-role btn-lg">Approve Account</button>
+    </form>
+
+    <form method="POST" action="{{ url_for('dashboard.admin_reject_account', target_user_id=applicant.id, tab=tab_token) }}" class="auth-form" style="border-top: 1px solid var(--border-subtle); padding-top: 20px;">
+      <input type="hidden" name="tab_token" value="{{ tab_token }}">
+      <div class="form-group">
+        <label for="rejection_reason" class="form-label">Rejection Reason (required if rejecting)</label>
+        <input type="text" id="rejection_reason" name="rejection_reason" class="form-control" placeholder="Specify reason for rejecting this request" required>
+      </div>
+      <button type="submit" class="btn btn-ghost" style="border-color: rgba(239, 68, 68, 0.5); color: #FCA5A5;">Reject Account</button>
+    </form>
+  {% elif applicant.account_status == 'Rejected' and applicant.rejection_reason %}
+    <div class="alert-box alert-error">
+      <strong>Rejected:</strong> {{ applicant.rejection_reason }}
+    </div>
+  {% else %}
+    <div class="alert-box alert-success">
+      Account approved as <strong>{{ applicant.assigned_role }}</strong> on {{ applicant.approved_at }}.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

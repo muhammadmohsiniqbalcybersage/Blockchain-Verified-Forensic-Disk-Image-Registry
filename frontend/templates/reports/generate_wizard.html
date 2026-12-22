@@ -1,0 +1,143 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+  <div>
+    <h1 class="ws-page-title">Generate Forensic Report</h1>
+    <p class="ws-page-subtitle">Four-step A4 PDF report generator with embedded QR verification and SHA-256 artifact hashing.</p>
+  </div>
+  <a href="{{ url_for('reports.my_reports', tab=tab_token) }}" class="btn btn-ghost">My Reports</a>
+</div>
+
+{% if error %}<div class="alert-box alert-error" style="margin-bottom: 16px;">{{ error }}</div>{% endif %}
+
+{% if not assigned_cases %}
+<div class="ws-panel" style="text-align: center; padding: 36px 24px;">
+  <h2 class="ws-panel-title">No Assigned Cases Available</h2>
+  <p class="ws-panel-subtitle">You must be assigned to at least one investigation case before generating a PDF report.</p>
+  <a href="{{ url_for('dashboard.investigator_dashboard', tab=tab_token) }}" class="btn btn-ghost" style="margin-top: 12px;">&larr; Back to Dashboard</a>
+</div>
+{% else %}
+<div class="step-progress" style="max-width: 100%; grid-template-columns: repeat(4, 1fr);">
+  <div class="step-segment is-current" data-rstep="1"><span class="step-indicator-dot">1</span><div class="step-meta"><span class="step-num">STEP 01</span><span class="step-name">Case &amp; Type</span></div></div>
+  <div class="step-segment is-upcoming" data-rstep="2"><span class="step-indicator-dot">2</span><div class="step-meta"><span class="step-num">STEP 02</span><span class="step-name">Content Sections</span></div></div>
+  <div class="step-segment is-upcoming" data-rstep="3"><span class="step-indicator-dot">3</span><div class="step-meta"><span class="step-num">STEP 03</span><span class="step-name">Preview &amp; Validate</span></div></div>
+  <div class="step-segment is-upcoming" data-rstep="4"><span class="step-indicator-dot">4</span><div class="step-meta"><span class="step-num">STEP 04</span><span class="step-name">Generate PDF</span></div></div>
+</div>
+
+<form method="POST" action="{{ url_for('reports.generate_report_wizard', tab=tab_token) }}" class="ws-panel" id="report-wizard-form">
+  <input type="hidden" name="tab_token" value="{{ tab_token }}">
+  <input type="hidden" name="previous_report_db_id" value="{{ parent_report_id or '' }}">
+
+  <div class="rwiz-pane" data-rp="1">
+    <h2 class="ws-panel-title" style="margin-bottom: 14px;">Step 01 — Select Case &amp; Report Type</h2>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label class="form-label">Assigned Case</label>
+        <select name="case_db_id" id="rwiz-case" class="form-control" required>
+          {% for c in assigned_cases %}
+            <option value="{{ c.id }}" {% if selected_case and c.id == selected_case.id %}selected{% endif %}>{{ c.case_id }} — {{ c.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Report Type</label>
+        <select name="report_type" id="rwiz-type" class="form-control" required>
+          {% for rt in report_types %}<option value="{{ rt }}">{{ rt }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-row-2" style="margin-top: 12px;">
+      <div class="form-group"><label class="form-label">Report Title</label><input type="text" name="title" id="rwiz-title" class="form-control" placeholder="Auto-generated if left blank"></div>
+      <div class="form-group">
+        <label class="form-label">Confidentiality Classification</label>
+        <select name="confidentiality" class="form-control"><option value="Restricted">Restricted</option><option value="Confidential">Confidential</option><option value="Internal">Internal</option></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="rwiz-pane" data-rp="2" hidden>
+    <h2 class="ws-panel-title" style="margin-bottom: 14px;">Step 02 — Select Report Content</h2>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
+      {% for skey, slabel in report_sections %}
+        <label class="form-checkbox-row" style="padding: 10px; background: var(--ws-bg-surface); border: 1px solid var(--ws-border); border-radius: 8px;">
+          <input type="checkbox" name="sections" value="{{ skey }}" checked>
+          <span>{{ slabel }}</span>
+        </label>
+      {% endfor %}
+    </div>
+    <label class="form-checkbox-row" style="margin-bottom: 12px;">
+      <input type="checkbox" name="draft_watermark" value="1" checked>
+      <span>Include DRAFT Watermark</span>
+    </label>
+    <div class="form-group"><label class="form-label">Report Remarks (Optional)</label><input type="text" name="remarks" class="form-control" placeholder="Additional context or limitations"></div>
+  </div>
+
+  <div class="rwiz-pane" data-rp="3" hidden>
+    <h2 class="ws-panel-title" style="margin-bottom: 14px;">Step 03 — Validate &amp; Confirm</h2>
+    <div class="summary-grid" style="margin-top: 0;">
+      <div><span class="summary-item-label">Selected Case</span><span class="summary-item-value" id="rrev-case">—</span></div>
+      <div><span class="summary-item-label">Report Type</span><span class="summary-item-value" id="rrev-type">—</span></div>
+      <div><span class="summary-item-label">Verification</span><span class="summary-item-value">QR Code + SHA-256 Digest</span></div>
+      <div><span class="summary-item-label">Print Format</span><span class="summary-item-value">A4 White Print Layout</span></div>
+    </div>
+  </div>
+
+  <div class="rwiz-pane" data-rp="4" hidden>
+    <h2 class="ws-panel-title" style="margin-bottom: 14px;">Step 04 — Generate &amp; Save PDF</h2>
+    <p class="ws-panel-subtitle">Click below to render the A4 PDF via ReportLab, embed the verification QR code, and store the SHA-256 digest.</p>
+  </div>
+
+  <div style="margin-top: 20px; display: flex; justify-content: space-between; border-top: 1px solid var(--ws-border); padding-top: 16px;">
+    <button type="button" id="rwiz-prev" class="btn btn-ghost" hidden>&larr; Previous</button>
+    <div style="margin-left: auto; display: flex; gap: 8px;">
+      <button type="button" id="rwiz-next" class="btn ws-btn-role">Next &rarr;</button>
+      <button type="submit" id="rwiz-submit" class="btn ws-btn-role" hidden>Generate &amp; Save PDF</button>
+    </div>
+  </div>
+</form>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const form = document.getElementById('report-wizard-form');
+  if (!form) return;
+  let s = 1;
+  const panes = document.querySelectorAll('.rwiz-pane');
+  const inds = document.querySelectorAll('[data-rstep]');
+  const prev = document.getElementById('rwiz-prev');
+  const next = document.getElementById('rwiz-next');
+  const sub = document.getElementById('rwiz-submit');
+
+  function sync() {
+    panes.forEach(function (p) { p.hidden = parseInt(p.getAttribute('data-rp'), 10) !== s; });
+    inds.forEach(function (el) {
+      const n = parseInt(el.getAttribute('data-rstep'), 10);
+      el.className = 'step-segment ' + (n < s ? 'is-completed' : (n === s ? 'is-current' : 'is-upcoming'));
+    });
+    prev.hidden = s === 1;
+    next.hidden = s === 4;
+    sub.hidden = s !== 4;
+    if (s >= 3) {
+      const cs = document.getElementById('rwiz-case');
+      document.getElementById('rrev-case').textContent = cs.options[cs.selectedIndex] ? cs.options[cs.selectedIndex].text : '—';
+      document.getElementById('rrev-type').textContent = document.getElementById('rwiz-type').value;
+    }
+  }
+  next.addEventListener('click', function () {
+    if (s === 1) {
+      const cs = document.getElementById('rwiz-case');
+      if (!cs || !cs.value) {
+        if (cs) cs.reportValidity();
+        return;
+      }
+    }
+    if (s < 4) { s++; sync(); }
+  });
+  prev.addEventListener('click', function () { if (s > 1) { s--; sync(); } });
+  sync();
+})();
+</script>
+{% endblock %}

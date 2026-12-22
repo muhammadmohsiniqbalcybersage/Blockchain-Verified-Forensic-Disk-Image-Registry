@@ -1,0 +1,314 @@
+{% extends "layouts/workspace.html" %}
+{% block title %}Admin Reports Center | Forensic Registry{% endblock %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px;">
+  <div>
+    <h1 class="ws-page-title" style="margin:0 0 4px;">Admin Reports Center &amp; End-to-End Case Monitoring</h1>
+    <p class="ws-page-subtitle" style="margin:0;color:#A4B5CE;">Reports &amp; Digital Certificates — Centralized oversight across all cases, forensic evidence, cryptographic hashes, blockchain proofs, custody, reviews, and generated reports.</p>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <a href="{{ url_for('reports.admin_generate_report_wizard', tab=tab_token) }}" class="btn ws-btn-role">+ Generate Report</a>
+    <a href="{{ url_for('reports.admin_reports_export_csv', tab=tab_token, q=admin_data.q, category=admin_data.active_category, kpi=admin_data.kpi, case_status=admin_data.filters.case_status, case_priority=admin_data.filters.case_priority, report_type=admin_data.filters.report_type, officer_id=admin_data.filters.officer_id, sort=admin_data.filters.sort) }}" class="btn btn-secondary">Export CSV</a>
+    <a href="{{ url_for('reports.admin_reports_center', tab=tab_token) }}" class="btn btn-ghost">Reset All</a>
+  </div>
+</div>
+
+<!-- 8 Clickable Dynamic KPI Cards -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px;">
+  {% set kpi_cards = [
+    ('total_cases', 'Total Cases', admin_data.kpis.total_cases, '#2563EB'),
+    ('active_investigations', 'Active Investigations', admin_data.kpis.active_investigations, '#22D3EE'),
+    ('registered_evidence', 'Registered Evidence', admin_data.kpis.registered_evidence, '#06B6D4'),
+    ('generated_reports', 'Generated Reports', admin_data.kpis.generated_reports, '#A78BFA'),
+    ('blockchain_confirmed', 'Blockchain Confirmed', admin_data.kpis.blockchain_confirmed, '#10B981'),
+    ('integrity_exceptions', 'Integrity Exceptions', admin_data.kpis.integrity_exceptions, '#EF4444'),
+    ('pending_reviews', 'Pending Reviews', admin_data.kpis.pending_reviews, '#F59E0B'),
+    ('closed_cases', 'Closed Cases', admin_data.kpis.closed_cases, '#10B981')
+  ] %}
+  {% for key, label, val, accent in kpi_cards %}
+    <a href="{{ url_for('reports.admin_reports_center', tab=tab_token, kpi='' if admin_data.kpi == key else key, category=admin_data.active_category, q=admin_data.q) }}"
+       style="display:block;text-decoration:none;background:#101D34;border:1px solid {{ accent if admin_data.kpi == key else '#263A59' }};border-radius:12px;padding:14px 16px;transition:border-color 0.2s;">
+      <div style="font-size:0.74rem;color:#A4B5CE;text-transform:uppercase;letter-spacing:0.04em;">{{ label }}</div>
+      <div style="font-size:1.65rem;font-weight:700;color:{{ accent }};margin-top:4px;">{{ val }}</div>
+    </a>
+  {% endfor %}
+</div>
+
+<!-- Prominent Global Search Bar & Advanced Filters -->
+<form method="GET" action="{{ url_for('reports.admin_reports_center') }}" class="ws-panel" style="padding:16px;margin-bottom:18px;position:relative;">
+  <input type="hidden" name="tab" value="{{ tab_token }}">
+  <input type="hidden" name="category" value="{{ admin_data.active_category }}">
+  <input type="hidden" name="kpi" value="{{ admin_data.kpi }}">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    <div style="flex:1;min-width:280px;position:relative;">
+      <input type="text" id="arc-global-search" name="q" value="{{ admin_data.q }}"
+             class="form-control" autocomplete="off"
+             placeholder="Search cases, evidence, reports, officers, hashes, transactions and verification references...">
+      <div id="arc-live-results" hidden style="position:absolute;top:100%;left:0;right:0;z-index:40;background:#0A1428;border:1px solid #263A59;border-radius:10px;margin-top:4px;max-height:320px;overflow-y:auto;box-shadow:0 14px 30px rgba(0,0,0,0.45);"></div>
+    </div>
+    <button type="submit" class="btn ws-btn-role">Search</button>
+    {% if admin_data.q or admin_data.kpi or admin_data.filters.case_status or admin_data.filters.case_priority or admin_data.filters.report_type %}
+      <a href="{{ url_for('reports.admin_reports_center', tab=tab_token, category=admin_data.active_category) }}" class="btn btn-ghost">Clear Search</a>
+    {% endif %}
+    <button type="button" class="btn btn-secondary" onclick="var el=document.getElementById('arc-adv-filters');el.hidden=!el.hidden;">Advanced Filters</button>
+    <select name="sort" class="form-control" style="width:auto;min-width:140px;" onchange="this.form.submit()">
+      <option value="newest" {% if admin_data.filters.sort == 'newest' %}selected{% endif %}>Sort: Newest</option>
+      <option value="oldest" {% if admin_data.filters.sort == 'oldest' %}selected{% endif %}>Sort: Oldest</option>
+      <option value="case_id" {% if admin_data.filters.sort == 'case_id' %}selected{% endif %}>Sort: Case ID</option>
+      <option value="priority" {% if admin_data.filters.sort == 'priority' %}selected{% endif %}>Sort: Priority</option>
+    </select>
+  </div>
+
+  <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:0.82rem;color:#A4B5CE;">
+    <span>Showing <strong style="color:#F8FAFC;">{{ admin_data.total_cases_matched }}</strong> matching case(s) and <strong style="color:#F8FAFC;">{{ admin_data.total_reports_matched }}</strong> report(s){% if admin_data.q %} for "<strong style="color:#22D3EE;">{{ admin_data.q }}</strong>"{% endif %}.</span>
+    <span>Full cross-role administrative visibility enabled (credentials &amp; secrets protected).</span>
+  </div>
+
+  <div id="arc-adv-filters" {% if not (admin_data.filters.case_status or admin_data.filters.case_priority or admin_data.filters.report_type or admin_data.filters.officer_id or admin_data.filters.evidence_format or admin_data.filters.integrity_status or admin_data.filters.blockchain_status or admin_data.filters.review_status or admin_data.filters.date_from or admin_data.filters.date_to) %}hidden{% endif %}
+       style="margin-top:14px;padding-top:14px;border-top:1px solid #263A59;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;">
+    <select name="case_status" class="form-control">
+      <option value="">All Case Statuses</option>
+      {% for st in ['Created','Team Assigned','Investigation Active','Examination In Progress','Submitted for Review','Under Review','Awaiting Final Approval','Closed','Archived'] %}
+        <option value="{{ st }}" {% if admin_data.filters.case_status == st %}selected{% endif %}>{{ st }}</option>
+      {% endfor %}
+    </select>
+    <select name="case_priority" class="form-control">
+      <option value="">All Priorities</option>
+      {% for p in priority_levels %}
+        <option value="{{ p }}" {% if admin_data.filters.case_priority == p %}selected{% endif %}>{{ p }}</option>
+      {% endfor %}
+    </select>
+    <select name="report_type" class="form-control">
+      <option value="">All Report Types</option>
+      {% for rt in report_types %}
+        <option value="{{ rt }}" {% if admin_data.filters.report_type == rt %}selected{% endif %}>{{ rt }}</option>
+      {% endfor %}
+    </select>
+    <select name="officer_id" class="form-control">
+      <option value="">All Officers</option>
+      {% for o in admin_data.officers %}
+        <option value="{{ o.id }}" {% if admin_data.filters.officer_id == (o.id|string) %}selected{% endif %}>{{ o.full_name }} ({{ o.assigned_role or o.requested_role }})</option>
+      {% endfor %}
+    </select>
+    <select name="evidence_format" class="form-control">
+      <option value="">All Formats</option>
+      <option value="E01" {% if admin_data.filters.evidence_format == 'E01' %}selected{% endif %}>E01</option>
+      <option value="DD" {% if admin_data.filters.evidence_format == 'DD' %}selected{% endif %}>DD</option>
+    </select>
+    <select name="integrity_status" class="form-control">
+      <option value="">All Integrity Statuses</option>
+      <option value="Verified" {% if admin_data.filters.integrity_status == 'Verified' %}selected{% endif %}>Verified</option>
+      <option value="Mismatch" {% if admin_data.filters.integrity_status == 'Mismatch' %}selected{% endif %}>Mismatch</option>
+      <option value="Pending" {% if admin_data.filters.integrity_status == 'Pending' %}selected{% endif %}>Pending</option>
+    </select>
+    <select name="blockchain_status" class="form-control">
+      <option value="">All Blockchain Statuses</option>
+      <option value="Anchored" {% if admin_data.filters.blockchain_status == 'Anchored' %}selected{% endif %}>Anchored</option>
+      <option value="Unanchored" {% if admin_data.filters.blockchain_status == 'Unanchored' %}selected{% endif %}>Unanchored</option>
+    </select>
+    <select name="review_status" class="form-control">
+      <option value="">All Review Statuses</option>
+      <option value="Submitted" {% if admin_data.filters.review_status == 'Submitted' %}selected{% endif %}>Submitted</option>
+      <option value="In Review" {% if admin_data.filters.review_status == 'In Review' %}selected{% endif %}>In Review</option>
+      <option value="Approved" {% if admin_data.filters.review_status == 'Approved' %}selected{% endif %}>Approved</option>
+      <option value="Returned" {% if admin_data.filters.review_status == 'Returned' %}selected{% endif %}>Returned</option>
+    </select>
+    <input type="date" name="date_from" value="{{ admin_data.filters.date_from }}" class="form-control" title="From Date">
+    <input type="date" name="date_to" value="{{ admin_data.filters.date_to }}" class="form-control" title="To Date">
+    <button type="submit" class="btn ws-btn-role">Apply Filters</button>
+  </div>
+</form>
+
+<!-- 16 Functional Report Categories -->
+<div class="ws-panel" style="padding:12px 14px;margin-bottom:18px;">
+  <div style="font-size:0.76rem;color:#A4B5CE;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">Report Categories (16)</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    {% for cat in admin_data.categories %}
+      <a href="{{ url_for('reports.admin_reports_center', tab=tab_token, category=cat.id, q=admin_data.q, kpi=admin_data.kpi, sort=admin_data.filters.sort) }}"
+         class="btn btn-sm {{ 'ws-btn-role' if admin_data.active_category == cat.id else 'btn-ghost' }}"
+         style="font-size:0.78rem;">{{ cat.num }}. {{ cat.label }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- End-to-End Case Monitoring Table -->
+<section class="ws-panel" style="margin-bottom:18px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+    <h2 class="ws-panel-title" style="margin:0;">End-to-End Case Monitoring ({{ admin_data.total_cases_matched }})</h2>
+    <span style="font-size:0.8rem;color:#A4B5CE;">Click <strong>Case 360°</strong> for full 16-stage progress, evidence, hashes, blockchain, custody, review &amp; timeline.</span>
+  </div>
+  {% if admin_data.cases %}
+    <div class="table-card">
+      <table class="data-table">
+        <thead><tr><th>Case ID</th><th>Title</th><th>Priority</th><th>Stage</th><th>Team</th><th>Progress</th><th>Next Required Action</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for c in admin_data.cases %}
+            <tr>
+              <td style="font-family:var(--font-mono);color:#22D3EE;font-weight:700;">{{ c.case_id }}</td>
+              <td><strong>{{ c.title }}</strong><br><small style="color:#A4B5CE;">{{ c.department }} &bull; {{ c.evidence_count }} evidence &bull; {{ c.report_count }} reports</small></td>
+              <td><span class="ws-priority-badge priority-{{ c.priority|lower }}">{{ c.priority }}</span></td>
+              <td><span class="status-pill ws-stage-badge">{{ c.status }}</span></td>
+              <td style="font-size:0.78rem;">
+                <div>Inv: {{ c.investigator_name or '—' }}</div>
+                <div>Ex: {{ c.examiner_name or '—' }}</div>
+                <div>Rev: {{ c.reviewer_name or '—' }}</div>
+              </td>
+              <td style="min-width:110px;">
+                <div style="font-weight:700;color:#22D3EE;font-size:0.82rem;">{{ c.progress_pct }}%</div>
+                <div style="height:6px;background:#13223C;border-radius:99px;overflow:hidden;margin-top:4px;">
+                  <div style="height:100%;width:{{ c.progress_pct }}%;background:#2563EB;"></div>
+                </div>
+              </td>
+              <td style="font-size:0.8rem;">{{ c.next_action }}<br><small style="color:#A4B5CE;">{{ c.responsible_officer }}</small></td>
+              <td style="white-space:nowrap;">
+                <a href="{{ url_for('reports.admin_case_360', case_id=c.case_id, tab=tab_token) }}" class="btn ws-btn-role btn-sm">Case 360°</a>
+                <a href="{{ url_for('dashboard.case_details', case_id=c.case_id, tab=tab_token) }}" class="btn btn-secondary btn-sm">Case Details</a>
+                <a href="{{ url_for('reports.admin_generate_report_wizard', tab=tab_token, case_id=c.case_id, report_type='Complete Forensic Case Dossier') }}" class="btn btn-ghost btn-sm">Generate Dossier</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="ws-empty-state">
+      <div class="ws-empty-title">No Cases Match Current Search or Filters</div>
+      <p class="ws-empty-desc">Clear the search query or adjust your filter selection to view cases.</p>
+    </div>
+  {% endif %}
+</section>
+
+<!-- Generated Reports Across All Roles -->
+<section class="ws-panel" style="margin-bottom:18px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+    <h2 class="ws-panel-title" style="margin:0;">Generated Reports &amp; Certificates Across All Roles ({{ admin_data.total_reports_matched }})</h2>
+  </div>
+  {% if admin_data.reports %}
+    <div class="table-card">
+      <table class="data-table">
+        <thead><tr><th>Report ID</th><th>Title &amp; Type</th><th>Case</th><th>Author</th><th>Version / Status</th><th>Verification Ref</th><th>Blockchain</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for rpt in admin_data.reports %}
+            <tr>
+              <td style="font-family:var(--font-mono);color:#22D3EE;font-weight:700;">{{ rpt.report_id }}</td>
+              <td><strong>{{ rpt.title }}</strong><br><small style="color:#A4B5CE;">{{ rpt.report_type }}</small></td>
+              <td><a href="{{ url_for('reports.admin_case_360', case_id=rpt.case_id, tab=tab_token) }}" style="font-family:var(--font-mono);color:#22D3EE;">{{ rpt.case_id }}</a></td>
+              <td>{{ rpt.author_name or '—' }}<br><small style="color:#A4B5CE;">{{ rpt.author_role or '' }}</small></td>
+              <td>v{{ rpt.version_label or rpt.current_version }} &bull; <span class="status-pill ws-stage-badge">{{ rpt.status }}</span></td>
+              <td style="font-family:var(--font-mono);font-size:0.78rem;">{{ rpt.verification_ref or '—' }}</td>
+              <td><span class="status-pill ws-stage-badge">{{ rpt.blockchain_status or 'Local' }}</span></td>
+              <td style="white-space:nowrap;">
+                {% if rpt.version_id %}
+                  <a href="{{ url_for('reports.preview_report', version_id=rpt.version_id, tab=tab_token) }}" class="btn btn-secondary btn-sm">Preview PDF</a>
+                  <a href="{{ url_for('reports.download_report', version_id=rpt.version_id, tab=tab_token) }}" class="btn ws-btn-role btn-sm">Download PDF</a>
+                  {% if rpt.verification_ref %}
+                    <a href="{{ url_for('reports.verify_report_page', verification_ref=rpt.verification_ref, tab=tab_token) }}" class="btn btn-ghost btn-sm">Verify / QR</a>
+                  {% endif %}
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="ws-empty-state">
+      <div class="ws-empty-title">No Generated PDF Reports in This Category Yet</div>
+      <p class="ws-empty-desc">Use the operational source records below to inspect underlying data or generate a new PDF report.</p>
+    </div>
+  {% endif %}
+</section>
+
+<!-- Underlying Source Records for Selected Category -->
+<section class="ws-panel" style="margin-bottom:18px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+    <h2 class="ws-panel-title" style="margin:0;">Eligible Operational Source Records ({{ admin_data.source_records|length }})</h2>
+    <span style="font-size:0.8rem;color:#A4B5CE;">Inspect underlying operational records or generate reports directly before a PDF exists.</span>
+  </div>
+  {% if admin_data.source_records %}
+    <div class="table-card">
+      <table class="data-table">
+        <thead><tr><th>Source Type</th><th>Reference</th><th>Case ID</th><th>Summary</th><th>Actor</th><th>Status</th><th>Timestamp (PKT)</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for src in admin_data.source_records %}
+            <tr>
+              <td>{{ src.source_type }}</td>
+              <td style="font-family:var(--font-mono);color:#22D3EE;">{{ src.record_ref }}</td>
+              <td style="font-family:var(--font-mono);">{{ src.case_id or '—' }}</td>
+              <td>{{ src.title }}</td>
+              <td>{{ src.actor }}</td>
+              <td><span class="status-pill ws-stage-badge">{{ src.status }}</span></td>
+              <td>{{ format_karachi(src.timestamp) }}</td>
+              <td style="white-space:nowrap;">
+                {% if src.case_id %}
+                  <a href="{{ url_for('reports.admin_case_360', case_id=src.case_id, tab=tab_token) }}" class="btn btn-secondary btn-sm">Inspect 360°</a>
+                  <a href="{{ url_for('reports.admin_generate_report_wizard', tab=tab_token, case_id=src.case_id, report_type=src.suggested_report_type) }}" class="btn ws-btn-role btn-sm">Generate PDF</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="ws-empty-state">
+      <div class="ws-empty-title">No Source Records Found</div>
+      <p class="ws-empty-desc">No underlying records matched this category and search criteria.</p>
+    </div>
+  {% endif %}
+</section>
+
+<!-- Pagination -->
+{% if admin_data.total_pages > 1 %}
+  <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin-top:12px;">
+    {% if admin_data.page > 1 %}
+      <a href="{{ url_for('reports.admin_reports_center', tab=tab_token, page=admin_data.page-1, q=admin_data.q, category=admin_data.active_category, kpi=admin_data.kpi, sort=admin_data.filters.sort) }}" class="btn btn-secondary btn-sm">&larr; Previous</a>
+    {% endif %}
+    <span style="font-size:0.85rem;color:#A4B5CE;">Page {{ admin_data.page }} of {{ admin_data.total_pages }}</span>
+    {% if admin_data.page < admin_data.total_pages %}
+      <a href="{{ url_for('reports.admin_reports_center', tab=tab_token, page=admin_data.page+1, q=admin_data.q, category=admin_data.active_category, kpi=admin_data.kpi, sort=admin_data.filters.sort) }}" class="btn btn-secondary btn-sm">Next &rarr;</a>
+    {% endif %}
+  </div>
+{% endif %}
+
+<script>
+(function () {
+  var inp = document.getElementById('arc-global-search');
+  var box = document.getElementById('arc-live-results');
+  var tabToken = {{ tab_token|tojson }};
+  if (!inp || !box) return;
+  var timer = null;
+  inp.addEventListener('input', function () {
+    var q = inp.value.trim();
+    clearTimeout(timer);
+    if (q.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
+    timer = setTimeout(function () {
+      fetch('/api/admin/reports-center/search?tab=' + encodeURIComponent(tabToken) + '&q=' + encodeURIComponent(q))
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (!data.ok) return;
+          var html = '';
+          (data.cases || []).forEach(function (c) {
+            html += '<a href="/admin/reports-center/case/' + encodeURIComponent(c.case_id) + '?tab=' + encodeURIComponent(tabToken) + '" style="display:flex;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #1E2E4A;color:#F8FAFC;text-decoration:none;">' +
+              '<span><strong style="color:#22D3EE;">' + c.case_id + '</strong> &mdash; ' + c.title + '</span>' +
+              '<span style="font-size:0.75rem;color:#A4B5CE;">' + c.status + ' (' + c.progress_pct + '%)</span></a>';
+          });
+          (data.reports || []).forEach(function (r) {
+            var url = r.version_id ? '/reports/preview/' + r.version_id + '?tab=' + encodeURIComponent(tabToken) : '#';
+            html += '<a href="' + url + '" style="display:flex;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #1E2E4A;color:#F8FAFC;text-decoration:none;">' +
+              '<span><strong style="color:#A78BFA;">' + r.report_id + '</strong> &mdash; ' + r.title + '</span>' +
+              '<span style="font-size:0.75rem;color:#A4B5CE;">' + r.case_id + '</span></a>';
+          });
+          if (!html) html = '<div style="padding:12px;color:#A4B5CE;font-size:0.84rem;">No live matches found.</div>';
+          box.innerHTML = html;
+          box.hidden = false;
+        });
+    }, 220);
+  });
+  document.addEventListener('click', function (e) {
+    if (!box.contains(e.target) && e.target !== inp) box.hidden = true;
+  });
+})();
+</script>
+{% endblock %}

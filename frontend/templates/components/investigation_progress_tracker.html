@@ -1,0 +1,91 @@
+{# Reusable 8-Stage (4x2) Investigation Progress Tracker Component #}
+{% set stages = tracker[:8] if tracker else [] %}
+{% set total_stages = stages|length %}
+{% set ns = namespace(completed=0, current_label='Completed') %}
+{% for st in stages %}
+  {% if st.state == 'completed' %}
+    {% set ns.completed = ns.completed + 1 %}
+  {% endif %}
+{% endfor %}
+{% for st in stages %}
+  {% if st.state in ('active', 'pending', 'failed') and ns.current_label == 'Completed' %}
+    {% set ns.current_label = st.label %}
+  {% endif %}
+{% endfor %}
+{% if ns.current_label == 'Completed' and ns.completed < total_stages %}
+  {% for st in stages %}
+    {% if st.state != 'completed' and ns.current_label == 'Completed' %}
+      {% set ns.current_label = st.label %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+{% set pct = ((ns.completed / total_stages) * 100)|round(1) if total_stages > 0 else 0 %}
+
+<section class="ws-panel ipt-section" aria-label="Investigation Progress Tracker">
+  <div class="investigation-tracker-header">
+    <div>
+      <h2 class="ws-panel-title" style="margin:0;">Investigation Progress Tracker</h2>
+      <div class="ipt-subtitle">End-to-end forensic workflow milestones derived from verified case records</div>
+    </div>
+    <div class="ipt-header-meta">
+      <span class="ipt-meta-pill ipt-meta-pct">Overall Progress: <strong>{{ pct }}%</strong></span>
+      <span class="ipt-meta-pill">{{ ns.completed }} of {{ total_stages }} stages completed</span>
+      <span class="ipt-meta-pill ipt-meta-stage">Current Stage: <strong>{{ ns.current_label }}</strong></span>
+    </div>
+  </div>
+
+  <div class="investigation-progress-bar" role="progressbar" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100">
+    <div class="investigation-progress-fill" style="width: {{ pct }}%;"></div>
+  </div>
+
+  <div class="investigation-progress-grid">
+    {% for st in stages %}
+      {% if st.state == 'completed' %}
+        {% set state_cls = 'is-completed' %}
+        {% set st_label = 'Completed' %}
+      {% elif st.state == 'active' %}
+        {% set state_cls = 'is-in-progress' %}
+        {% set st_label = 'In Progress' %}
+      {% elif st.state == 'failed' %}
+        {% set state_cls = 'is-blocked' %}
+        {% set st_label = 'Returned' %}
+      {% elif st.state == 'pending' %}
+        {% set state_cls = 'is-pending' %}
+        {% set st_label = 'Action Required' %}
+      {% else %}
+        {% set state_cls = 'is-not-started' %}
+        {% set st_label = 'Not Started' %}
+      {% endif %}
+
+      <article class="progress-stage-card {{ state_cls }}">
+        <div class="ipt-card-top">
+          <span class="ipt-step-circle" aria-hidden="true">
+            {% if st.state == 'completed' %}
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            {% elif st.state in ('failed', 'pending') %}
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+            {% else %}
+              {{ '%02d'|format(st.step) }}
+            {% endif %}
+          </span>
+          <span class="ipt-status-badge">{{ st_label }}</span>
+        </div>
+
+        <div class="ipt-card-mid">
+          <div class="ipt-step-kicker">STAGE {{ '%02d'|format(st.step) }}</div>
+          <h3 class="ipt-stage-title">{{ st.label }}</h3>
+        </div>
+
+        <div class="ipt-card-bottom">
+          <div class="ipt-officer-name">{{ st.completed_by or st.responsible_role }}</div>
+          <div class="ipt-officer-role">
+            <span>{{ st.responsible_role }}</span>
+            {% if st.timestamp %}
+              <span class="ipt-timestamp">&bull; {{ st.timestamp }}</span>
+            {% endif %}
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>

@@ -1,0 +1,141 @@
+/* =========================================================
+   RESPONSIVE BREAKPOINTS
+   Targets: 1920, 1536, 1440, 1366, 1280, 1024, 768, 430, 390, 375, 320
+   ========================================================= */
+
+@media (max-width: 1120px) {
+  .workflow-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .step-connector {
+    display: none;
+  }
+
+  .preview-body-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 960px) {
+  :root {
+    --section-pad-y: 68px;
+  }
+
+  .nav-desktop,
+  .nav-actions {
+    display: none;
+  }
+
+  .mobile-menu-toggle {
+    display: inline-flex;
+  }
+
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .hero-content {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .hero-actions {
+    justify-content: center;
+  }
+
+  .hero-trust-list {
+    justify-content: center;
+  }
+
+  .features-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .about-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+}
+
+@media (max-width: 768px) {
+  .preview-meta-row {
+    grid-template-columns: 1fr;
+  }
+
+  .workflow-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .footer-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+
+@media (max-width: 480px) {
+  :root {
+    --section-pad-y: 56px;
+  }
+
+  .container {
+    padding-inline: 16px;
+  }
+
+  .brand-tagline {
+    display: none;
+  }
+
+  .hero-section {
+    padding-top: 40px;
+    padding-bottom: 56px;
+  }
+
+  .hero-title {
+    font-size: 1.95rem;
+  }
+
+  .hero-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .hero-actions .btn {
+    width: 100%;
+  }
+
+  .preview-card-topbar,
+  .preview-body-grid {
+    padding: 18px;
+  }
+
+  .faq-trigger {
+    padding: 16px 18px;
+    font-size: 0.95rem;
+  }
+
+  .faq-panel {
+    padding: 0 18px 16px;
+  }
+
+  .cta-card {
+    padding: 40px 20px;
+  }
+}
+
+@media (max-width: 340px) {
+  .brand-name {
+    font-size: 0.85rem;
+  }
+
+  .hero-title {
+    font-size: 1.75rem;
+  }
+}

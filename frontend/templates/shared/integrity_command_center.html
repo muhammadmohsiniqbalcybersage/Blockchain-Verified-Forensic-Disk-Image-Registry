@@ -1,0 +1,248 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px;">
+  <div>
+    <h1 class="ws-page-title">Evidence Integrity Command Center</h1>
+    <p class="ws-page-subtitle">Real-Time Tamper Detection, 5-Layer Evidence Monitoring, Security Alerts &amp; Automated Incident Response.</p>
+  </div>
+  {% if cc.role in ('examiner', 'admin') %}
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <button type="button" id="cc-demo-valid" class="btn btn-ghost" style="font-size:0.76rem;">Demo: Valid</button>
+    <button type="button" id="cc-demo-onebyte" class="btn btn-ghost" style="font-size:0.76rem;">Demo: 1-Byte Tamper</button>
+    <button type="button" id="cc-demo-missing" class="btn btn-ghost" style="font-size:0.76rem;">Demo: Missing File</button>
+    <button type="button" id="cc-demo-bcunavail" class="btn btn-ghost" style="font-size:0.76rem;">Demo: BC Unavailable</button>
+  </div>
+  {% endif %}
+</div>
+
+<!-- 8 Live Command Center KPI Cards -->
+<div class="ws-stats-grid" style="grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));">
+  <div class="ws-stat-card accent-cyan"><div class="ws-stat-top"><span class="ws-stat-label">Monitored Evidence</span></div><div class="ws-stat-value">{{ cc.stats.monitored }}</div></div>
+  <div class="ws-stat-card accent-green"><div class="ws-stat-top"><span class="ws-stat-label">Verified Health</span></div><div class="ws-stat-value">{{ cc.stats.verified }}</div></div>
+  <div class="ws-stat-card accent-blue"><div class="ws-stat-top"><span class="ws-stat-label">Awaiting Check</span></div><div class="ws-stat-value">{{ cc.stats.awaiting }}</div></div>
+  <div class="ws-stat-card accent-red"><div class="ws-stat-top"><span class="ws-stat-label">Critical Incidents</span></div><div class="ws-stat-value">{{ cc.stats.critical }}</div></div>
+  <div class="ws-stat-card accent-amber"><div class="ws-stat-top"><span class="ws-stat-label">High Priority</span></div><div class="ws-stat-value">{{ cc.stats.high }}</div></div>
+  <div class="ws-stat-card accent-cyan"><div class="ws-stat-top"><span class="ws-stat-label">Active Jobs</span></div><div class="ws-stat-value">{{ cc.stats.active_jobs }}</div></div>
+  <div class="ws-stat-card accent-red"><div class="ws-stat-top"><span class="ws-stat-label">Blockchain Failures</span></div><div class="ws-stat-value">{{ cc.stats.bc_failures }}</div></div>
+  <div class="ws-stat-card accent-green"><div class="ws-stat-top"><span class="ws-stat-label">Resolved Incidents</span></div><div class="ws-stat-value">{{ cc.stats.resolved }}</div></div>
+</div>
+
+<!-- 8 Horizontal Tabs -->
+<div class="ws-tabs" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px;">
+  {% for k, lbl in [
+    ('overview', 'Monitoring Overview'),
+    ('alerts', 'Active Alerts'),
+    ('incidents', 'Integrity Incidents'),
+    ('scheduled', 'Scheduled Verification'),
+    ('health', 'Evidence Health'),
+    ('history', 'Incident History'),
+    ('policies', 'Monitoring Policies'),
+    ('reports', 'Reports')
+  ] %}
+    <a href="?tab={{ tab_token }}&ctab={{ k }}" class="btn {% if ctab == k %}ws-btn-role{% else %}btn-ghost{% endif %}" style="padding:5px 11px; font-size:0.78rem;">{{ lbl }}</a>
+  {% endfor %}
+</div>
+
+<div id="cc-root" data-tab-token="{{ tab_token }}" data-role="{{ cc.role }}"></div>
+<div id="cc-alert-box" class="alert-box" hidden style="margin-bottom:16px;"></div>
+{% if error %}<div class="alert-box alert-error" style="margin-bottom:16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" style="margin-bottom:16px;">{{ success }}</div>{% endif %}
+
+{% if ctab == 'overview' or ctab == 'incidents' %}
+  {% set inc = cc.selected_inc %}
+  {% if inc %}
+    <!-- Selected Incident Investigation Workspace -->
+    <section class="ws-panel" style="border-color:{{ '#EF4444' if inc.severity == 'Critical' else '#F59E0B' }};">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
+        <div>
+          <span class="status-pill status-rejected">{{ inc.severity }} &bull; {{ inc.category }}</span>
+          <span class="status-pill status-pending" style="margin-left:6px;">{{ inc.status }} (Occurrences: {{ inc.occurrence_count or 1 }})</span>
+          {% if cc.inc_hold and cc.inc_hold.status == 'Active' %}
+            <span class="status-pill status-rejected" style="margin-left:6px;">HOLD ACTIVE: {{ cc.inc_hold.hold_ref }}</span>
+          {% endif %}
+          <h2 class="ws-panel-title" style="margin-top:8px;">{{ inc.incident_ref }} &bull; {{ inc.ev_code }} ({{ inc.case_id }})</h2>
+          <p class="ws-panel-subtitle" style="margin:4px 0 0;">{{ inc.finding_summary }}</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          {% if inc.status == 'Open' %}
+            <button type="button" class="btn btn-secondary cc-trans-btn" data-inc-id="{{ inc.id }}" data-status="Acknowledged">Acknowledge</button>
+          {% endif %}
+          {% if cc.role in ('examiner', 'admin', 'investigator') %}
+            <button type="button" class="btn btn-ghost cc-trans-btn" data-inc-id="{{ inc.id }}" data-status="Re-examination Requested">Request Re-exam</button>
+          {% endif %}
+          {% if cc.role in ('admin', 'reviewer') and inc.status not in ('Resolved', 'Closed') %}
+            <button type="button" class="btn ws-btn-role cc-resolve-btn" data-inc-id="{{ inc.id }}">Resolve Incident</button>
+          {% endif %}
+          <button type="button" class="btn btn-secondary cc-report-btn" data-inc-id="{{ inc.id }}">Generate Incident PDF</button>
+        </div>
+      </div>
+
+      {% if cc.hash_diff %}
+      <div style="margin-top:14px; padding:12px; background:#060E20; border:1px solid #263A59; border-radius:8px;">
+        <div style="font-size:0.8rem; font-weight:600; margin-bottom:6px;">SHA-256 Character Difference Visualization (Original vs Current)</div>
+        <div style="font-family:var(--font-mono); font-size:0.74rem; word-break:break-all; line-height:1.6;">
+          {% for d in cc.hash_diff %}<span style="color:{{ '#EF4444' if d.diff else '#10B981' }}; font-weight:{{ '700' if d.diff else '400' }};">{{ d.curr }}</span>{% endfor %}
+        </div>
+        <div style="font-size:0.72rem; color:var(--ws-text-muted); margin-top:6px;">Note: Differing digest characters reflect the cryptographic avalanche effect and do not indicate which original file bytes changed.</div>
+      </div>
+      {% endif %}
+
+      {% if cc.inc_timeline %}
+      <div style="margin-top:14px;">
+        <div style="font-size:0.82rem; font-weight:600; margin-bottom:8px;">Incident Investigation Timeline</div>
+        <div style="display:flex; gap:10px; overflow-x:auto; padding-bottom:6px;">
+          {% for st in cc.inc_timeline %}
+            <div style="min-width:165px; padding:8px 10px; background:#0A1428; border:1px solid #263A59; border-radius:8px; flex-shrink:0;">
+              <div style="font-size:0.78rem; font-weight:700; color:#22D3EE;">{{ st.new_status }}</div>
+              <div style="font-size:0.72rem; color:var(--ws-text-muted); margin-top:3px;">{{ st.actor_name }}</div>
+              <div style="font-size:0.7rem; color:#64748B; margin-top:3px;">{{ st.created_at[:19] }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  <!-- Incidents Directory -->
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Incident ID</th><th>Evidence / Case</th><th>Category</th><th>Severity</th><th>Occurrences</th><th>Status</th><th>Detected</th><th>Inspect</th></tr></thead>
+      <tbody>
+        {% for i in cc.incidents %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#EF4444;">{{ i.incident_ref }}</td>
+            <td><strong>{{ i.ev_code }}</strong> ({{ i.case_id }})</td>
+            <td style="font-size:0.76rem;">{{ i.category }}</td>
+            <td><span class="status-pill {% if i.severity == 'Critical' %}status-rejected{% else %}status-pending{% endif %}">{{ i.severity }}</span></td>
+            <td>{{ i.occurrence_count or 1 }}</td>
+            <td><span class="status-pill {% if i.status in ('Resolved','Closed') %}status-active{% else %}status-pending{% endif %}">{{ i.status }}</span></td>
+            <td style="font-size:0.76rem;">{{ i.detected_at[:19] }}</td>
+            <td><a href="?tab={{ tab_token }}&ctab=incidents&incident={{ i.incident_ref }}" class="btn btn-ghost" style="padding:3px 9px; font-size:0.75rem;">Inspect</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No integrity incidents recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+{% elif ctab == 'health' %}
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Evidence ID</th><th>Case ID</th><th>Format</th><th>Availability</th><th>Health Status</th><th>Score</th><th>Last Checked</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for e in cc.evidence_health %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#22D3EE;">{{ e.evidence_id }}</td>
+            <td style="font-family:var(--font-mono);">{{ e.case_id }}</td>
+            <td>{{ e.evidence_format }}</td>
+            <td>{{ 'Available' if e.file_available != 0 else 'Missing' }}</td>
+            <td><span class="status-pill {% if e.health_status == 'Verified' or e.integrity_status == 'Verified' %}status-active{% elif e.health_status == 'Integrity Mismatch' or e.integrity_status == 'Mismatch' %}status-rejected{% else %}status-pending{% endif %}">{{ e.health_status or e.integrity_status or 'Verification Due' }}</span></td>
+            <td>{{ e.health_score if e.health_score is not none else '—' }}</td>
+            <td style="font-size:0.76rem;">{{ (e.last_checked_at or '—')[:19] }}</td>
+            <td style="display:flex; gap:6px;">
+              {% if cc.role in ('examiner', 'admin') %}
+                <button type="button" class="btn btn-ghost cc-check-meta-btn" data-ev-id="{{ e.id }}" style="padding:3px 9px; font-size:0.75rem;">Check Metadata</button>
+                <button type="button" class="btn ws-btn-role cc-verify-now-btn" data-ev-id="{{ e.id }}" style="padding:3px 9px; font-size:0.75rem;">Verify Now</button>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+{% elif ctab == 'alerts' %}
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Ref</th><th>Title</th><th>Description</th><th>Read</th><th>Created At</th></tr></thead>
+      <tbody>
+        {% for a in cc.alerts %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#22D3EE;">{{ a.related_record_ref or '—' }}</td>
+            <td><strong>{{ a.title }}</strong></td>
+            <td style="font-size:0.8rem;">{{ a.description }}</td>
+            <td><span class="status-pill {% if a.is_read %}status-active{% else %}status-pending{% endif %}">{{ 'Read' if a.is_read else 'Unread' }}</span></td>
+            <td style="font-size:0.76rem;">{{ a.created_at[:19] }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No security alerts for your account.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+{% elif ctab == 'policies' %}
+  <section class="ws-panel">
+    <h2 class="ws-panel-title" style="margin-bottom:10px;">Monitoring Schedule &amp; Policy Configuration</h2>
+    {% if cc.role in ('admin', 'examiner') %}
+      <form id="cc-policy-form" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin-bottom:16px;">
+        <div><label class="form-label">Metadata Check (mins)</label><input type="number" id="pol-meta" class="form-control" value="15" min="1"></div>
+        <div><label class="form-label">Crypto Check (mins)</label><input type="number" id="pol-crypto" class="form-control" value="360" min="5"></div>
+        <div><label class="form-label">Network</label><select id="pol-net" class="form-control"><option value="ganache">Ganache (1337)</option><option value="sepolia">Sepolia (11155111)</option></select></div>
+        <div style="display:flex; align-items:flex-end;"><button type="submit" class="btn ws-btn-role">Save Policy</button></div>
+      </form>
+    {% endif %}
+    <div class="table-card">
+      <table class="data-table">
+        <thead><tr><th>Policy Ref</th><th>Scope</th><th>Metadata Interval</th><th>Crypto Interval</th><th>Network</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for p in cc.policies %}
+            <tr>
+              <td style="font-family:var(--font-mono); color:#22D3EE;">{{ p.policy_ref }}</td>
+              <td>{{ p.scope_type }} ({{ p.scope_value }})</td>
+              <td>{{ p.metadata_interval_mins }} mins</td>
+              <td>{{ p.crypto_interval_mins }} mins</td>
+              <td>{{ p.network|upper }}</td>
+              <td><span class="status-pill {% if p.enabled and not p.paused %}status-active{% else %}status-pending{% endif %}">{{ 'Active' if p.enabled and not p.paused else 'Paused/Disabled' }}</span></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" style="text-align:center; color:var(--ws-text-muted); padding:20px;">Default 15m metadata / 6h crypto schedule active.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+{% elif ctab == 'scheduled' %}
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Job Ref</th><th>Evidence</th><th>Job Type</th><th>Trigger</th><th>Signal</th><th>Status</th><th>Completed</th></tr></thead>
+      <tbody>
+        {% for j in cc.jobs %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#22D3EE;">{{ j.job_ref }}</td>
+            <td>{{ j.ev_code }}</td>
+            <td>{{ j.job_type }}</td>
+            <td>{{ j.trigger_source }}</td>
+            <td>{{ j.signal_detected or '—' }}</td>
+            <td><span class="status-pill {% if j.status == 'Completed' %}status-active{% else %}status-pending{% endif %}">{{ j.status }}</span></td>
+            <td style="font-size:0.76rem;">{{ (j.completed_at or '—')[:19] }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No monitoring jobs executed yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+{% elif ctab == 'history' or ctab == 'reports' %}
+  <section class="ws-panel">
+    <h2 class="ws-panel-title" style="margin-bottom:10px;">Incident History &amp; PDF Reports</h2>
+    {% for i in cc.incidents %}
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--ws-border); gap:10px;">
+        <div><strong>{{ i.incident_ref }}</strong> &bull; {{ i.ev_code }} &bull; {{ i.category }} &bull; <span class="status-pill status-pending">{{ i.status }}</span></div>
+        <button type="button" class="btn ws-btn-role cc-report-btn" data-inc-id="{{ i.id }}" style="padding:5px 12px; font-size:0.78rem;">Generate Incident PDF</button>
+      </div>
+    {% else %}
+      <div class="ws-empty-mini">No historical incidents recorded.</div>
+    {% endfor %}
+  </section>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/integrity_command_center.js') }}" defer></script>
+{% endblock %}

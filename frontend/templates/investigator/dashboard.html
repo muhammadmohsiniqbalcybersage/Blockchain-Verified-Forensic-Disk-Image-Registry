@@ -1,0 +1,207 @@
+{% extends 'layouts/workspace.html' %}
+{% from 'components/chart_card.html' import render_chart_card %}
+
+{% block workspace_content %}
+<!-- Dashboard Header + 3 Quick Actions -->
+<div class="ws-page-header" style="display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+  <div>
+    <h1 class="ws-page-title">Investigation Center</h1>
+    <p class="ws-page-subtitle">Manage assigned investigations, evidence custody, findings, and forensic reports.</p>
+  </div>
+  <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+    {% if selected_case %}
+      <a href="{{ url_for('dashboard.investigator_notes', tab=tab_token, case_id=selected_case.case_id) }}" class="btn btn-secondary">+ Add Note</a>
+      <a href="{{ url_for('dashboard.investigator_examinations', tab=tab_token, case_id=selected_case.case_id) }}" class="btn btn-secondary">Request Examination</a>
+      <a href="{{ url_for('reports.generate_report_wizard', tab=tab_token, case_id=selected_case.case_id) }}" class="btn ws-btn-role">
+        <svg viewBox="0 0 20 20" fill="none" width="16" height="16" aria-hidden="true"><path d="M5 3H12L15.5 6.5V17H5V3Z" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 10H13M7.5 13H11.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        Generate Report
+      </a>
+    {% else %}
+      <a href="{{ url_for('dashboard.investigator_cases', tab=tab_token) }}" class="btn btn-secondary">My Assigned Cases</a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- 4 Primary Statistics Cards -->
+<div class="ws-stats-grid" style="grid-template-columns: repeat(4, 1fr);">
+  <a href="{{ url_for('dashboard.investigator_cases', tab=tab_token) }}" class="ws-stat-card" style="display: flex; align-items: center; justify-content: space-between;">
+    <div><div class="ws-stat-label">Assigned Cases</div><div class="ws-stat-value" style="color: #22D3EE;">{{ inv_stats.assigned_cases }}</div></div>
+    <span style="color: #22D3EE;" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" width="22" height="22"><path d="M3 6.5C3 5.4 3.9 4.5 5 4.5H8.5L10 6.5H15C16.1 6.5 17 7.4 17 8.5V14.5C17 15.6 16.1 16.5 15 16.5H5C3.9 16.5 3 15.6 3 14.5V6.5Z" stroke="currentColor" stroke-width="1.6"/></svg></span>
+  </a>
+  <a href="{{ url_for('dashboard.investigator_cases', tab=tab_token) }}" class="ws-stat-card" style="display: flex; align-items: center; justify-content: space-between;">
+    <div><div class="ws-stat-label">Awaiting Acceptance</div><div class="ws-stat-value" style="color: #F59E0B;">{{ inv_stats.awaiting_acceptance }}</div></div>
+    <span style="color: #F59E0B;" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" width="22" height="22"><path d="M10 3V12M6.5 9L10 12.5L13.5 9M4 16H16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+  </a>
+  <a href="{{ url_for('dashboard.investigator_custody_inbox', tab=tab_token) }}" class="ws-stat-card" style="display: flex; align-items: center; justify-content: space-between;">
+    <div><div class="ws-stat-label">Custody Inbox</div><div class="ws-stat-value" style="color: #F59E0B;">{{ inv_stats.custody_inbox }}</div></div>
+    <span style="color: #F59E0B;" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" width="22" height="22"><rect x="3" y="4" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M3 11.5H17" stroke="currentColor" stroke-width="1.6"/></svg></span>
+  </a>
+  <a href="{{ url_for('dashboard.investigator_returned', tab=tab_token) }}" class="ws-stat-card" style="display: flex; align-items: center; justify-content: space-between;">
+    <div><div class="ws-stat-label">Returned Cases</div><div class="ws-stat-value" style="color: #A78BFA;">{{ inv_stats.returned_cases }}</div></div>
+    <span style="color: #A78BFA;" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" width="22" height="22"><path d="M4 9H13.5C15.4 9 17 10.6 17 12.5C17 14.4 15.4 16 13.5 16H8M7 6L4 9L7 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  </a>
+</div>
+
+{% if assigned_cases %}
+  <!-- Dynamic Case Selector Bar -->
+  <form method="GET" action="{{ url_for('dashboard.investigator_dashboard') }}" class="ws-panel" style="padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+    <input type="hidden" name="tab" value="{{ tab_token }}">
+    <div style="display: flex; align-items: center; gap: 12px; flex: 1 1 320px;">
+      <span style="color: #22D3EE; font-weight: 700; font-size: 0.85rem;">SELECTED CASE</span>
+      <select name="case_id" class="form-control" style="max-width: 460px;" onchange="this.form.submit()">
+        {% for c in assigned_cases %}
+          <option value="{{ c.case_id }}" {% if selected_case and c.case_id == selected_case.case_id %}selected{% endif %}>
+            {{ c.case_id }} &bull; {{ c.title }} ({{ c.status }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    {% if selected_case %}
+      <a href="{{ url_for('dashboard.case_details', case_id=selected_case.case_id, tab=tab_token) }}" class="ws-link-btn">View case &rarr;</a>
+    {% endif %}
+  </form>
+
+  <!-- 2x2 Main Operational Grid -->
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 22px;" class="admin-op-grid">
+    <!-- Case Readiness Card -->
+    <section class="ws-panel" style="margin-bottom: 0;">
+      <div class="ws-panel-header">
+        <h2 class="ws-panel-title">Case Readiness</h2>
+        <a href="{{ url_for('dashboard.investigator_readiness', tab=tab_token, case_id=selected_case.case_id) }}" class="ws-link-btn">View checklist &rarr;</a>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 14px;">
+        <span style="font-size: 2.2rem; font-weight: 800; color: #10B981;">{{ readiness.percentage }}%</span>
+        <span style="color: var(--ws-text-muted); font-size: 0.9rem;">{{ readiness.completed_count }} of {{ readiness.total_count }} requirements complete</span>
+      </div>
+      <div style="height: 10px; background: var(--ws-bg-main); border-radius: 9999px; overflow: hidden; margin: 12px 0 16px; border: 1px solid var(--ws-border);">
+        <div style="height: 100%; width: {{ readiness.percentage }}%; background: linear-gradient(90deg, #10B981, #22D3EE);"></div>
+      </div>
+      {% if readiness.remaining %}
+        <ul style="display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; color: var(--ws-text-muted);">
+          {% for rem in readiness.remaining[:3] %}
+            <li><span style="color: #F59E0B;">&#9679;</span> {{ rem.title }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div style="color: #10B981; font-size: 0.88rem; font-weight: 600;">&#10003; All readiness requirements satisfied.</div>
+      {% endif %}
+    </section>
+
+    <!-- Chain of Custody Card -->
+    <section class="ws-panel" style="margin-bottom: 0;">
+      <div class="ws-panel-header">
+        <h2 class="ws-panel-title">Chain of Custody</h2>
+        <a href="{{ url_for('dashboard.investigator_custody', tab=tab_token, case_id=selected_case.case_id) }}" class="ws-link-btn">Timeline &rarr;</a>
+      </div>
+      {% if latest_transfer %}
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <div>
+            <strong style="color: #22D3EE; font-family: var(--font-mono);">{{ latest_transfer.evidence_id }}</strong>
+            <span style="color: var(--ws-text-muted); font-size: 0.88rem;"> &bull; {{ latest_transfer.filename }}</span>
+          </div>
+          <span class="status-pill {% if latest_transfer.status == 'Accepted' %}status-active{% elif latest_transfer.status == 'Rejected' %}status-rejected{% else %}status-pending{% endif %}">
+            {{ latest_transfer.status }}
+          </span>
+        </div>
+        <div style="margin-top: 12px; font-size: 0.86rem; color: var(--ws-text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+          <span>Custodian: <strong style="color: var(--ws-text-main);">{{ latest_transfer.from_name }}</strong></span>
+          <span>Recipient: <strong style="color: var(--ws-text-main);">{{ latest_transfer.to_name }}</strong></span>
+        </div>
+        <div style="margin-top: 16px;">
+          <a href="{{ url_for('dashboard.investigator_custody_inbox', tab=tab_token) }}" class="btn btn-secondary">Review Transfer</a>
+        </div>
+      {% else %}
+        {% if case_recent_activities %}
+          <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+            {% for act in case_recent_activities %}
+              <div style="padding:8px 10px; border-radius:8px; background:rgba(15,23,42,0.55); border:1px solid rgba(56,189,248,0.16); display:flex; justify-content:space-between; gap:8px; align-items:center;">
+                <div style="min-width:0;">
+                  <div style="font-size:0.84rem; font-weight:600; color:var(--ws-text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ act.event_type }}</div>
+                  <div style="font-size:0.74rem; color:var(--ws-text-muted);">{{ act.actor_name }} &bull; {{ act.pkt_time }}</div>
+                </div>
+                <span class="status-pill {% if 'Confirmed' in act.blockchain_status %}status-active{% else %}status-pending{% endif %}" style="font-size:0.7rem;">{{ act.blockchain_status }}</span>
+              </div>
+            {% endfor %}
+          </div>
+          <div style="font-size:0.78rem; color:var(--ws-text-muted); margin-bottom:10px;">No formal evidence custody transfers recorded for {{ selected_case.case_id }}.</div>
+          <a href="{{ url_for('dashboard.investigator_custody', tab=tab_token, ctab='timeline', q=selected_case.case_id) }}" class="btn btn-secondary">Open Activity Timeline</a>
+        {% else %}
+          <div class="ws-empty-mini">No formal evidence custody transfers recorded for {{ selected_case.case_id }}.</div>
+        {% endif %}
+      {% endif %}
+    </section>
+
+    <!-- Investigation Findings Card -->
+    <section class="ws-panel" style="margin-bottom: 0;">
+      <div class="ws-panel-header">
+        <h2 class="ws-panel-title">Investigation Findings</h2>
+        <span class="status-pill {% if findings.status == 'Completed' or findings.status == 'Submitted' %}status-active{% else %}status-pending{% endif %}">{{ findings.status }}</span>
+      </div>
+      <div style="font-size: 0.95rem; font-weight: 600;">{{ findings.completed_sections|length }} of 5 sections complete</div>
+      <div style="font-size: 0.82rem; color: var(--ws-text-muted); margin-top: 4px;">
+        {% if findings.remaining_labels %}
+          Remaining: {{ findings.remaining_labels|join(', ') }}
+        {% else %}
+          All 5 findings sections completed.
+        {% endif %}
+      </div>
+      <div style="margin-top: 16px;">
+        <a href="{{ url_for('dashboard.investigator_findings', tab=tab_token, case_id=selected_case.case_id) }}" class="btn btn-secondary btn-full">Continue Findings</a>
+      </div>
+    </section>
+
+    <!-- Latest Report Card -->
+    <section class="ws-panel" style="margin-bottom: 0;">
+      <div class="ws-panel-header">
+        <h2 class="ws-panel-title">Latest Report</h2>
+        <a href="{{ url_for('reports.my_reports', tab=tab_token, case_id=selected_case.case_id) }}" class="ws-link-btn">Version History &rarr;</a>
+      </div>
+      {% if latest_report %}
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <strong>{{ latest_report.report_type }}</strong>
+          <span class="status-pill status-pending">{{ latest_report.status }} &bull; v{{ latest_report.version_label }}</span>
+        </div>
+        <div style="font-family: var(--font-mono); font-size: 0.8rem; color: #22D3EE; margin-top: 6px;">{{ latest_report.report_id }} &bull; {{ selected_case.case_id }}</div>
+        <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
+          <a href="{{ url_for('reports.preview_report', version_id=latest_report.version_id, tab=tab_token) }}" class="btn btn-secondary">Preview</a>
+          <a href="{{ url_for('reports.download_report', version_id=latest_report.version_id, tab=tab_token) }}" class="btn ws-btn-role">Download PDF</a>
+        </div>
+      {% else %}
+        <div class="ws-empty-mini">No reports generated for {{ selected_case.case_id }} yet.</div>
+        <a href="{{ url_for('reports.generate_report_wizard', tab=tab_token, case_id=selected_case.case_id) }}" class="btn ws-btn-role btn-full" style="margin-top: 10px;">Generate First Report</a>
+      {% endif %}
+    </section>
+  </div>
+{% else %}
+  <section class="ws-panel">
+    <div class="ws-empty-state">
+      <div class="ws-empty-title">No Investigation Cases Assigned Yet</div>
+      <p class="ws-empty-desc">Once an Administrator assigns you to a forensic case, your Case Readiness, Custody, Findings, and Reporting tools will appear here.</p>
+    </div>
+  </section>
+{% endif %}
+
+<!-- Investigator Live Analytics -->
+<section class="ws-panel" id="fr-inv-analytics">
+  <div class="ws-panel-header">
+    <div>
+      <h2 class="ws-panel-title">Investigation Analytics</h2>
+      <p class="ws-panel-subtitle">Live status, activity, and priority breakdown for your assigned cases.</p>
+    </div>
+    <div class="fr-analytics-filters">
+      <select id="fr-inv-days" class="form-control" aria-label="Investigation timeframe">
+        <option value="7">Last 7 Days</option>
+        <option value="30" selected>Last 30 Days</option>
+        <option value="90">Last 90 Days</option>
+      </select>
+    </div>
+  </div>
+  <div class="fr-analytics-grid">
+    {{ render_chart_card('chart-inv-status', 'Investigation Status', 'Assigned cases by current stage') }}
+    {{ render_chart_card('chart-inv-activity', 'Investigation Activity', 'Recorded case events over time') }}
+    {{ render_chart_card('chart-inv-priority', 'Case Priority Distribution', 'Assigned caseload by priority') }}
+  </div>
+</section>
+
+{% include 'components/task_panel.html' %}
+{% endblock %}

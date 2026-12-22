@@ -1,0 +1,258 @@
+{% extends "layouts/workspace.html" %}
+{% from "components/avatar.html" import render_avatar %}
+{% block title %}My Profile | Forensic Registry{% endblock %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px;">
+  <div style="display:flex;align-items:center;gap:14px;">
+    {{ render_avatar(user.profile_picture_path, user.full_name, size='circle', is_self=True, user_id=user.id) }}
+    <div>
+      <h1 class="ws-page-title" style="margin:0 0 2px;">{{ user.full_name }}</h1>
+      <p class="ws-page-subtitle" style="margin:0;color:#A4B5CE;">{{ user.assigned_role or user.requested_role }} &bull; {{ user.department }} &bull; {{ user.email }}</p>
+    </div>
+  </div>
+  <span class="badge badge-success">{{ user.account_status }}</span>
+</div>
+
+<div style="display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #263A59;padding-bottom:10px;margin-bottom:20px;">
+  {% set ptabs = [
+    ('personal', 'Personal Information'),
+    ('security', 'Account Security'),
+    ('wallet', 'Wallet Management'),
+    ('notifications', 'Notification Preferences'),
+    ('sessions', 'Active Sessions'),
+    ('history', 'Login History')
+  ] %}
+  {% for pid, plabel in ptabs %}
+  <button type="button" class="btn btn-sm pf-tab-btn {{ 'btn-primary' if loop.first else 'btn-ghost' }}" data-tab="{{ pid }}" onclick="pfSwitchTab('{{ pid }}')">{{ plabel }}</button>
+  {% endfor %}
+</div>
+
+<div id="pf-alert" style="margin-bottom:14px;"></div>
+
+<!-- TAB 1: PERSONAL INFORMATION -->
+<div id="pf-panel-personal" class="pf-tab-panel" style="display:block;">
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;">
+    <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:20px;">
+      <h3 style="margin:0 0 12px;color:#F8FAFC;">Profile &amp; Interface Preferences</h3>
+      <form onsubmit="return pfSaveProfile(event)">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="form-group"><label class="form-label">Full Name</label><input id="pf-fullname" class="form-control" value="{{ user.full_name }}" required></div>
+          <div class="form-group"><label class="form-label">Department</label><input id="pf-department" class="form-control" value="{{ user.department }}" required></div>
+          <div class="form-group"><label class="form-label">Designation</label><input id="pf-designation" class="form-control" value="{{ user.designation or '' }}"></div>
+          <div class="form-group"><label class="form-label">Phone</label><input id="pf-phone" class="form-control" value="{{ user.phone or '' }}"></div>
+          <div class="form-group"><label class="form-label">Assigned Role (Read-Only)</label><input class="form-control" value="{{ user.assigned_role or user.requested_role }}" disabled></div>
+          <div class="form-group"><label class="form-label">Display Timezone</label><select id="pf-tz" class="form-control">{% for tz in ['Asia/Karachi','UTC','Europe/London','America/New_York'] %}<option value="{{ tz }}" {{ 'selected' if user_prefs.timezone == tz else '' }}>{{ tz }}</option>{% endfor %}</select></div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top:12px;">Save Profile &amp; Preferences</button>
+      </form>
+    </div>
+
+    <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:20px;">
+      <h3 style="margin:0 0 12px;color:#F8FAFC;">Profile Picture</h3>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:12px;">
+        <div class="fr-profile-avatar-wrap" id="pf-main-avatar-wrap">
+          {{ render_avatar(user.profile_picture_path, user.full_name, size='profile', is_self=True, user_id=user.id) }}
+          <button type="button" class="fr-avatar-cam-btn" title="Choose profile picture" aria-label="Choose profile picture" onclick="document.getElementById('pf-avatar-file').click()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </button>
+        </div>
+        <div style="font-size:0.75rem;color:#94A3B8;text-align:center;">JPG, JPEG, PNG or WEBP &bull; Max 2 MB</div>
+      </div>
+      <input type="file" id="pf-avatar-file" accept="image/png,image/jpeg,image/webp" class="form-control" onchange="pfPreviewAvatar(this)">
+      <div id="pf-avatar-preview-note" style="display:none;font-size:0.76rem;color:#22D3EE;margin-top:6px;"></div>
+      <div id="pf-avatar-progress" style="display:none;width:100%;height:5px;background:#162848;border-radius:999px;overflow:hidden;margin-top:8px;">
+        <div id="pf-avatar-progress-bar" style="width:0%;height:100%;background:#22D3EE;transition:width 0.2s ease;"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+        <button type="button" id="pf-avatar-upload-btn" class="btn btn-sm btn-primary" onclick="pfUploadAvatar()">{{ 'Change Photo' if user.profile_picture_path else 'Upload Photo' }}</button>
+        <button type="button" id="pf-avatar-remove-btn" class="btn btn-sm btn-ghost" onclick="pfRemoveAvatar()" style="{{ '' if user.profile_picture_path else 'display:none;' }}">Remove Photo</button>
+      </div>
+      <div style="font-size:0.78rem;color:#A4B5CE;margin-top:12px;">
+        <div><strong>Last Login:</strong> {{ user.last_login_at or '—' }}</div>
+        <div><strong>Created:</strong> {{ user.created_at }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: ACCOUNT SECURITY -->
+<div id="pf-panel-security" class="pf-tab-panel" style="display:none;">
+  <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:20px;max-width:540px;">
+    <h3 style="margin:0 0 12px;color:#F8FAFC;">Change Password</h3>
+    <form onsubmit="return pfChangePassword(event)">
+      <div class="form-group"><label class="form-label">Current Password</label><input type="password" id="pf-cur-pw" class="form-control" required></div>
+      <div class="form-group"><label class="form-label">New Password (min 10 chars)</label><input type="password" id="pf-new-pw" class="form-control" minlength="10" required></div>
+      <div class="form-group"><label class="form-label">Confirm New Password</label><input type="password" id="pf-conf-pw" class="form-control" minlength="10" required></div>
+      <button type="submit" class="btn btn-primary" style="margin-top:10px;">Update Password</button>
+    </form>
+  </div>
+</div>
+
+<!-- TAB 3: WALLET MANAGEMENT -->
+<div id="pf-panel-wallet" class="pf-tab-panel" style="display:none;">
+  <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+      <h3 style="margin:0;color:#F8FAFC;">Wallet Management &amp; Digital Signature Verification</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-xs btn-secondary" onclick="pwRefreshStatus()">Refresh Wallet Status</button>
+        <button type="button" class="btn btn-xs btn-ghost" onclick="pwToggleHistory()">View Wallet History</button>
+      </div>
+    </div>
+
+    <div class="mm-subgrid" style="margin-bottom:14px;">
+      <div class="mm-kpi-card">
+        <div class="mm-kpi-label">Administrator Name</div>
+        <div class="mm-kpi-val">{{ user.full_name }}</div>
+        <div class="mm-kpi-sub">{{ user.assigned_role or user.requested_role }}</div>
+      </div>
+      <div class="mm-kpi-card">
+        <div class="mm-kpi-label">Administrator Email</div>
+        <div class="mm-kpi-val">{{ user.email }}</div>
+      </div>
+      <div class="mm-kpi-card">
+        <div class="mm-kpi-label">Previous / Registered Wallet</div>
+        <div class="mm-kpi-val" id="pw-reg-wallet" style="font-family:var(--font-mono);font-size:0.75rem;">{{ linked_wallet.wallet_address if linked_wallet else 'None Registered' }}</div>
+        <div class="mm-kpi-sub" id="pw-last-verified">Last Verification: {{ linked_wallet.verified_at if linked_wallet else '--' }}</div>
+      </div>
+      <div class="mm-kpi-card">
+        <div class="mm-kpi-label">Currently Connected Wallet</div>
+        <div class="mm-kpi-val" id="pw-conn-wallet" style="font-family:var(--font-mono);font-size:0.75rem;">Not Connected</div>
+        <div class="mm-kpi-sub" id="pw-verif-status">Status: {{ linked_wallet.wallet_status if linked_wallet else 'Unverified' }}</div>
+      </div>
+      <div class="mm-kpi-card accent-blue">
+        <div class="mm-kpi-label">New Proposed Wallet</div>
+        <div class="mm-kpi-val" id="pw-proposed-wallet" style="font-family:var(--font-mono);font-size:0.75rem;">--</div>
+        <div class="mm-kpi-sub" id="pw-sepolia-bal">Sepolia Balance: -- ETH</div>
+      </div>
+      <div class="mm-kpi-card accent-amber">
+        <div class="mm-kpi-label">Verification &amp; Network</div>
+        <div class="mm-kpi-val" id="pw-sig-status">Off-Chain EIP-4361 Ready</div>
+        <div class="mm-kpi-sub" id="pw-chain-status">Network: --</div>
+      </div>
+    </div>
+
+    <div class="mm-wallet-actions" style="margin-bottom:14px;">
+      <button type="button" class="btn btn-xs btn-primary" onclick="pwConnectMetaMask()">Connect MetaMask</button>
+      {% if (user.assigned_role or user.requested_role) == 'Administrator' %}
+      <button type="button" class="btn btn-xs btn-secondary" onclick="pwOpenReplacementBox()">Change Registered Wallet</button>
+      {% endif %}
+      <button type="button" class="btn btn-xs btn-ghost" onclick="pwCopyWallet()">Copy Wallet Address</button>
+      <a id="pw-etherscan-link" class="btn btn-xs btn-ghost" href="https://sepolia.etherscan.io" target="_blank" rel="noopener noreferrer">View on Etherscan</a>
+      <a class="btn btn-xs btn-ghost" href="https://cloud.google.com/application/web3/faucet/ethereum/sepolia" target="_blank" rel="noopener noreferrer">Get Free Sepolia ETH</a>
+    </div>
+
+    <div id="pw-insufficient-msg" class="mm-warning-banner" style="display:none;"></div>
+
+    {% if (user.assigned_role or user.requested_role) == 'Administrator' %}
+    <div id="pw-replace-box" style="display:none;background:#0B162C;border:1px solid #243A5E;border-radius:10px;padding:14px;margin-bottom:14px;">
+      <h4 style="margin:0 0 8px;color:#F8FAFC;font-size:0.95rem;">Secure Administrator Wallet Replacement (Off-Chain EIP-4361)</h4>
+      <p style="margin:0 0 10px;font-size:0.8rem;color:#94A3B8;">Confirm your Administrator password, verify ownership of the new MetaMask wallet via an off-chain EIP-4361 signature (no gas fee), and confirm replacement.</p>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label class="form-label">Current Administrator Password</label>
+        <input type="password" id="pw-rep-password" class="form-control" autocomplete="current-password" placeholder="Enter your current Administrator password">
+      </div>
+      <label style="display:flex;align-items:flex-start;gap:8px;font-size:0.8rem;color:#CBD5E1;margin-bottom:10px;cursor:pointer;">
+        <input type="checkbox" id="pw-rep-confirm-cb" style="margin-top:3px;">
+        <span>I explicitly confirm replacing my previous registered wallet with the verified MetaMask wallet above.</span>
+      </label>
+      <div id="pw-rep-feedback" style="display:none;font-size:0.8rem;margin-bottom:10px;"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="pw-btn-verify-new" class="btn btn-sm btn-secondary" onclick="pwVerifyNewWallet()">Verify New Wallet</button>
+        <button type="button" id="pw-btn-confirm-rep" class="btn btn-sm btn-primary" onclick="pwConfirmReplacement()" disabled>Confirm Wallet Replacement</button>
+      </div>
+    </div>
+    {% endif %}
+
+    <div id="pw-history-box">
+      <h4 style="margin:14px 0 8px;color:#F8FAFC;font-size:0.95rem;">Wallet Binding History</h4>
+      <div id="pw-history-list">
+        {% for w in wallet_history %}
+          <div style="font-size:0.8rem;color:#CBD5E1;padding:6px 0;border-bottom:1px solid #1B2C4A;">
+            <code>{{ w.wallet_address }}</code> &mdash; <span class="badge {{ 'badge-success' if w.wallet_status == 'Active' else 'badge-secondary' }}">{{ w.wallet_status }}</span> ({{ w.verified_at }})
+          </div>
+        {% else %}
+          <div style="font-size:0.8rem;color:#94A3B8;">No wallet binding history recorded.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 4: NOTIFICATION PREFERENCES -->
+<div id="pf-panel-notifications" class="pf-tab-panel" style="display:none;">
+  <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="margin:0;color:#F8FAFC;">Notification Preferences</h3>
+      <button type="button" class="btn btn-sm btn-secondary" onclick="pfSendTestNotif()">Send Test Notification</button>
+    </div>
+    <div style="max-height:360px;overflow-y:auto;">
+      <table class="ws-table" style="width:100%;border-collapse:collapse;">
+        <thead><tr style="border-bottom:1px solid #263A59;color:#A4B5CE;font-size:0.78rem;text-align:left;"><th style="padding:8px;">Category</th><th style="padding:8px;">In-App</th><th style="padding:8px;">Browser</th><th style="padding:8px;">Sound</th></tr></thead>
+        <tbody>
+          {% for np in notif_prefs %}
+          <tr class="pf-notif-row" data-cat="{{ np.category }}" style="border-bottom:1px solid #1B2C4A;">
+            <td style="padding:8px;">{{ np.category }}</td>
+            <td style="padding:8px;"><input type="checkbox" class="pf-np-inapp" {{ 'checked' if np.in_app_enabled else '' }} {{ 'disabled' if np.category in ('Integrity Failure', 'Security Alert') else '' }}></td>
+            <td style="padding:8px;"><input type="checkbox" class="pf-np-browser" {{ 'checked' if np.browser_enabled else '' }}></td>
+            <td style="padding:8px;"><input type="checkbox" class="pf-np-sound" {{ 'checked' if np.sound_enabled else '' }}></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <button type="button" class="btn btn-primary" style="margin-top:12px;" onclick="pfSaveNotifPrefs()">Save Notification Preferences</button>
+  </div>
+</div>
+
+<!-- TAB 5: ACTIVE SESSIONS -->
+<div id="pf-panel-sessions" class="pf-tab-panel" style="display:none;">
+  <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="margin:0;color:#F8FAFC;">Active Tab Sessions</h3>
+      <form method="POST" action="{{ url_for('dashboard.logout_all_sessions', tab=tab_token) }}">
+        <button type="submit" class="btn btn-sm btn-danger">Logout All Sessions</button>
+      </form>
+    </div>
+    <table class="ws-table" style="width:100%;border-collapse:collapse;">
+      <thead><tr style="border-bottom:1px solid #263A59;color:#A4B5CE;font-size:0.78rem;text-align:left;"><th style="padding:8px;">Session</th><th style="padding:8px;">Browser / Device</th><th style="padding:8px;">Last Activity</th><th style="padding:8px;">Action</th></tr></thead>
+      <tbody>
+        {% for s in safe_sessions %}
+        <tr style="border-bottom:1px solid #1B2C4A;">
+          <td style="padding:8px;">#{{ s.session_id }} {% if s.is_current %}<span class="badge badge-info">Current Tab</span>{% endif %}</td>
+          <td style="padding:8px;">{{ s.browser_info }} ({{ s.device_type }})</td>
+          <td style="padding:8px;font-size:0.78rem;color:#A4B5CE;">{{ s.last_activity_at }}</td>
+          <td style="padding:8px;"><button type="button" class="btn btn-xs btn-danger" onclick="pfRevokeSession({{ s.session_id }})">Revoke</button></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- TAB 6: LOGIN HISTORY -->
+<div id="pf-panel-history" class="pf-tab-panel" style="display:none;">
+  <div class="ws-card" style="background:#101D34;border:1px solid #263A59;border-radius:14px;padding:20px;">
+    <h3 style="margin:0 0 12px;color:#F8FAFC;">Recent Login History</h3>
+    <table class="ws-table" style="width:100%;border-collapse:collapse;">
+      <thead><tr style="border-bottom:1px solid #263A59;color:#A4B5CE;font-size:0.78rem;text-align:left;"><th style="padding:8px;">Timestamp</th><th style="padding:8px;">Browser / Device</th><th style="padding:8px;">Result</th></tr></thead>
+      <tbody>
+        {% for lh in login_history %}
+        <tr style="border-bottom:1px solid #1B2C4A;">
+          <td style="padding:8px;font-size:0.8rem;color:#A4B5CE;">{{ lh.login_at }}</td>
+          <td style="padding:8px;">{{ lh.browser_info }} ({{ lh.device_type }})</td>
+          <td style="padding:8px;"><span class="badge {{ 'badge-success' if lh.login_result == 'Success' else 'badge-danger' }}">{{ lh.login_result }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" style="padding:10px;color:#A4B5CE;">No login history entries recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/profile_settings.js') }}"></script>
+<script src="{{ url_for('static', filename='js/profile_wallet.js') }}"></script>
+{% endblock %}

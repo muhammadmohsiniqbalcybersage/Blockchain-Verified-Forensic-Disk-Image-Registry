@@ -1,0 +1,301 @@
+{% set vt_data = vt or {} %}
+{% set vt_summary = vt_data.get('summary', {'total': 0, 'verified': 0, 'mismatches': 0, 'incomplete': 0}) %}
+{% set vt_records = vt_data.get('records', []) %}
+{% set vt_opts = vt_data.get('options', {'cases': [], 'evidence': [], 'officers': []}) %}
+{% set vt_can_reverify = vt_data.get('can_reverify', False) %}
+{% set scoped_case_id = vt_scope_case_id|default('') %}
+{% set scoped_ev_id = vt_scope_ev_id|default('') %}
+
+<section class="vt-shell" id="vt-root"
+  data-tab-token="{{ tab_token }}"
+  data-scope-case="{{ scoped_case_id }}"
+  data-scope-ev="{{ scoped_ev_id }}"
+  data-can-reverify="{{ '1' if vt_can_reverify else '0' }}">
+
+  <!-- 1. Professional Verification Timeline Header -->
+  <div class="vt-header">
+    <div class="vt-header-left">
+      <div class="vt-title-row">
+        <h2 class="vt-title">Verification Timeline</h2>
+        {% if scoped_ev_id %}<span class="vt-scope-pill">Evidence: {{ scoped_ev_id }}</span>{% endif %}
+        {% if scoped_case_id %}<span class="vt-scope-pill">Case: {{ scoped_case_id }}</span>{% endif %}
+      </div>
+      <p class="vt-subtitle">Complete chronological history of evidence integrity checks, hash comparisons and blockchain verification.</p>
+    </div>
+    <div class="vt-header-actions">
+      <button type="button" id="vt-refresh-btn" class="btn btn-ghost vt-btn-sm">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        Refresh Timeline
+      </button>
+      <button type="button" id="vt-toggle-filters-btn" class="btn btn-ghost vt-btn-sm">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        Filter Results
+      </button>
+      <a id="vt-export-pdf-btn" href="/api/verification-timeline/pdf?tab={{ tab_token }}{% if scoped_case_id %}&case_id={{ scoped_case_id }}{% endif %}{% if scoped_ev_id %}&evidence_id={{ scoped_ev_id }}{% endif %}" class="btn btn-secondary vt-btn-sm">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Export PDF
+      </a>
+      <button type="button" id="vt-expand-all-btn" class="btn btn-ghost vt-btn-sm">Expand All</button>
+      <button type="button" id="vt-collapse-all-btn" class="btn btn-ghost vt-btn-sm">Collapse All</button>
+    </div>
+  </div>
+
+  <!-- 2. Four Equal-Width Live Summary Cards -->
+  <div class="vt-stats-grid">
+    <div class="vt-stat-card vt-accent-cyan" data-status-jump="all">
+      <div class="vt-stat-head">
+        <span class="vt-stat-label">Total Verifications</span>
+        <span class="vt-stat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+      </div>
+      <div class="vt-stat-value" id="vt-stat-total">{{ vt_summary.total }}</div>
+    </div>
+    <div class="vt-stat-card vt-accent-emerald" data-status-jump="verified">
+      <div class="vt-stat-head">
+        <span class="vt-stat-label">Integrity Verified</span>
+        <span class="vt-stat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>
+      </div>
+      <div class="vt-stat-value" id="vt-stat-verified">{{ vt_summary.verified }}</div>
+    </div>
+    <div class="vt-stat-card vt-accent-red" data-status-jump="file_mismatch">
+      <div class="vt-stat-head">
+        <span class="vt-stat-label">Integrity Mismatches</span>
+        <span class="vt-stat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+      </div>
+      <div class="vt-stat-value" id="vt-stat-mismatches">{{ vt_summary.mismatches }}</div>
+    </div>
+    <div class="vt-stat-card vt-accent-amber" data-status-jump="incomplete">
+      <div class="vt-stat-head">
+        <span class="vt-stat-label">Pending / Incomplete</span>
+        <span class="vt-stat-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span>
+      </div>
+      <div class="vt-stat-value" id="vt-stat-incomplete">{{ vt_summary.incomplete }}</div>
+    </div>
+  </div>
+
+  <!-- 7. Interactive Timeline Filters -->
+  <div class="vt-filters-panel" id="vt-filters-panel">
+    <div class="vt-status-pills" id="vt-status-pills">
+      {% for sk, sl in [
+        ('all', 'All Verifications'),
+        ('verified', 'Verified'),
+        ('file_mismatch', 'File Mismatch'),
+        ('commitment_mismatch', 'Commitment Mismatch'),
+        ('incomplete', 'Incomplete'),
+        ('pending', 'Pending'),
+        ('unavailable', 'Blockchain Unavailable')
+      ] %}
+        <button type="button" class="vt-pill {% if sk == 'all' %}active{% endif %}" data-vt-status="{{ sk }}">{{ sl }}</button>
+      {% endfor %}
+    </div>
+    <div class="vt-filter-grid">
+      <input type="text" id="vt-f-search" class="form-control" placeholder="Search Verification ID, hash, file...">
+      <select id="vt-f-case" class="form-control">
+        <option value="">All Cases</option>
+        {% for cid, ccode in vt_opts.cases %}
+          <option value="{{ ccode }}" {% if scoped_case_id == ccode %}selected{% endif %}>{{ ccode }}</option>
+        {% endfor %}
+      </select>
+      <select id="vt-f-ev" class="form-control">
+        <option value="">All Evidence</option>
+        {% for eid, ecode in vt_opts.evidence %}
+          <option value="{{ ecode }}" {% if scoped_ev_id == ecode %}selected{% endif %}>{{ ecode }}</option>
+        {% endfor %}
+      </select>
+      <select id="vt-f-officer" class="form-control">
+        <option value="">All Officers</option>
+        {% for oid, oname in vt_opts.officers %}
+          <option value="{{ oid }}">{{ oname }}</option>
+        {% endfor %}
+      </select>
+      <select id="vt-f-net" class="form-control">
+        <option value="">All Networks</option>
+        <option value="ganache">Ganache Local</option>
+        <option value="sepolia">Ethereum Sepolia</option>
+      </select>
+      <select id="vt-f-alg" class="form-control">
+        <option value="">All Algorithms</option>
+        <option value="SHA256">SHA-256</option>
+        <option value="SHA512">SHA-512</option>
+        <option value="BOTH">SHA-256 + SHA-512</option>
+      </select>
+      <select id="vt-f-mode" class="form-control">
+        <option value="">All Modes</option>
+        <option value="MODE_04_THREE_WAY">Three-Way Integrity</option>
+        <option value="MODE_01_FILE_ONLY">File Hash Only</option>
+        <option value="MODE_02_LOCAL_BASELINE">Local Baseline</option>
+        <option value="MODE_03_BLOCKCHAIN_ONLY">Blockchain Proof</option>
+        <option value="MODE_05_COPY_VERIFY">Copy Verification</option>
+      </select>
+      <input type="date" id="vt-f-from" class="form-control" title="From Date">
+      <input type="date" id="vt-f-to" class="form-control" title="To Date">
+      <div class="vt-filter-btns">
+        <button type="button" id="vt-sort-btn" class="btn btn-ghost vt-btn-sm" data-sort="desc">Newest First</button>
+        <button type="button" id="vt-reset-btn" class="btn btn-ghost vt-btn-sm">Reset Filters</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="vt-feedback" class="alert-box" hidden style="margin-bottom:12px;"></div>
+
+  <!-- 3. Premium Vertical 3-Column Timeline -->
+  <div class="vt-timeline" id="vt-timeline-list">
+    {% for r in vt_records %}
+      <article class="vt-item vt-status-{{ r.status_key }}" data-vref="{{ r.verification_ref }}" data-ev-id="{{ r.evidence_db_id }}">
+        <div class="vt-col-time">
+          <div class="vt-date">{{ r.date_pkt }}</div>
+          <div class="vt-time">{{ r.time_pkt }}</div>
+          <div class="vt-tz">{{ r.tz_label }}</div>
+        </div>
+
+        <div class="vt-col-axis">
+          <div class="vt-node vt-node-{{ r.status_key }}">
+            {% if r.status_key == 'verified' %}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            {% elif r.status_key in ('file_mismatch', 'blockchain_mismatch', 'commitment_mismatch') %}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            {% elif r.status_key == 'unavailable' %}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+            {% else %}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            {% endif %}
+          </div>
+          <div class="vt-connector"></div>
+        </div>
+
+        <div class="vt-col-card">
+          <div class="vt-card vt-card-{{ r.status_key }}">
+            <div class="vt-card-top">
+              <div class="vt-card-ids">
+                <span class="vt-ref">{{ r.verification_ref }}</span>
+                <span class="vt-meta-chip">{{ r.ev_code }}</span>
+                <span class="vt-meta-chip">{{ r.case_id }}</span>
+                <span class="vt-badge vt-badge-{{ r.status_key }}">{{ r.status_label }}</span>
+              </div>
+              <div class="vt-card-submeta">
+                <span>{{ r.mode_label }}</span> &bull;
+                <span>{{ r.network_label }}</span> &bull;
+                <span>{{ r.duration_ms }} ms</span>
+              </div>
+            </div>
+
+            <div class="vt-card-mid">
+              <div class="vt-officer">
+                <div class="vt-avatar">
+                  {% if r.verifier_avatar_url %}
+                    <img src="{{ r.verifier_avatar_url }}" alt="{{ r.verifier_name }}">
+                  {% else %}
+                    {{ r.verifier_name[:2]|upper }}
+                  {% endif %}
+                </div>
+                <div>
+                  <div class="vt-officer-name">{{ r.verifier_name }} <span class="vt-officer-role">({{ r.verifier_role }})</span></div>
+                  <div class="vt-filename">{{ r.filename }} &bull; {{ r.purpose }}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="vt-explanation">{{ r.explanation }}</div>
+
+            <div class="vt-card-actions">
+              <button type="button" class="btn btn-ghost vt-btn-xs vt-toggle-details-btn">View Technical Details</button>
+              <a href="{{ url_for('dashboard.case_details', case_id=r.case_id, tab=tab_token, ctab='evidence') }}" class="btn btn-ghost vt-btn-xs">View Evidence</a>
+              {% if r.explorer_url and 'sepolia' in r.network %}
+                <a href="{{ r.explorer_url }}" target="_blank" rel="noopener" class="btn btn-ghost vt-btn-xs">View on Etherscan</a>
+              {% elif r.tx_hash %}
+                <button type="button" class="btn btn-ghost vt-btn-xs vt-copy-btn" data-copy="{{ r.tx_hash }}" data-label="Transaction Hash">Copy Tx Hash</button>
+              {% endif %}
+              <button type="button" class="btn btn-secondary vt-btn-xs iv-gen-report-btn" data-vref="{{ r.verification_ref }}">Generate Verification PDF</button>
+              {% if vt_can_reverify %}
+                <button type="button" class="btn btn-ghost vt-btn-xs vt-reverify-btn" data-ev-id="{{ r.evidence_db_id }}" data-mode="{{ r.mode }}" data-net="{{ r.network }}">Reverify Evidence</button>
+              {% endif %}
+              <button type="button" class="btn btn-ghost vt-btn-xs vt-copy-btn" data-copy="{{ r.verification_ref }}" data-label="Verification ID">Copy Verification ID</button>
+            </div>
+
+            <!-- 6. Expandable Three-Way Hash & Blockchain Comparison -->
+            <div class="vt-details" hidden>
+              <div class="vt-raw-code-row">
+                <span>Technical Result Code: <code>{{ r.overall_result }}</code></span>
+                <span>Summary: {{ r.result_summary }}</span>
+              </div>
+              <div class="vt-compare-grid">
+                <div class="vt-compare-col">
+                  <h4>Column A &bull; Original Registered Evidence</h4>
+                  <div class="vt-kv"><span>File Size</span><code>{{ r.comparison.size_orig }} bytes</code></div>
+                  <div class="vt-kv"><span>Hash Scope</span><code>{{ r.comparison.scope_orig }}</code></div>
+                  <div class="vt-kv">
+                    <span>SHA-256 <em class="vt-ind vt-ind-{{ r.comparison.sha256_status|lower|replace(' ', '-') }}">{{ r.comparison.sha256_status }}</em></span>
+                    <div class="vt-hash-row">
+                      <code class="vt-hash-val" data-full="{{ r.comparison.sha256_orig }}">{{ r.comparison.sha256_orig or 'Not Selected' }}</code>
+                      {% if r.comparison.sha256_orig %}<button type="button" class="vt-mini-btn vt-copy-btn" data-copy="{{ r.comparison.sha256_orig }}" data-label="Original SHA-256">Copy</button>{% endif %}
+                    </div>
+                  </div>
+                  <div class="vt-kv">
+                    <span>SHA-512 <em class="vt-ind vt-ind-{{ r.comparison.sha512_status|lower|replace(' ', '-') }}">{{ r.comparison.sha512_status }}</em></span>
+                    <div class="vt-hash-row">
+                      <code class="vt-hash-val vt-hash-trunc" data-full="{{ r.comparison.sha512_orig }}">{{ r.comparison.sha512_orig or 'Not Selected' }}</code>
+                      {% if r.comparison.sha512_orig %}
+                        <button type="button" class="vt-mini-btn vt-show-full-btn">Full</button>
+                        <button type="button" class="vt-mini-btn vt-copy-btn" data-copy="{{ r.comparison.sha512_orig }}" data-label="Original SHA-512">Copy</button>
+                      {% endif %}
+                    </div>
+                  </div>
+                  <div class="vt-kv">
+                    <span>Original Commitment</span>
+                    <code class="vt-hash-val">{{ r.comparison.comm_orig or 'Not Available' }}</code>
+                  </div>
+                </div>
+
+                <div class="vt-compare-col">
+                  <h4>Column B &bull; Independently Recalculated</h4>
+                  <div class="vt-kv"><span>File Size <em class="vt-ind vt-ind-{{ r.comparison.size_status|lower|replace(' ', '-') }}">{{ r.comparison.size_status }}</em></span><code>{{ r.comparison.size_recalc }} bytes</code></div>
+                  <div class="vt-kv"><span>Hash Scope</span><code>{{ r.comparison.scope_recalc }}</code></div>
+                  <div class="vt-kv">
+                    <span>Recalculated SHA-256</span>
+                    <div class="vt-hash-row">
+                      <code class="vt-hash-val">{{ r.comparison.sha256_recalc or 'Not Available' }}</code>
+                      {% if r.comparison.sha256_recalc %}<button type="button" class="vt-mini-btn vt-copy-btn" data-copy="{{ r.comparison.sha256_recalc }}" data-label="Recalculated SHA-256">Copy</button>{% endif %}
+                    </div>
+                  </div>
+                  <div class="vt-kv">
+                    <span>Recalculated SHA-512</span>
+                    <div class="vt-hash-row">
+                      <code class="vt-hash-val vt-hash-trunc">{{ r.comparison.sha512_recalc or 'Not Available' }}</code>
+                      {% if r.comparison.sha512_recalc %}
+                        <button type="button" class="vt-mini-btn vt-show-full-btn">Full</button>
+                        <button type="button" class="vt-mini-btn vt-copy-btn" data-copy="{{ r.comparison.sha512_recalc }}" data-label="Recalculated SHA-512">Copy</button>
+                      {% endif %}
+                    </div>
+                  </div>
+                  <div class="vt-kv">
+                    <span>Reconstructed Commitment <em class="vt-ind vt-ind-{{ r.comparison.comm_status|lower|replace(' ', '-') }}">{{ r.comparison.comm_status }}</em></span>
+                    <code class="vt-hash-val">{{ r.comparison.comm_recalc or 'Not Available' }}</code>
+                  </div>
+                </div>
+
+                <div class="vt-compare-col">
+                  <h4>Column C &bull; Blockchain Proof</h4>
+                  <div class="vt-kv"><span>Network</span><code>{{ r.network_label }} (Chain {{ r.chain_id or '—' }})</code></div>
+                  <div class="vt-kv"><span>Block Number</span><code>{{ '#' ~ r.block_number if r.block_number else 'Not Available' }}</code></div>
+                  <div class="vt-kv"><span>Contract Address</span><code class="vt-hash-val">{{ r.contract_address or 'Not Available' }}</code></div>
+                  <div class="vt-kv">
+                    <span>Transaction Hash</span>
+                    <div class="vt-hash-row">
+                      <code class="vt-hash-val">{{ r.tx_hash or 'Not Available' }}</code>
+                      {% if r.tx_hash %}<button type="button" class="vt-mini-btn vt-copy-btn" data-copy="{{ r.tx_hash }}" data-label="Tx Hash">Copy</button>{% endif %}
+                    </div>
+                  </div>
+                  <div class="vt-kv">
+                    <span>Blockchain Commitment <em class="vt-ind vt-ind-{{ r.comparison.chain_status|lower|replace(' ', '-') }}">{{ r.comparison.chain_status }}</em></span>
+                    <code class="vt-hash-val">{{ r.comparison.comm_chain or 'Not Verified' }}</code>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    {% else %}
+      <div class="ws-empty-mini">No verification timeline records match the selected criteria.</div>
+    {% endfor %}
+  </div>
+</section>

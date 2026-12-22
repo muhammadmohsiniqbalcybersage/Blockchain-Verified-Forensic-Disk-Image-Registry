@@ -1,0 +1,85 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.secret
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual Environments & Node
+.venv/
+venv/
+env/
+node_modules/
+
+# SQLite Databases & Backups
+instance/*
+!instance/.gitkeep
+database/
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite*-wal
+*.sqlite*-shm
+
+# Blockchain Local State & Deployment Records
+ganache-data/
+blockchain/deployments/*.json
+
+# Forensic Disk Images & Evidence Storage
+demo_data/
+*.[Ee][0-9][0-9]
+*.dd
+*.raw
+*.img
+*.iso
+*.vhd
+*.vhdx
+
+storage/evidence/*
+!storage/evidence/.gitkeep
+storage/reports/*
+!storage/reports/.gitkeep
+storage/backups/*
+!storage/backups/.gitkeep
+storage/staging/*
+!storage/staging/.gitkeep
+storage/working/*
+!storage/working/.gitkeep
+storage/metadata/*
+!storage/metadata/.gitkeep
+storage/uploads/*
+!storage/uploads/.gitkeep
+storage/profile_pictures/*
+!storage/profile_pictures/.gitkeep
+storage/sample_reports/*
+frontend/static/uploads/*
+!frontend/static/uploads/.gitkeep
+
+# Runtime Logs, Backups & OS/IDE
+uploads/
+backups/
+logs/
+evidence_storage/
+generated_reports/
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

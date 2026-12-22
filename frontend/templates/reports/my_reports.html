@@ -1,0 +1,37 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+  <div>
+    <h1 class="ws-page-title">My Reports</h1>
+    <p class="ws-page-subtitle">Versioned forensic PDF reports with SHA-256 integrity digests and QR verification references.</p>
+  </div>
+  <a href="{{ url_for('reports.generate_report_wizard', tab=tab_token) }}" class="btn ws-btn-role">+ Generate Report</a>
+</div>
+
+<div class="table-card">
+  <table class="data-table">
+    <thead><tr><th>Report ID</th><th>Title &amp; Type</th><th>Case ID</th><th>Version</th><th>Status</th><th>Verification Ref</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for r in reports_list %}
+        <tr>
+          <td style="font-family: var(--font-mono); color: #22D3EE;">{{ r.report_id }}</td>
+          <td><strong>{{ r.title }}</strong><br><small style="color: var(--ws-text-muted);">{{ r.report_type }}</small></td>
+          <td style="font-family: var(--font-mono);">{{ r.case_id }}</td>
+          <td><span class="ws-stage-badge">v{{ r.version_label }}</span></td>
+          <td><span class="status-pill {% if r.status == 'Approved' %}status-active{% elif r.status == 'Returned for Correction' %}status-rejected{% else %}status-pending{% endif %}">{{ r.status }}</span></td>
+          <td style="font-family: var(--font-mono); font-size: 0.78rem;">
+            <a href="{{ url_for('reports.verify_report_page', verification_ref=r.verification_ref) }}" style="color: #10B981;">{{ r.verification_ref }}</a>
+          </td>
+          <td>
+            <a href="{{ url_for('reports.preview_report', version_id=r.version_id, tab=tab_token) }}" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.78rem;">Preview</a>
+            <a href="{{ url_for('reports.download_report', version_id=r.version_id, tab=tab_token) }}" class="btn ws-btn-role" style="padding: 5px 10px; font-size: 0.78rem;">Download</a>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" style="text-align: center; color: var(--ws-text-muted); padding: 28px;">No reports generated yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,677 @@
+{% extends 'layouts/workspace.html' %}
+{% from 'components/avatar.html' import render_avatar %}
+
+{% block workspace_content %}
+<!-- Page Header -->
+<div class="ws-page-header" style="display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+  <div>
+    <h1 class="ws-page-title">User Management</h1>
+    <p class="ws-page-subtitle">Manage user accounts, access permissions, wallet verification and active sessions.</p>
+  </div>
+  <button type="button" class="btn ws-btn-role" id="btn-open-add-user">+ Add User</button>
+</div>
+
+{% if error %}
+  <div class="alert-box alert-error" role="alert" style="margin-bottom: 16px;">{{ error }}</div>
+{% endif %}
+{% if success %}
+  <div class="alert-box alert-success" role="status" style="margin-bottom: 16px;">{{ success }}</div>
+{% endif %}
+{% if generated_invite_url %}
+  <div class="alert-box alert-info" style="margin-bottom: 16px;">
+    <strong>Invitation Generated (Local Demo Workflow — Single-Use, 48h Expiry):</strong><br>
+    <div style="display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap;">
+      <code id="generated-invite-link" style="flex: 1; padding: 8px 10px; background: var(--ws-bg-main); border-radius: 6px; word-break: break-all;">{{ generated_invite_url }}</code>
+      <button type="button" class="btn btn-secondary" onclick="navigator.clipboard && navigator.clipboard.writeText(document.getElementById('generated-invite-link').textContent)">Copy Invitation Link</button>
+    </div>
+  </div>
+{% endif %}
+
+<!-- 4 Clickable Statistics Cards -->
+<div class="ws-stats-grid" style="grid-template-columns: repeat(4, 1fr);">
+  <a href="{{ url_for('dashboard.admin_users', tab=tab_token, tab_name='all') }}" class="ws-stat-card" style="display: flex; align-items: center; justify-content: space-between; border-color: rgba(34,211,238,0.45);">
+    <div>
+      <div class="ws-stat-label">Total Users</div>
+      <div class="ws-stat-value">{{ counts.total_users }}</div>
+    </div>
+    <span style="color: #22D3EE;" aria-hidden="true">
+      <svg viewBox="0 0 20 20" fill="none" width="24" height="24"><circle cx="8" cy="7" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M3 16C3 13.5 5.2 12 8 12C10.8 12 13 13.5 13 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="14.5" cy="8" r="2" stroke="currentColor" stroke-width="1.5"/></svg>
+    </span>
+  </a>
+  <a href="{{ url_for('dashboard.admin_users', tab=tab_token, tab_name='all', status='Active') }}" class="ws-stat-card" style="display: flex; align-items: center; justify-content: space-between;">
+    <div>
+      <div class="ws-stat-label">Active Users</div>
+      <div class="ws-stat-value" style="color: #10B981;">{{ counts.active_users }}</div>
+    </div>
+    <span style="color: #10B981;" aria-hidden="true">
+      <svg viewBox="0 0 20 20" fill="none" width="24" height="24"><circle cx="8" cy="7" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M3 16C3 13.5 5.2 12 8 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12 13.5L14 15.5L17.5 11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </span>
+  </a>
+  <a href="{{ url_for('dashboard.admin_users', tab=tab_token, tab_name='all', status='Pending') }}" class="ws-stat-card" style="display: flex; align-items: center; justify-content: space-between;">
+    <div>
+      <div class="ws-stat-label">Pending Approval</div>
+      <div class="ws-stat-value" style="color: #F59E0B;">{{ counts.pending_users }}</div>
+    </div>
+    <span style="color: #F59E0B;" aria-hidden="true">
+      <svg viewBox="0 0 20 20" fill="none" width="24" height="24"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.6"/><path d="M10 6V10L12.8 11.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </span>
+  </a>
+  <a href="{{ url_for('dashboard.admin_users', tab=tab_token, tab_name='all', status='Suspended') }}" class="ws-stat-card" style="display: flex; align-items: center; justify-content: space-between;">
+    <div>
+      <div class="ws-stat-label">Suspended Accounts</div>
+      <div class="ws-stat-value" style="color: #EF4444;">{{ counts.suspended_users }}</div>
+    </div>
+    <span style="color: #EF4444;" aria-hidden="true">
+      <svg viewBox="0 0 20 20" fill="none" width="24" height="24"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.6"/><path d="M8 7.5V12.5M12 7.5V12.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </span>
+  </a>
+</div>
+
+<!-- 5 Horizontal Navigation Tabs -->
+<div class="ws-panel" style="padding-top: 14px;">
+  <nav style="display: flex; gap: 22px; border-bottom: 1px solid var(--ws-border); margin-bottom: 18px; overflow-x: auto;" aria-label="User management tabs">
+    <a href="{{ url_for('dashboard.admin_users', tab=tab_token, tab_name='all') }}" style="padding: 10px 2px; font-size: 0.9rem; font-weight: 600; white-space: nowrap; border-bottom: 2px solid {{ '#22D3EE' if active_tab == 'all' else 'transparent' }}; color: {{ '#F8FAFC' if active_tab == 'all' else 'var(--ws-text-muted)' }};">
+      All Users
+    </a>
+    <a href="{{ url_for('dashboard.admin_users', tab=tab_token, tab_name='roles') }}" style="padding: 10px 2px; font-size: 0.9rem; font-weight: 600; white-space: nowrap; border-bottom: 2px solid {{ '#22D3EE' if active_tab == 'roles' else 'transparent' }}; color: {{ '#F8FAFC' if active_tab == 'roles' else 'var(--ws-text-muted)' }};">
+      Roles &amp; Permissions
+    </a>
+    <a href="{{ url_for('dashboard.admin_users', tab=tab_token, tab_name='wallets') }}" style="padding: 10px 2px; font-size: 0.9rem; font-weight: 600; white-space: nowrap; border-bottom: 2px solid {{ '#22D3EE' if active_tab == 'wallets' else 'transparent' }}; color: {{ '#F8FAFC' if active_tab == 'wallets' else 'var(--ws-text-muted)' }};">
+      Wallets
+      {% if wallet_change_requests %}
+        <span class="ws-nav-badge">{{ wallet_change_requests|length }}</span>
+      {% endif %}
+    </a>
+    <a href="{{ url_for('dashboard.admin_users', tab=tab_token, tab_name='sessions') }}" style="padding: 10px 2px; font-size: 0.9rem; font-weight: 600; white-space: nowrap; border-bottom: 2px solid {{ '#22D3EE' if active_tab == 'sessions' else 'transparent' }}; color: {{ '#F8FAFC' if active_tab == 'sessions' else 'var(--ws-text-muted)' }};">
+      Active Sessions
+      <span class="ws-nav-badge">{{ active_sessions_total }}</span>
+    </a>
+    <a href="{{ url_for('dashboard.admin_users', tab=tab_token, tab_name='history') }}" style="padding: 10px 2px; font-size: 0.9rem; font-weight: 600; white-space: nowrap; border-bottom: 2px solid {{ '#22D3EE' if active_tab == 'history' else 'transparent' }}; color: {{ '#F8FAFC' if active_tab == 'history' else 'var(--ws-text-muted)' }};">
+      Login History
+    </a>
+  </nav>
+
+  <!-- TAB 01: ALL USERS DIRECTORY -->
+  {% if active_tab == 'all' %}
+    <form method="GET" action="{{ url_for('dashboard.admin_users') }}" class="filter-bar" style="background: transparent; border: none; padding: 0; margin-bottom: 16px;">
+      <input type="hidden" name="tab" value="{{ tab_token }}">
+      <input type="hidden" name="tab_name" value="all">
+      <input type="text" name="q" value="{{ filters.q }}" class="form-control" style="max-width: 240px;" placeholder="Search name, ID, email, wallet...">
+      <select name="role" class="form-control" style="max-width: 170px;">
+        <option value="">All Roles</option>
+        <option value="Administrator" {% if filters.role == 'Administrator' %}selected{% endif %}>Administrator</option>
+        <option value="Investigator" {% if filters.role == 'Investigator' %}selected{% endif %}>Investigator</option>
+        <option value="Forensic Examiner" {% if filters.role == 'Forensic Examiner' %}selected{% endif %}>Forensic Examiner</option>
+        <option value="Reviewer" {% if filters.role == 'Reviewer' %}selected{% endif %}>Reviewer</option>
+      </select>
+      <select name="status" class="form-control" style="max-width: 160px;">
+        <option value="">All Statuses</option>
+        <option value="Active" {% if filters.status == 'Active' %}selected{% endif %}>Active</option>
+        <option value="Pending" {% if filters.status == 'Pending' %}selected{% endif %}>Pending</option>
+        <option value="Invited" {% if filters.status == 'Invited' %}selected{% endif %}>Invited</option>
+        <option value="Suspended" {% if filters.status == 'Suspended' %}selected{% endif %}>Suspended</option>
+        <option value="Rejected" {% if filters.status == 'Rejected' %}selected{% endif %}>Rejected</option>
+        <option value="Archived" {% if filters.status == 'Archived' %}selected{% endif %}>Archived</option>
+      </select>
+      <select name="wallet" class="form-control" style="max-width: 160px;">
+        <option value="">All Wallets</option>
+        <option value="Verified" {% if filters.wallet == 'Verified' %}selected{% endif %}>Verified</option>
+        <option value="Unverified" {% if filters.wallet == 'Unverified' %}selected{% endif %}>Not Connected</option>
+      </select>
+      <select name="per_page" class="form-control" style="max-width: 100px;">
+        <option value="10" {% if per_page == 10 %}selected{% endif %}>10 / pg</option>
+        <option value="25" {% if per_page == 25 %}selected{% endif %}>25 / pg</option>
+        <option value="50" {% if per_page == 50 %}selected{% endif %}>50 / pg</option>
+      </select>
+      <button type="submit" class="btn btn-secondary">Apply</button>
+      <a href="{{ url_for('dashboard.admin_users', tab=tab_token, tab_name='all') }}" class="btn btn-ghost">Reset</a>
+    </form>
+
+    <div class="table-card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Role</th>
+            <th>Wallet</th>
+            <th>Status</th>
+            <th>Sessions</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users_list %}
+            {% set u_role = u.assigned_role or u.requested_role %}
+            {% set parts = u.full_name.split() %}
+            {% set initials = (parts[0][0] ~ (parts[1][0] if parts|length > 1 else ''))|upper %}
+            <tr>
+              <td>
+                <div style="display: flex; align-items: center; gap: 11px;">
+                  {% set role_bg = '#2563EB' if 'Admin' in u_role else ('#10B981' if 'Investigator' in u_role else ('#06B6D4' if 'Examiner' in u_role else '#8B5CF6')) %}
+                  {{ render_avatar(u.profile_picture_path, u.full_name, size='table', bg_color=role_bg, user_id=u.id) }}
+                  <div>
+                    <a href="{{ url_for('dashboard.admin_user_profile', public_user_id=u.user_reference, tab=tab_token) }}" style="font-weight: 600; color: var(--ws-text-main);">{{ u.full_name }}</a>
+                    <div style="font-size: 0.78rem; color: var(--ws-text-muted);">{{ u.email }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span style="font-weight: 600; color: {{ '#60A5FA' if 'Admin' in u_role else ('#34D399' if 'Investigator' in u_role else ('#22D3EE' if 'Examiner' in u_role else '#A78BFA')) }};">
+                  {{ u_role }}
+                </span>
+              </td>
+              <td>
+                {% if u.wallet_verified_at %}
+                  <span class="status-pill status-active" style="font-size:0.72rem;">Personal Wallet Verified</span>
+                  <div style="font-family:var(--font-mono);font-size:0.74rem;color:#CBD5E1;margin-top:3px;">{{ u.display_wallet_address[:10] }}...{{ u.display_wallet_address[-6:] }}</div>
+                  <div style="font-size:0.72rem;color:#94A3B8;">Personal MetaMask &bull; EIP-4361</div>
+                {% elif u.demo_wallet_address %}
+                  <span class="badge badge-primary" style="font-size:0.72rem;">Demo Wallet Assigned</span>
+                  <div style="font-family:var(--font-mono);font-size:0.74rem;color:#22D3EE;margin-top:3px;">{{ u.demo_wallet_address[:10] }}...{{ u.demo_wallet_address[-6:] }}</div>
+                  <div style="font-size:0.72rem;color:#94A3B8;">{{ u.demo_wallet_type }} &bull; Ganache ({{ u.demo_chain_id }}) &bull; {{ demo_balances_map.get(u.demo_wallet_address|lower, 'Ganache Offline') }}</div>
+                {% else %}
+                  <span class="badge badge-secondary" style="font-size:0.72rem;">Wallet Not Linked</span>
+                {% endif %}
+              </td>
+              <td>
+                <span class="status-pill {% if u.account_status == 'Active' %}status-active{% elif u.account_status == 'Pending' %}status-pending{% elif u.account_status == 'Suspended' %}status-rejected{% else %}ws-stage-badge{% endif %}">
+                  {{ u.account_status }}
+                </span>
+              </td>
+              <td>{{ u.active_sessions_count }}</td>
+              <td>
+                <div class="ws-dropdown-wrap" style="display: inline-block;">
+                  <button type="button" class="btn btn-secondary js-manage-toggle" style="padding: 6px 12px; font-size: 0.8rem;">
+                    Manage &#9662;
+                  </button>
+                  <div class="ws-dropdown-panel ws-profile-panel js-manage-menu" style="width: 210px;" hidden>
+                    <ul class="ws-profile-menu">
+                      <li><a href="{{ url_for('dashboard.admin_user_profile', public_user_id=u.user_reference, tab=tab_token) }}">View Profile</a></li>
+                      <li><a href="{{ url_for('dashboard.admin_user_profile', public_user_id=u.user_reference, tab=tab_token) }}#edit-user">Edit User</a></li>
+                      <li><a href="{{ url_for('dashboard.admin_user_profile', public_user_id=u.user_reference, tab=tab_token) }}#change-role">Change Role</a></li>
+                      <li><a href="{{ url_for('dashboard.admin_user_profile', public_user_id=u.user_reference, tab=tab_token) }}#wallet">View Wallet</a></li>
+                      {% if u_role != 'Administrator' and u.account_status == 'Active' and not u.wallet_verified_at %}
+                        {% if u.demo_wallet_address %}
+                          <li>
+                            <button type="button" class="ws-menu-btn js-open-demo-wallet" data-user-id="{{ u.id }}" data-user-name="{{ u.full_name }}" data-user-role="{{ u_role }}" data-current-demo="{{ u.demo_wallet_address }}">
+                              Change Demo Wallet
+                            </button>
+                          </li>
+                          <li>
+                            <button type="button" class="ws-menu-btn ws-menu-btn-danger js-remove-demo-wallet" data-user-id="{{ u.id }}" data-user-name="{{ u.full_name }}">
+                              Remove Demo Wallet
+                            </button>
+                          </li>
+                        {% else %}
+                          <li>
+                            <button type="button" class="ws-menu-btn js-open-demo-wallet" data-user-id="{{ u.id }}" data-user-name="{{ u.full_name }}" data-user-role="{{ u_role }}" data-current-demo="">
+                              Assign Demo Wallet
+                            </button>
+                          </li>
+                        {% endif %}
+                        <li><a href="{{ url_for('dashboard.admin_user_profile', public_user_id=u.user_reference, tab=tab_token) }}#wallet">Connect Personal MetaMask Wallet</a></li>
+                      {% endif %}
+                      <li><a href="{{ url_for('dashboard.admin_user_profile', public_user_id=u.user_reference, tab=tab_token) }}#security">Security &amp; Sessions</a></li>
+                      {% if u.account_status == 'Pending' %}
+                        <li><a href="{{ url_for('dashboard.admin_review_request', target_user_id=u.id, tab=tab_token) }}">Review Registration</a></li>
+                      {% endif %}
+                      {% if u.account_status == 'Invited' %}
+                        <li>
+                          <form method="POST" action="{{ url_for('dashboard.admin_reissue_invite', target_user_id=u.id, tab=tab_token) }}">
+                            <input type="hidden" name="tab_token" value="{{ tab_token }}">
+                            <button type="submit" class="ws-menu-btn">Reissue Invitation</button>
+                          </form>
+                        </li>
+                        <li>
+                          <form method="POST" action="{{ url_for('dashboard.admin_revoke_invite', target_user_id=u.id, tab=tab_token) }}">
+                            <input type="hidden" name="tab_token" value="{{ tab_token }}">
+                            <button type="submit" class="ws-menu-btn ws-menu-btn-danger">Revoke Invitation</button>
+                          </form>
+                        </li>
+                      {% endif %}
+                      {% if u.account_status == 'Active' and u.id != user.id %}
+                        <li>
+                          <button type="button" class="ws-menu-btn ws-menu-btn-danger js-open-suspend" data-user-id="{{ u.id }}" data-user-name="{{ u.full_name }}" data-user-role="{{ u_role }}" data-sessions="{{ u.active_sessions_count }}">
+                            Suspend Account
+                          </button>
+                        </li>
+                      {% elif u.account_status in ('Suspended', 'Archived') %}
+                        <li>
+                          <button type="button" class="ws-menu-btn js-open-reactivate" data-user-id="{{ u.id }}" data-user-name="{{ u.full_name }}" data-prev-reason="{{ u.suspension_reason or u.archive_reason or 'Administrative decision' }}">
+                            Reactivate Account
+                          </button>
+                        </li>
+                      {% endif %}
+                    </ul>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="6" style="text-align: center; color: var(--ws-text-muted); padding: 28px;">No users match the selected filters.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin-top: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <span style="font-size: 0.84rem; color: var(--ws-text-muted);">Showing {{ users_list|length }} of {{ total_users_filtered }} users</span>
+      <div style="display: flex; gap: 6px;">
+        {% for p in range(1, total_pages + 1) %}
+          <a href="{{ url_for('dashboard.admin_users', tab=tab_token, tab_name='all', page=p, q=filters.q, role=filters.role, status=filters.status, per_page=per_page) }}" class="btn {% if p == page %}ws-btn-role{% else %}btn-ghost{% endif %}" style="padding: 5px 11px; font-size: 0.8rem;">{{ p }}</a>
+        {% endfor %}
+      </div>
+    </div>
+
+  <!-- TAB 02: ROLES & PERMISSIONS -->
+  {% elif active_tab == 'roles' %}
+    <div class="ws-stats-grid" style="grid-template-columns: repeat(4, 1fr);">
+      {% for rc in role_cards %}
+        <div class="ws-stat-card">
+          <div class="ws-stat-label" style="color: {{ rc.accent }};">{{ rc.name }}</div>
+          <div class="ws-stat-value">{{ rc.user_count }} <span style="font-size: 0.85rem; color: var(--ws-text-muted);">users</span></div>
+          <div class="ws-stat-hint">{{ rc.perm_count }} permissions &bull; {{ rc.desc }}</div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="table-card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Permission</th>
+            <th>Administrator</th>
+            <th>Investigator</th>
+            <th>Forensic Examiner</th>
+            <th>Reviewer</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in permission_matrix %}
+            <tr>
+              <td><code>{{ row.permission }}</code></td>
+              <td>{% if row.admin %}<span class="status-pill status-active">Allowed</span>{% else %}<span style="color: #64748B;">Denied</span>{% endif %}</td>
+              <td>{% if row.investigator %}<span class="status-pill status-active">Allowed</span>{% else %}<span style="color: #64748B;">Denied</span>{% endif %}</td>
+              <td>{% if row.examiner %}<span class="status-pill status-active">Allowed</span>{% else %}<span style="color: #64748B;">Denied</span>{% endif %}</td>
+              <td>{% if row.reviewer %}<span class="status-pill status-active">Allowed</span>{% else %}<span style="color: #64748B;">Denied</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  <!-- TAB 03: WALLETS DIRECTORY & CHANGE REQUESTS -->
+  {% elif active_tab == 'wallets' %}
+    {% if wallet_change_requests %}
+      <h2 class="ws-panel-title" style="margin-bottom: 12px;">Pending Wallet Replacement Requests</h2>
+      <div class="table-card" style="margin-bottom: 22px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Request Ref</th>
+              <th>User</th>
+              <th>Existing Wallet</th>
+              <th>Proposed Wallet</th>
+              <th>Reason</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for wcr in wallet_change_requests %}
+              <tr>
+                <td style="font-family: var(--font-mono);">{{ wcr.request_ref }}</td>
+                <td>{{ wcr.user_name }}</td>
+                <td style="font-family: var(--font-mono);">{{ wcr.existing_wallet_address or 'None' }}</td>
+                <td style="font-family: var(--font-mono); color: var(--accent-cyan);">{{ wcr.proposed_wallet_address }}</td>
+                <td>{{ wcr.reason }}</td>
+                <td>
+                  <form method="POST" action="{{ url_for('dashboard.admin_decide_wallet_change', req_id=wcr.id, tab=tab_token) }}" style="display:inline-flex; gap:6px;">
+                    <input type="hidden" name="tab_token" value="{{ tab_token }}">
+                    <button type="submit" name="decision" value="Approved" class="btn ws-btn-role" style="padding: 5px 10px; font-size: 0.78rem;">Approve</button>
+                    <button type="submit" name="decision" value="Rejected" class="btn btn-ghost" style="padding: 5px 10px; font-size: 0.78rem; color: #FCA5A5;">Reject</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+    <div class="table-card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Role</th>
+            <th>Wallet Address</th>
+            <th>Provider</th>
+            <th>Status</th>
+            <th>Verified At</th>
+            <th>Copy</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for w in wallets_list %}
+            <tr>
+              <td><a href="{{ url_for('dashboard.admin_user_profile', public_user_id=w.user_reference, tab=tab_token) }}">{{ w.full_name }}</a></td>
+              <td>{{ w.assigned_role or w.requested_role }}</td>
+              <td style="font-family: var(--font-mono); color: var(--accent-cyan);">{{ w.display_wallet_address }}</td>
+              <td>{{ w.wallet_provider }} ({{ w.verification_method }})</td>
+              <td><span class="status-pill {% if w.wallet_status == 'Active' %}status-active{% else %}status-rejected{% endif %}">{{ w.wallet_status }}</span></td>
+              <td>{{ w.verified_at[:16].replace('T', ' ') }}</td>
+              <td><button type="button" class="btn btn-ghost" style="padding: 5px 10px; font-size: 0.78rem;" onclick="navigator.clipboard && navigator.clipboard.writeText('{{ w.display_wallet_address }}')">Copy</button></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" style="text-align: center; color: var(--ws-text-muted); padding: 24px;">No wallets linked yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  <!-- TAB 04: ACTIVE SESSIONS -->
+  {% elif active_tab == 'sessions' %}
+    <div class="table-card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Role</th>
+            <th>Safe Ref</th>
+            <th>Browser / Device</th>
+            <th>Login Time</th>
+            <th>Last Activity</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in sessions_list %}
+            <tr>
+              <td><strong>{{ s.full_name }}</strong><br><small style="color: var(--ws-text-muted);">{{ s.email }}</small></td>
+              <td>{{ s.role }}</td>
+              <td style="font-family: var(--font-mono);">tab_{{ s.session_token[:6] }}...</td>
+              <td>{{ s.browser_info }} / {{ s.device_type }}</td>
+              <td>{{ s.created_at[:16].replace('T', ' ') }}</td>
+              <td>{{ (s.last_activity_at or s.created_at)[:16].replace('T', ' ') }}</td>
+              <td>
+                {% if s.session_token == tab_token %}
+                  <span class="status-pill status-active">Current Session</span>
+                {% elif s.revoked_at %}
+                  <span class="status-pill status-rejected">Revoked</span>
+                {% else %}
+                  <span class="status-pill status-active">Active</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if not s.revoked_at and s.session_token != tab_token %}
+                  <form method="POST" action="{{ url_for('dashboard.admin_revoke_session', session_id=s.id, tab=tab_token) }}" style="display:inline;">
+                    <input type="hidden" name="tab_token" value="{{ tab_token }}">
+                    <button type="submit" class="btn btn-ghost" style="padding: 5px 10px; font-size: 0.78rem; color: #FCA5A5;">Revoke</button>
+                  </form>
+                {% else %}
+                  <span style="color: var(--ws-text-muted);">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  <!-- TAB 05: LOGIN HISTORY -->
+  {% elif active_tab == 'history' %}
+    <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
+      <a href="{{ url_for('dashboard.admin_login_history_export', tab=tab_token) }}" class="btn btn-secondary">Export Login History CSV</a>
+    </div>
+    <div class="table-card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Event ID</th>
+            <th>User</th>
+            <th>Role</th>
+            <th>Event Type</th>
+            <th>Browser / Device</th>
+            <th>Login Time (UTC)</th>
+            <th>Logout Time</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for lh in login_history_rows %}
+            <tr>
+              <td style="font-family: var(--font-mono); color: var(--accent-cyan);">{{ lh.event_id }}</td>
+              <td>{{ lh.user_name }}</td>
+              <td>{{ lh.user_role }}</td>
+              <td>{{ lh.event_type }}</td>
+              <td>{{ lh.browser_info }} / {{ lh.device_type }}</td>
+              <td>{{ lh.login_at[:19].replace('T', ' ') }}</td>
+              <td>{{ lh.logout_at[:19].replace('T', ' ') if lh.logout_at else '—' }}</td>
+              <td><span class="status-pill {% if lh.result == 'Success' %}status-active{% else %}status-rejected{% endif %}">{{ lh.result }}</span></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="8" style="text-align: center; color: var(--ws-text-muted); padding: 24px;">No login history events recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+
+<!-- ADD USER MODAL -->
+<div class="ws-modal-backdrop" id="modal-add-user" role="dialog" aria-modal="true" hidden>
+  <div class="ws-modal-card" style="max-width: 560px;">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <h2 class="ws-modal-title">Add New User (Invitation)</h2>
+      <button type="button" class="btn btn-ghost js-close-modal">Cancel</button>
+    </div>
+    <form method="POST" action="{{ url_for('dashboard.admin_invite_user', tab=tab_token) }}" class="auth-form" style="margin-top: 14px;">
+      <input type="hidden" name="tab_token" value="{{ tab_token }}">
+      <div class="form-row-2">
+        <div class="form-group"><label class="form-label">Full Name</label><input type="text" name="full_name" class="form-control" required></div>
+        <div class="form-group"><label class="form-label">Official Email</label><input type="email" name="email" class="form-control" required></div>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group"><label class="form-label">Department</label><input type="text" name="department" class="form-control" required></div>
+        <div class="form-group">
+          <label class="form-label">Assigned Role</label>
+          <select name="assigned_role" class="form-control" required>
+            {% for r in allowed_roles %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group"><label class="form-label">Employee / University ID</label><input type="text" name="employee_id" class="form-control"></div>
+        <div class="form-group"><label class="form-label">Designation (Optional)</label><input type="text" name="designation" class="form-control"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Phone Number (Optional)</label><input type="text" name="phone" class="form-control"></div>
+      <button type="submit" class="btn ws-btn-role btn-full">Create Single-Use Invitation</button>
+    </form>
+  </div>
+</div>
+
+<!-- SUSPEND MODAL -->
+<div class="ws-modal-backdrop" id="modal-suspend-user" role="dialog" aria-modal="true" hidden>
+  <div class="ws-modal-card">
+    <h2 class="ws-modal-title">Suspend Account</h2>
+    <p class="ws-modal-body" id="susp-summary"></p>
+    <form method="POST" id="form-suspend-user" class="auth-form" style="margin-top: 12px;">
+      <input type="hidden" name="tab_token" value="{{ tab_token }}">
+      <div class="form-group">
+        <label class="form-label">Suspension Category</label>
+        <select name="category" class="form-control" required>
+          <option value="Unauthorized Activity">Unauthorized Activity</option>
+          <option value="Policy Violation">Policy Violation</option>
+          <option value="Temporary Restriction">Temporary Restriction</option>
+          <option value="Department Transfer">Department Transfer</option>
+          <option value="Investigation Under Review">Investigation Under Review</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Written Explanation (Required)</label><input type="text" name="reason" class="form-control" required></div>
+      <div class="ws-modal-actions">
+        <button type="button" class="btn btn-ghost js-close-modal">Cancel</button>
+        <button type="submit" class="btn btn-ghost" style="border-color: rgba(239,68,68,0.5); color: #FCA5A5;">Confirm Suspension</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- REACTIVATE MODAL -->
+<div class="ws-modal-backdrop" id="modal-reactivate-user" role="dialog" aria-modal="true" hidden>
+  <div class="ws-modal-card">
+    <h2 class="ws-modal-title">Reactivate Account</h2>
+    <p class="ws-modal-body" id="react-summary"></p>
+    <form method="POST" id="form-reactivate-user" class="auth-form" style="margin-top: 12px;">
+      <input type="hidden" name="tab_token" value="{{ tab_token }}">
+      <div class="form-group"><label class="form-label">Documented Reactivation Reason</label><input type="text" name="reason" class="form-control" required></div>
+      <div class="ws-modal-actions">
+        <button type="button" class="btn btn-ghost js-close-modal">Cancel</button>
+        <button type="submit" class="btn ws-btn-role">Reactivate Account</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const addBtn = document.getElementById('btn-open-add-user');
+  const addModal = document.getElementById('modal-add-user');
+  if (addBtn && addModal) {
+    addBtn.addEventListener('click', function () { addModal.hidden = false; });
+  }
+
+  document.querySelectorAll('.js-close-modal').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const m = btn.closest('.ws-modal-backdrop');
+      if (m) m.hidden = true;
+    });
+  });
+
+  document.querySelectorAll('.js-manage-toggle').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      const menu = btn.parentElement.querySelector('.js-manage-menu');
+      document.querySelectorAll('.js-manage-menu').forEach(function (m) { if (m !== menu) m.hidden = true; });
+      if (menu) menu.hidden = !menu.hidden;
+    });
+  });
+
+  document.addEventListener('click', function () {
+    document.querySelectorAll('.js-manage-menu').forEach(function (m) { m.hidden = true; });
+  });
+
+  document.querySelectorAll('.js-open-suspend').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const uid = btn.getAttribute('data-user-id');
+      document.getElementById('susp-summary').textContent =
+        'Suspending ' + btn.getAttribute('data-user-name') + ' (' + btn.getAttribute('data-user-role') +
+        ') will immediately revoke ' + btn.getAttribute('data-sessions') + ' active session(s) and block login.';
+      document.getElementById('form-suspend-user').action = '/admin/users/' + uid + '/suspend?tab={{ tab_token }}';
+      document.getElementById('modal-suspend-user').hidden = false;
+    });
+  });
+
+  document.querySelectorAll('.js-open-reactivate').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const uid = btn.getAttribute('data-user-id');
+      document.getElementById('react-summary').textContent =
+        'Reactivate ' + btn.getAttribute('data-user-name') + '. Previous reason: ' + btn.getAttribute('data-prev-reason');
+      document.getElementById('form-reactivate-user').action = '/admin/users/' + uid + '/reactivate?tab={{ tab_token }}';
+      document.getElementById('modal-reactivate-user').hidden = false;
+    });
+  });
+
+  // Demo Wallet Assignment Modal Helpers
+  document.querySelectorAll('.js-open-demo-wallet').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      const uid = btn.getAttribute('data-user-id');
+      const uname = btn.getAttribute('data-user-name');
+      const urole = btn.getAttribute('data-user-role');
+      const cur = btn.getAttribute('data-current-demo') || '';
+      const modal = document.getElementById('modal-demo-wallet');
+      const sel = document.getElementById('dw-account-select');
+      const sum = document.getElementById('dw-summary');
+      const err = document.getElementById('dw-error');
+      document.getElementById('dw-target-uid').value = uid;
+      sum.textContent = `Assign a temporary local Ganache (Chain ID 1337) account to ${uname} (${urole}).`;
+      err.style.display = 'none';
+      sel.innerHTML = '<option value="">Loading live Ganache accounts...</option>';
+      modal.hidden = false;
+      try {
+        const resp = await fetch('/api/admin/users/demo-wallets/ganache-accounts?tab={{ tab_token }}');
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error(data.error || 'Failed to load Ganache accounts.');
+        sel.innerHTML = data.accounts.map((a) => {
+          const disabled = a.is_reserved && a.address.toLowerCase() !== cur.toLowerCase() ? 'disabled' : '';
+          const note = a.is_reserved ? ` [${a.reserved_reason}]` : ' [Available]';
+          const selected = a.address.toLowerCase() === cur.toLowerCase() ? 'selected' : '';
+          return `<option value="${a.address}" ${disabled} ${selected}>Index ${a.index}: ${a.address} (${parseFloat(a.balance_eth).toFixed(2)} ETH)${note}</option>`;
+        }).join('');
+      } catch (e) {
+        err.style.display = 'block';
+        err.textContent = e.message;
+      }
+    });
+  });
+
+  const dwSaveBtn = document.getElementById('dw-save-btn');
+  if (dwSaveBtn) {
+    dwSaveBtn.addEventListener('click', async function () {
+      const uid = document.getElementById('dw-target-uid').value;
+      const addr = document.getElementById('dw-account-select').value;
+      const err = document.getElementById('dw-error');
+      err.style.display = 'none';
+      try {
+        const resp = await fetch(`/api/admin/users/${uid}/demo-wallet/assign?tab={{ tab_token }}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ wallet_address: addr }),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error(data.error || 'Assignment failed.');
+        window.location.reload();
+      } catch (e) {
+        err.style.display = 'block';
+        err.textContent = e.message;
+      }
+    });
+  }
+
+  document.querySelectorAll('.js-remove-demo-wallet').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      const uid = btn.getAttribute('data-user-id');
+      const uname = btn.getAttribute('data-user-name');
+      if (!window.confirm(`Remove temporary Ganache demo wallet for ${uname}?`)) return;
+      const resp = await fetch(`/api/admin/users/${uid}/demo-wallet/remove?tab={{ tab_token }}`, { method: 'POST' });
+      const data = await resp.json();
+      if (resp.ok && data.ok) window.location.reload();
+      else window.alert(data.error || 'Failed to remove demo wallet.');
+    });
+  });
+})();
+</script>
+
+<!-- Demo Wallet Assignment Modal -->
+<div class="ws-modal-backdrop" id="modal-demo-wallet" hidden>
+  <div class="ws-modal-card" style="max-width:520px;">
+    <h2 class="ws-modal-title">Assign Ganache Demo Wallet (Local Testing Only)</h2>
+    <p class="ws-modal-body" id="dw-summary"></p>
+    <input type="hidden" id="dw-target-uid">
+    <div class="form-group" style="margin:10px 0;">
+      <label class="form-label">Select Unused Ganache Account (Chain ID 1337)</label>
+      <select id="dw-account-select" class="form-control"></select>
+    </div>
+    <div id="dw-error" class="alert-box alert-error" style="display:none;margin-bottom:10px;"></div>
+    <div class="ws-modal-actions">
+      <button type="button" class="btn btn-ghost" onclick="document.getElementById('modal-demo-wallet').hidden=true">Cancel</button>
+      <button type="button" class="btn ws-btn-role" id="dw-save-btn">Assign Demo Wallet</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

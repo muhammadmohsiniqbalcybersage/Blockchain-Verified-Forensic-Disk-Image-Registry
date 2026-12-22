@@ -1,0 +1,230 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px;">
+  <div>
+    <h1 class="ws-page-title">Three-Way Forensic Integrity Verification</h1>
+    <p class="ws-page-subtitle">Independently verify Protected Original Baselines, Freshly Recalculated E01/DD Hashes, and Direct On-Chain Commitments.</p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    {% if iv.role in ('examiner', 'reviewer', 'admin') %}
+      <button type="button" id="iv-demo-valid" class="btn btn-ghost" style="font-size:0.78rem;">Demo: Valid</button>
+      <button type="button" id="iv-demo-mismatch" class="btn btn-ghost" style="font-size:0.78rem;">Demo: 1-Byte Mismatch</button>
+      <button type="button" id="iv-demo-unavail" class="btn btn-ghost" style="font-size:0.78rem;">Demo: RPC Unavailable</button>
+      <a href="?tab={{ tab_token }}&vtab=new" class="btn ws-btn-role">+ Start Verification</a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- 6 Live Statistics Cards -->
+<div class="ws-stats-grid" style="grid-template-columns:repeat(auto-fit, minmax(160px, 1fr));">
+  <div class="ws-stat-card accent-cyan"><div class="ws-stat-top"><span class="ws-stat-label">Registered Evidence</span></div><div class="ws-stat-value">{{ iv.stats.total_evidence }}</div></div>
+  <div class="ws-stat-card accent-green"><div class="ws-stat-top"><span class="ws-stat-label">Verified Evidence</span></div><div class="ws-stat-value">{{ iv.stats.verified }}</div></div>
+  <div class="ws-stat-card accent-blue"><div class="ws-stat-top"><span class="ws-stat-label">Pending Verification</span></div><div class="ws-stat-value">{{ iv.stats.pending }}</div></div>
+  <div class="ws-stat-card accent-red"><div class="ws-stat-top"><span class="ws-stat-label">Integrity Mismatches</span></div><div class="ws-stat-value">{{ iv.stats.mismatches }}</div></div>
+  <div class="ws-stat-card accent-red"><div class="ws-stat-top"><span class="ws-stat-label">Blockchain Failures</span></div><div class="ws-stat-value">{{ iv.stats.bc_failures }}</div></div>
+  <div class="ws-stat-card accent-amber"><div class="ws-stat-top"><span class="ws-stat-label">Inconclusive</span></div><div class="ws-stat-value">{{ iv.stats.incomplete }}</div></div>
+</div>
+
+<!-- 6 Horizontal Tabs -->
+<div class="ws-tabs" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px;">
+  {% for k, lbl in [
+    ('overview', 'Verification Overview'),
+    ('new', 'New Verification'),
+    ('comparison', 'Three-Way Comparison'),
+    ('history', 'Verification History'),
+    ('incidents', 'Integrity Incidents'),
+    ('reports', 'Verification Reports')
+  ] %}
+    <a href="?tab={{ tab_token }}&vtab={{ k }}" class="btn {% if vtab == k %}ws-btn-role{% else %}btn-ghost{% endif %}" style="padding:5px 12px; font-size:0.8rem;">{{ lbl }}</a>
+  {% endfor %}
+</div>
+
+<div id="iv-root" data-tab-token="{{ tab_token }}" data-role="{{ iv.role }}"></div>
+<div id="iv-alert-box" class="alert-box" hidden style="margin-bottom:16px;"></div>
+
+{% if vtab == 'overview' or vtab == 'comparison' %}
+  {% set lv = iv.latest_ver %}
+  {% if lv %}
+    <!-- Prominent Final Verification Result Banner -->
+    {% set is_ok = lv.overall_result == 'INTEGRITY_VERIFIED' %}
+    {% set is_bad = lv.overall_result in ('FILE_INTEGRITY_MISMATCH', 'BASELINE_COMMITMENT_MISMATCH', 'BLOCKCHAIN_PROOF_INVALID', 'BLOCKCHAIN_PROOF_NOT_FOUND') %}
+    <section class="ws-panel" style="border-color:{{ '#10B981' if is_ok else ('#EF4444' if is_bad else '#F59E0B') }};">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div>
+          <span class="status-pill {% if is_ok %}status-active{% elif is_bad %}status-rejected{% else %}status-pending{% endif %}" style="font-size:0.82rem; font-weight:700;">{{ lv.overall_result }}</span>
+          <h2 class="ws-panel-title" style="margin-top:6px;">{{ lv.verification_ref }} &bull; {{ lv.ev_code }} ({{ lv.case_id }})</h2>
+          <p class="ws-panel-subtitle" style="margin:4px 0 0;">{{ lv.result_summary }}</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary iv-gen-report-btn" data-vref="{{ lv.verification_ref }}">Generate Verification PDF</button>
+          {% if lv.block_number %}
+            <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='visualizer', net=lv.network, block=lv.block_number, tx=lv.tx_hash) }}" class="btn btn-ghost">View on Blockchain</a>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    <!-- Three Connected Source Cards -->
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px; margin-bottom:18px;">
+      <section class="ws-panel" style="margin-bottom:0; border-top:3px solid #2563EB;">
+        <h3 class="ws-panel-title" style="margin-bottom:8px;">01. Original Baseline</h3>
+        <div style="font-size:0.8rem; color:var(--ws-text-muted); word-break:break-all;">
+          <div><strong>Scope:</strong> {{ lv.original_scope }} &bull; <strong>Schema:</strong> FR_EVIDENCE_V1</div>
+          <div><strong>Algorithms:</strong> {% if lv.original_sha256 and lv.original_sha512 %}SHA-256 + SHA-512{% elif lv.original_sha256 %}SHA-256 Only{% elif lv.original_sha512 %}SHA-512 Only{% else %}None{% endif %}</div>
+          <div><strong>Size:</strong> {{ lv.original_size }} bytes</div>
+          <div style="margin-top:6px;"><strong>SHA-256:</strong><br><code>{{ lv.original_sha256 if lv.original_sha256 else 'Not Selected' }}</code></div>
+          <div style="margin-top:4px;"><strong>SHA-512:</strong><br><code>{{ lv.original_sha512 if lv.original_sha512 else 'Not Selected' }}</code></div>
+          <div style="margin-top:4px;"><strong>Commitment:</strong><br><code style="color:#22D3EE;">{{ lv.original_commitment or '—' }}</code></div>
+        </div>
+      </section>
+
+      <section class="ws-panel" style="margin-bottom:0; border-top:3px solid #06B6D4;">
+        <h3 class="ws-panel-title" style="margin-bottom:8px;">02. Recalculated Evidence</h3>
+        <div style="font-size:0.8rem; color:var(--ws-text-muted); word-break:break-all;">
+          <div><strong>Mode:</strong> {{ lv.mode }}{% if lv.is_copy_verification %} (Copy: {{ lv.copy_filename }}){% endif %}</div>
+          <div><strong>Algorithms:</strong> SHA-256 + SHA-512</div>
+          <div><strong>Size:</strong> {{ lv.recalculated_size }} bytes &bull; <strong>Duration:</strong> {{ lv.duration_ms }} ms</div>
+          <div style="margin-top:6px;"><strong>SHA-256:</strong><br><code>{{ lv.recalculated_sha256 or '—' }}</code></div>
+          <div style="margin-top:4px;"><strong>SHA-512:{% if not lv.original_sha512 %} <span style="color:#94A3B8;font-weight:400;">(Supplementary)</span>{% endif %}</strong><br><code>{{ lv.recalculated_sha512 or '—' }}</code></div>
+          <div style="margin-top:4px;"><strong>Commitment:</strong><br><code style="color:#22D3EE;">{{ lv.recalculated_commitment or '—' }}</code></div>
+        </div>
+      </section>
+
+      <section class="ws-panel" style="margin-bottom:0; border-top:3px solid #8B5CF6;">
+        <h3 class="ws-panel-title" style="margin-bottom:8px;">03. On-Chain Proof ({{ lv.network|upper }})</h3>
+        <div style="font-size:0.8rem; color:var(--ws-text-muted); word-break:break-all;">
+          <div><strong>Chain ID:</strong> {{ lv.chain_id or '—' }} &bull; <strong>Block:</strong> {{ '#' ~ lv.block_number if lv.block_number else '—' }}</div>
+          <div><strong>Confirmations:</strong> {{ lv.confirmation_count or 0 }}</div>
+          <div style="margin-top:6px;"><strong>Contract:</strong><br><code>{{ lv.contract_address or '—' }}</code></div>
+          <div style="margin-top:4px;"><strong>Tx Hash:</strong><br><code>{{ lv.tx_hash or '—' }}</code></div>
+          <div style="margin-top:4px;"><strong>On-Chain Commitment:</strong><br><code style="color:#22D3EE;">{{ lv.on_chain_commitment or '—' }}</code></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 10 Individual Checks (A-J) -->
+    <section class="ws-panel">
+      <h3 class="ws-panel-title" style="margin-bottom:10px;">Three-Way Cryptographic &amp; Blockchain Checks (A&ndash;J)</h3>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px;">
+        {% for k, chk in lv.checks.items() %}
+          <div style="padding:10px; background:#0A1428; border:1px solid #263A59; border-radius:8px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div>
+              <div style="font-size:0.82rem; font-weight:600;">{{ chk.id }}. {{ chk.label }}</div>
+              <div style="font-size:0.74rem; color:var(--ws-text-muted);">{{ chk.detail }}</div>
+            </div>
+            <span class="status-pill {% if chk.status == 'PASSED' %}status-active{% elif chk.status == 'FAILED' %}status-rejected{% elif chk.status == 'ALGORITHM_NOT_SELECTED' %}ws-stage-badge{% else %}status-pending{% endif %}" style="font-size:0.72rem;">{{ 'NOT SELECTED' if chk.status == 'ALGORITHM_NOT_SELECTED' else chk.status }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- Reusable Verification Timeline -->
+    {% set vt = iv.vt %}
+    {% set vt_scope_case_id = iv.selected_ev.case_id if iv.selected_ev else '' %}
+    {% set vt_scope_ev_id = iv.selected_ev.evidence_id if iv.selected_ev else '' %}
+    {% include 'components/verification_timeline.html' %}
+  {% else %}
+    <section class="ws-panel"><div class="ws-empty-mini">No three-way verifications recorded yet. Start a verification or run a Demo Scenario.</div></section>
+  {% endif %}
+
+{% elif vtab == 'new' %}
+  <section class="ws-panel">
+    <h2 class="ws-panel-title" style="margin-bottom:8px;">New Three-Way Integrity Verification</h2>
+    <p class="ws-panel-subtitle" style="margin-bottom:16px;">Select authorized evidence, verification mode, and blockchain network. File bytes are streamed read-only using Python <code>hashlib</code>.</p>
+    {% if iv.evidence_list %}
+      <form id="iv-run-form" style="display:grid; gap:14px; max-width:680px;">
+        <div class="form-group">
+          <label class="form-label">Select Registered Evidence</label>
+          <select id="iv-ev-select" class="form-control">
+            {% for e in iv.evidence_list %}
+              <option value="{{ e.id }}" {% if iv.selected_ev and e.id == iv.selected_ev.id %}selected{% endif %}>{{ e.evidence_id }} &bull; {{ e.filename }} ({{ e.case_id }} &bull; {{ e.evidence_format }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Verification Mode</label>
+          <select id="iv-mode-select" class="form-control">
+            {% for mk, ml in iv.modes %}
+              <option value="{{ mk }}" {% if mk == 'MODE_04_THREE_WAY' %}selected{% endif %}>{{ ml }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Blockchain Network</label>
+          <select id="iv-net-select" class="form-control">
+            <option value="ganache">Ganache Local (Chain ID 1337)</option>
+            <option value="sepolia">Ethereum Sepolia (Chain ID 11155111)</option>
+          </select>
+        </div>
+        <div class="form-group" id="iv-copy-group" hidden>
+          <label class="form-label">Independent E01/DD Copy File</label>
+          <input type="file" id="iv-copy-file" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Verification Purpose</label>
+          <input type="text" id="iv-purpose" class="form-control" value="Routine Three-Way Integrity Verification">
+        </div>
+        <label class="form-checkbox-row">
+          <input type="checkbox" id="iv-confirm-chk">
+          <span>I confirm read-only streaming verification of the selected forensic evidence.</span>
+        </label>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="submit" id="iv-start-btn" class="btn ws-btn-role">Execute Verification</button>
+          <button type="button" id="iv-cancel-btn" class="btn btn-ghost" hidden>Cancel Processing</button>
+        </div>
+      </form>
+      <div id="iv-progress-box" hidden style="margin-top:16px; padding:14px; background:#0A1428; border:1px solid #263A59; border-radius:10px; font-size:0.84rem;"></div>
+      <div id="iv-live-result" hidden style="margin-top:16px;"></div>
+    {% else %}
+      <div class="ws-empty-mini">No authorized evidence records found for your role.</div>
+    {% endif %}
+  </section>
+
+{% elif vtab == 'history' %}
+  {% set vt = iv.vt %}
+  {% set vt_scope_case_id = '' %}
+  {% set vt_scope_ev_id = '' %}
+  {% include 'components/verification_timeline.html' %}
+
+{% elif vtab == 'incidents' %}
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Incident Ref</th><th>Evidence / Case</th><th>Severity</th><th>Summary</th><th>Status</th><th>Detected At</th></tr></thead>
+      <tbody>
+        {% for inc in iv.incidents %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#EF4444;">{{ inc.incident_ref }}</td>
+            <td>{{ inc.ev_code }} ({{ inc.case_id }})</td>
+            <td><span class="status-pill status-rejected">{{ inc.severity }}</span></td>
+            <td style="font-size:0.82rem;">{{ inc.finding_summary }}</td>
+            <td><span class="status-pill status-pending">{{ inc.status }}</span></td>
+            <td style="font-size:0.78rem;">{{ inc.detected_at[:19] }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No integrity incidents detected.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+{% elif vtab == 'reports' %}
+  <section class="ws-panel">
+    <h2 class="ws-panel-title" style="margin-bottom:8px;">Forensic Verification Reports</h2>
+    <p class="ws-panel-subtitle" style="margin-bottom:14px;">Generate A4 PDF Three-Way Integrity Verification Reports with QR verification references.</p>
+    {% for h in iv.history[:10] %}
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--ws-border); gap:10px;">
+        <div><strong>{{ h.verification_ref }}</strong> &bull; {{ h.ev_code }} &bull; <span class="status-pill {% if h.overall_result == 'INTEGRITY_VERIFIED' %}status-active{% else %}status-pending{% endif %}">{{ h.overall_result }}</span></div>
+        <button type="button" class="btn ws-btn-role iv-gen-report-btn" data-vref="{{ h.verification_ref }}" style="padding:5px 12px; font-size:0.78rem;">Generate Verification PDF</button>
+      </div>
+    {% else %}
+      <div class="ws-empty-mini">Run a verification first to generate a Verification Report.</div>
+    {% endfor %}
+  </section>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/integrity_verification.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/verification_timeline.js') }}" defer></script>
+{% endblock %}

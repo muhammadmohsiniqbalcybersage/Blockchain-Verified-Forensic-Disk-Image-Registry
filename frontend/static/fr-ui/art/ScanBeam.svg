@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="206" height="16" viewBox="0 0 206 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Scan-beam">
+<path id="Vector" opacity="0.045" d="M8 8H198" stroke-width="16" stroke-linecap="round" stroke="#0CD6FF"/>
+<path id="Vector_2" opacity="0.13" d="M8 8H198" stroke-width="7" stroke-linecap="round" stroke="#15DFFF"/>
+<path id="Vector_3" d="M8 8H198" stroke-width="2" stroke-linecap="round" stroke="#34EAFF"/>
+<path id="Vector_4" d="M39 8H175" stroke-linecap="round" stroke="#D7FFFF"/>
+<path id="Vector_5" d="M8 10.3C9.27026 10.3 10.3 9.27026 10.3 8C10.3 6.72975 9.27026 5.7 8 5.7C6.72975 5.7 5.7 6.72975 5.7 8C5.7 9.27026 6.72975 10.3 8 10.3Z" fill="#9AFAFF"/>
+<path id="Vector_6" d="M198 10.3C199.27 10.3 200.3 9.27026 200.3 8C200.3 6.72975 199.27 5.7 198 5.7C196.73 5.7 195.7 6.72975 195.7 8C195.7 9.27026 196.73 10.3 198 10.3Z" fill="#9AFAFF"/>
+</g>
+</svg>

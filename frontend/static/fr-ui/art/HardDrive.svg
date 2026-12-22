@@ -1,0 +1,106 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="421.758" height="244" viewBox="0 0 421.758 244" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Hard-drive">
+<path id="Vector" d="M1.00809 101.75L212.008 8.75001C218.008 6.08334 224.341 6.41667 231.008 9.75001L411.008 91.75C417.675 95.0833 421.008 100.083 421.008 106.75V136.75C421.008 141.417 417.675 145.417 411.008 148.75L216.008 240.75C208.675 244.083 201.675 244.083 195.008 240.75L9.00809 154.75C3.67476 152.083 1.00809 147.75 1.00809 141.75V101.75Z" fill="url(#paint0_linear_0_160)" stroke-width="1.5" stroke-linejoin="round" stroke="#233F60"/>
+<path id="Vector_2" d="M1.00809 108.75L201.008 200.75L205.008 242.75L10.0081 155.75C4.00809 153.083 1.00809 148.75 1.00809 142.75V108.75Z" fill="url(#paint1_linear_0_160)" stroke-linejoin="round" stroke="#183B5C"/>
+<path id="Vector_3" d="M205.008 200.75L421.008 103.75V137.75C421.008 143.083 417.341 147.417 410.008 150.75L205.008 242.75V200.75Z" fill="url(#paint2_linear_0_160)" stroke-linejoin="round" stroke="#2B416A"/>
+<path id="Vector_4" d="M4.00809 126.75L198.008 216.75C202.675 218.75 207.341 218.75 212.008 216.75L418.008 121.75" stroke-width="1.3" stroke-linejoin="round" stroke="#38729C"/>
+<path id="Vector_5" d="M4.00809 135.75L197.008 224.75C202.341 227.417 208.008 227.417 214.008 224.75L418.008 130.75" stroke-width="4" stroke-linejoin="round" stroke="#071323"/>
+<path id="Vector_6" d="M11.0081 149.75L197.008 235.75C203.008 238.417 209.008 238.417 215.008 235.75L412.008 143.75" stroke-linejoin="round" stroke="#286080"/>
+<path id="Vector_7" d="M8.0081 92.75L213.008 2.75C218.341 0.0833333 224.008 0.0833333 230.008 2.75L411.008 85.75C417.008 88.4167 419.675 92.0833 419.008 96.75C419.008 100.083 416.341 103.083 411.008 105.75L214.008 196.75C208.008 200.083 201.675 200.083 195.008 196.75L9.00809 110.75C-1.65857 105.417 -1.9919 99.4167 8.0081 92.75Z" fill="url(#paint3_linear_0_160)" stroke-width="1.5" stroke-linejoin="round" stroke="#559AC0"/>
+<path id="Vector_8" d="M24.0081 92.75L212.008 11.75C218.675 9.08334 225.341 9.41667 232.008 12.75L392.008 86.75C400.675 90.75 400.675 94.75 392.008 98.75L214.008 182.75C208.008 185.417 202.008 185.417 196.008 182.75L24.0081 102.75C17.3414 99.4167 17.3414 96.0833 24.0081 92.75Z" fill="#0A2039" stroke-width="1.3" stroke-linejoin="round" stroke="#2F6384"/>
+<path id="Vector_9" opacity="0.75" d="M10.0081 109.75L195.008 195.75C202.341 199.083 209.341 199.083 216.008 195.75L297.008 157.75" stroke-width="1.8" stroke-linejoin="round" stroke="#5BCFFF"/>
+<path id="Vector_10" opacity="0.7" d="M331.008 142.75L411.008 105.75C416.341 103.083 419.008 100.083 419.008 96.75" stroke-width="1.5" stroke-linejoin="round" stroke="#906AF1"/>
+<path id="Vector_11" d="M236.008 24.75L275.008 42.75L252.008 52.75L213.008 35.75L236.008 24.75Z" fill="#102A43" stroke-linejoin="round" stroke="#315674"/>
+<path id="Vector_12" d="M247.008 27.75L229.008 35.75M255.008 31.75L237.008 39.75M263.008 35.75L245.008 43.75" stroke-width="2" stroke-linejoin="round" stroke="#3F7593"/>
+<g id="Platter">
+<path id="Vector_13" d="M189.008 163.75C258.596 163.75 315.008 135.544 315.008 100.75C315.008 65.9561 258.596 37.75 189.008 37.75C119.42 37.75 63.0081 65.9561 63.0081 100.75C63.0081 135.544 119.42 163.75 189.008 163.75Z" fill="#030E21" stroke-width="1.5" stroke-linejoin="round" stroke="#234F71"/>
+<path id="Vector_14" d="M189.008 154.75C256.387 154.75 311.008 128.335 311.008 95.75C311.008 63.1652 256.387 36.75 189.008 36.75C121.629 36.75 67.0081 63.1652 67.0081 95.75C67.0081 128.335 121.629 154.75 189.008 154.75Z" fill="#183F5D" stroke-linejoin="round" stroke="#4B9CC0"/>
+<path id="Vector_15" d="M189.008 149.75C255.282 149.75 309.008 123.783 309.008 91.75C309.008 59.7175 255.282 33.75 189.008 33.75C122.734 33.75 69.0081 59.7175 69.0081 91.75C69.0081 123.783 122.734 149.75 189.008 149.75Z" fill="url(#paint4_linear_0_160)" stroke-width="1.4" stroke-linejoin="round" stroke="#99D8EB"/>
+<path id="Vector_16" opacity="0.55" d="M298.008 91.75C298.008 120.469 249.207 143.75 189.008 143.75C128.809 143.75 80.0081 120.469 80.0081 91.75C80.0081 63.0312 128.809 39.75 189.008 39.75C249.207 39.75 298.008 63.0312 298.008 91.75Z" stroke-width="0.7" stroke-linejoin="round" stroke="#D0F4FC"/>
+<path id="Vector_17" opacity="0.09" d="M288.008 91.75C288.008 117.707 243.684 138.75 189.008 138.75C134.332 138.75 90.0081 117.707 90.0081 91.75C90.0081 65.7926 134.332 44.75 189.008 44.75C243.684 44.75 288.008 65.7926 288.008 91.75Z" stroke-width="7" stroke-linejoin="round" stroke="#5CEDFF"/>
+<path id="Vector_18" d="M288.008 91.75C288.008 117.707 243.684 138.75 189.008 138.75C134.332 138.75 90.0081 117.707 90.0081 91.75C90.0081 65.7926 134.332 44.75 189.008 44.75C243.684 44.75 288.008 65.7926 288.008 91.75Z" stroke-width="1.6" stroke-linejoin="round" stroke="#5CEDFF"/>
+<path id="Vector_19" opacity="0.7" d="M277.008 91.75C277.008 114.946 237.609 133.75 189.008 133.75C140.407 133.75 101.008 114.946 101.008 91.75C101.008 68.554 140.407 49.75 189.008 49.75C237.609 49.75 277.008 68.554 277.008 91.75Z" stroke-linejoin="round" stroke="#244F6B"/>
+<path id="Vector_20" opacity="0.85" d="M265.008 91.75C265.008 111.632 230.982 127.75 189.008 127.75C147.034 127.75 113.008 111.632 113.008 91.75C113.008 71.8677 147.034 55.75 189.008 55.75C230.982 55.75 265.008 71.8677 265.008 91.75Z" stroke-linejoin="round" stroke="#8CEFFF"/>
+<path id="Vector_21" opacity="0.5" d="M247.008 91.75C247.008 107.214 221.041 119.75 189.008 119.75C156.976 119.75 131.008 107.214 131.008 91.75C131.008 76.286 156.976 63.75 189.008 63.75C221.041 63.75 247.008 76.286 247.008 91.75Z" stroke-width="0.6" stroke-linejoin="round" stroke="#C3ECF6"/>
+<path id="Vector_22" d="M189.008 107.75C206.681 107.75 221.008 100.587 221.008 91.75C221.008 82.9134 206.681 75.75 189.008 75.75C171.335 75.75 157.008 82.9134 157.008 91.75C157.008 100.587 171.335 107.75 189.008 107.75Z" fill="#204A68" stroke-width="1.2" stroke-linejoin="round" stroke="#91CADA"/>
+<path id="Vector_23" d="M189.008 100.75C203.92 100.75 216.008 94.9297 216.008 87.75C216.008 80.5703 203.92 74.75 189.008 74.75C174.096 74.75 162.008 80.5703 162.008 87.75C162.008 94.9297 174.096 100.75 189.008 100.75Z" fill="url(#paint5_linear_0_160)" stroke-linejoin="round" stroke="#9CE4F3"/>
+<path id="Vector_24" d="M189.008 92.75C194.531 92.75 199.008 90.5114 199.008 87.75C199.008 84.9886 194.531 82.75 189.008 82.75C183.485 82.75 179.008 84.9886 179.008 87.75C179.008 90.5114 183.485 92.75 189.008 92.75Z" fill="#102D47" stroke-linejoin="round" stroke="#426D8C"/>
+<path id="Vector_25" d="M172.008 85.75L176.008 83.75M203.008 83.75L207.008 85.75M187.008 96.75H191.008" stroke-linejoin="round" stroke="#D2FAFF"/>
+</g>
+<g id="Read-arm">
+<path id="Vector_26" opacity="0.7" d="M345.008 95.75L369.008 109.75L338.008 146.75L312.008 144.75L228.008 112.75L232.008 100.75L318.008 115.75L345.008 95.75Z" fill="#030E20"/>
+<path id="Vector_27" d="M339.008 81.75L368.008 94.75L349.008 125.75L318.008 134.75L300.008 122.75L313.008 94.75L339.008 81.75Z" fill="#1E4666" stroke-linejoin="round" stroke="#457A9D"/>
+<path id="Vector_28" d="M332.008 101.75L339.008 115.75L319.008 125.75L225.008 101.75L214.008 90.75L230.008 85.75L315.008 106.75L332.008 101.75Z" fill="#274D6E" stroke-linejoin="round" stroke="#91BAD0"/>
+<path id="Vector_29" d="M331.008 96.75L338.008 110.75L319.008 120.75L225.008 96.75L214.008 85.75L230.008 80.75L315.008 101.75L331.008 96.75Z" fill="url(#paint6_linear_0_160)" stroke-width="1.1" stroke-linejoin="round" stroke="#B3DEEC"/>
+<path id="Vector_30" d="M306.008 103.75L316.008 108.75L319.008 113.75L241.008 92.75L236.008 88.75L306.008 103.75Z" fill="#183A57" stroke-width="0.8" stroke-linejoin="round" stroke="#628EA8"/>
+<path id="Vector_31" d="M214.008 85.75L203.008 82.75L201.008 86.75L223.008 96.75L228.008 92.75L214.008 85.75Z" fill="#ACDEEB" stroke-width="0.8" stroke-linejoin="round" stroke="#D0F9FF"/>
+<path id="Vector_32" d="M334.008 107.75C344.501 107.75 353.008 103.273 353.008 97.75C353.008 92.2272 344.501 87.75 334.008 87.75C323.515 87.75 315.008 92.2272 315.008 97.75C315.008 103.273 323.515 107.75 334.008 107.75Z" fill="#10263F" stroke-linejoin="round" stroke="#3C759A"/>
+<path id="Vector_33" d="M334.008 102.75C343.397 102.75 351.008 98.7206 351.008 93.75C351.008 88.7794 343.397 84.75 334.008 84.75C324.619 84.75 317.008 88.7794 317.008 93.75C317.008 98.7206 324.619 102.75 334.008 102.75Z" fill="url(#paint7_linear_0_160)" stroke-linejoin="round" stroke="#B2E7F4"/>
+<path id="Vector_34" d="M334.008 96.75C337.322 96.75 340.008 95.4069 340.008 93.75C340.008 92.0931 337.322 90.75 334.008 90.75C330.694 90.75 328.008 92.0931 328.008 93.75C328.008 95.4069 330.694 96.75 334.008 96.75Z" fill="#25445E" stroke-linejoin="round" stroke="#7CAEC3"/>
+<path id="Vector_35" d="M352.008 115.75L362.008 109.75L369.008 96.75" stroke-width="2" stroke-linejoin="round" stroke="#358CC2"/>
+</g>
+<g id="Drive-ports">
+<path id="Vector_36" d="M246.008 193.75L293.008 172.75V186.75L246.008 207.75V193.75Z" fill="#020B17" stroke-linejoin="round" stroke="#53738F"/>
+<path id="Vector_37" d="M302.008 167.75L334.008 153.75V167.75L302.008 181.75V167.75Z" fill="#020B17" stroke-linejoin="round" stroke="#53738F"/>
+<path id="Vector_38" d="M253.008 196.75V201.75M260.008 193.75V198.75M267.008 190.75V195.75M274.008 187.75V192.75M281.008 184.75V189.75M288.008 181.75V186.75M309.008 170.75V175.75M316.008 167.75V172.75M323.008 164.75V169.75M330.008 161.75V166.75" stroke-width="2" stroke-linejoin="round" stroke="#96B6BA"/>
+<path id="Vector_39" d="M350.008 146.75L379.008 133.75V144.75L350.008 157.75V146.75Z" fill="#062138" stroke-linejoin="round" stroke="#366C8D"/>
+<path id="Vector_40" d="M357.008 146.75L364.008 143.75" stroke-width="2" stroke-linejoin="round" stroke="#4AE7FA"/>
+<path id="Vector_41" d="M39.0081 145.75L65.0081 157.75M74.0081 161.75L100.008 173.75M109.008 177.75L135.008 189.75" stroke-width="2" stroke-linejoin="round" stroke="#1C4767"/>
+</g>
+<g id="Drive-screws">
+<path id="Vector_42" d="M25.0081 102.95C28.3218 102.95 31.0081 101.517 31.0081 99.75C31.0081 97.9827 28.3218 96.55 25.0081 96.55C21.6944 96.55 19.0081 97.9827 19.0081 99.75C19.0081 101.517 21.6944 102.95 25.0081 102.95Z" fill="#152F48" stroke-linejoin="round" stroke="#6C9FB7"/>
+<path id="Vector_43" d="M22.0081 100.75L28.0081 98.75" stroke-linejoin="round" stroke="#BADAE6"/>
+<path id="Vector_44" d="M221.008 17.95C224.322 17.95 227.008 16.5173 227.008 14.75C227.008 12.9827 224.322 11.55 221.008 11.55C217.694 11.55 215.008 12.9827 215.008 14.75C215.008 16.5173 217.694 17.95 221.008 17.95Z" fill="#152F48" stroke-linejoin="round" stroke="#6C9FB7"/>
+<path id="Vector_45" d="M218.008 15.75L224.008 13.75" stroke-linejoin="round" stroke="#BADAE6"/>
+<path id="Vector_46" d="M394.008 96.95C397.322 96.95 400.008 95.5173 400.008 93.75C400.008 91.9827 397.322 90.55 394.008 90.55C390.694 90.55 388.008 91.9827 388.008 93.75C388.008 95.5173 390.694 96.95 394.008 96.95Z" fill="#152F48" stroke-linejoin="round" stroke="#6C9FB7"/>
+<path id="Vector_47" d="M391.008 94.75L397.008 92.75" stroke-linejoin="round" stroke="#BADAE6"/>
+<path id="Vector_48" d="M206.008 184.95C209.322 184.95 212.008 183.517 212.008 181.75C212.008 179.983 209.322 178.55 206.008 178.55C202.694 178.55 200.008 179.983 200.008 181.75C200.008 183.517 202.694 184.95 206.008 184.95Z" fill="#152F48" stroke-linejoin="round" stroke="#6C9FB7"/>
+<path id="Vector_49" d="M203.008 182.75L209.008 180.75" stroke-linejoin="round" stroke="#BADAE6"/>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_160" x1="1.00809" y1="6.97223" x2="202.943" y2="365.926" gradientUnits="userSpaceOnUse">
+<stop stop-color="#244D79"/>
+<stop offset="0.45" stop-color="#102B4B"/>
+<stop offset="1" stop-color="#071326"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_160" x1="1.00809" y1="108.75" x2="1.00809" y2="242.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="#244C74"/>
+<stop offset="0.3" stop-color="#112B49"/>
+<stop offset="1" stop-color="#061225"/>
+</linearGradient>
+<linearGradient id="paint2_linear_0_160" x1="205.008" y1="103.75" x2="421.008" y2="103.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="#163858"/>
+<stop offset="0.7" stop-color="#11283F"/>
+<stop offset="1" stop-color="#44376E"/>
+</linearGradient>
+<linearGradient id="paint3_linear_0_160" x1="0.750031" y1="0.75" x2="154.503" y2="324.798" gradientUnits="userSpaceOnUse">
+<stop stop-color="#315B80"/>
+<stop offset="0.42" stop-color="#152F4E"/>
+<stop offset="1" stop-color="#0A1C34"/>
+</linearGradient>
+<linearGradient id="paint4_linear_0_160" x1="69.0081" y1="51.15" x2="184.456" y2="218.35" gradientUnits="userSpaceOnUse">
+<stop stop-color="#436882"/>
+<stop offset="0.26" stop-color="#AECEDC"/>
+<stop offset="0.43" stop-color="#5F8EA7"/>
+<stop offset="0.62" stop-color="#274966"/>
+<stop offset="0.82" stop-color="#8CBED0"/>
+<stop offset="1" stop-color="#315674"/>
+</linearGradient>
+<linearGradient id="paint5_linear_0_160" x1="162.008" y1="74.75" x2="169.404" y2="105.47" gradientUnits="userSpaceOnUse">
+<stop stop-color="#D5F4FC"/>
+<stop offset="0.4" stop-color="#7097B1"/>
+<stop offset="1" stop-color="#284C6A"/>
+</linearGradient>
+<linearGradient id="paint6_linear_0_160" x1="214.008" y1="80.75" x2="221.868" y2="129.482" gradientUnits="userSpaceOnUse">
+<stop stop-color="#D5F4FC"/>
+<stop offset="0.4" stop-color="#7097B1"/>
+<stop offset="1" stop-color="#284C6A"/>
+</linearGradient>
+<linearGradient id="paint7_linear_0_160" x1="317.008" y1="84.75" x2="322.574" y2="105.777" gradientUnits="userSpaceOnUse">
+<stop stop-color="#D5F4FC"/>
+<stop offset="0.4" stop-color="#7097B1"/>
+<stop offset="1" stop-color="#284C6A"/>
+</linearGradient>
+</defs>
+</svg>

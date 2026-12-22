@@ -1,0 +1,38 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header">
+  <h1 class="ws-page-title">Blockchain Network Configuration</h1>
+  <p class="ws-page-subtitle">Configure Local Ganache or Ethereum Sepolia Testnet RPC and registry contract address.</p>
+</div>
+
+{% if error %}
+  <div class="alert-box alert-error" role="alert" style="margin-bottom: 18px;">{{ error }}</div>
+{% endif %}
+{% if success %}
+  <div class="alert-box alert-success" role="status" style="margin-bottom: 18px;">{{ success }}</div>
+{% endif %}
+
+<section class="ws-panel" style="max-width: 680px;">
+  <form method="POST" action="{{ url_for('dashboard.admin_network_config', tab=tab_token) }}" class="auth-form" style="margin-top: 0;">
+    <input type="hidden" name="tab_token" value="{{ tab_token }}">
+    <div class="form-group">
+      <label for="net-key" class="form-label">Active Network</label>
+      <select id="net-key" name="network_key" class="form-control">
+        {% for n in networks %}
+          <option value="{{ n.network_key }}" {% if n.is_active %}selected{% endif %}>{{ n.network_name }} (Expected Chain ID: {{ n.expected_chain_id }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="net-rpc" class="form-label">RPC URL (Backend-only)</label>
+      <input type="url" id="net-rpc" name="rpc_url" class="form-control" value="{{ active_net.rpc_url if active_net else '' }}" placeholder="http://127.0.0.1:7545">
+    </div>
+    <div class="form-group">
+      <label for="net-contract" class="form-label">Registry Smart Contract Address (Optional)</label>
+      <input type="text" id="net-contract" name="contract_address" class="form-control" value="{{ active_net.contract_address if active_net else '' }}" placeholder="0x...">
+    </div>
+    <button type="submit" class="btn ws-btn-role">Save &amp; Test Network</button>
+  </form>
+</section>
+{% endblock %}

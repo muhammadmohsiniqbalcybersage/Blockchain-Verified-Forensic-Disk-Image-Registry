@@ -1,0 +1,45 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header">
+  <h1 class="ws-page-title">Submit Investigation for Review</h1>
+  <p class="ws-page-subtitle">Validate all mandatory readiness checks and submit your finalized report version to the assigned Reviewer.</p>
+</div>
+
+{% if error %}<div class="alert-box alert-error" style="margin-bottom: 16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" style="margin-bottom: 16px;">{{ success }}</div>{% endif %}
+
+{% if selected_case %}
+  <section class="ws-panel">
+    <h2 class="ws-panel-title" style="margin-bottom: 12px;">{{ selected_case.case_id }} — Submission Checklist ({{ readiness.percentage }}%)</h2>
+    <ul style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; font-size: 0.9rem;">
+      {% for r in readiness.requirements %}
+        <li>
+          <span style="color: {{ '#10B981' if r.status == 'Completed' else '#F59E0B' }}; font-weight: 700;">{{ '✓' if r.status == 'Completed' else '!' }}</span>
+          <strong>{{ r.title }}</strong> — <span style="color: var(--ws-text-muted);">{{ r.status }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+
+    <form method="POST" action="{{ url_for('dashboard.investigator_submit_review', tab=tab_token) }}" class="auth-form" style="margin-top: 0;">
+      <input type="hidden" name="tab_token" value="{{ tab_token }}">
+      <input type="hidden" name="case_db_id" value="{{ selected_case.id }}">
+      <div class="form-group">
+        <label class="form-label">Select Generated Report Version to Submit</label>
+        <select name="report_version_id" class="form-control" required>
+          {% for rv in case_reports %}
+            <option value="{{ rv.version_id }}">{{ rv.report_id }} v{{ rv.version_label }} — {{ rv.report_type }} ({{ rv.status }})</option>
+          {% else %}
+            <option value="" disabled>No reports generated yet</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn ws-btn-role btn-lg" {% if not readiness.is_ready_for_review or not case_reports %}disabled{% endif %}>
+        Submit Investigation for Independent Review
+      </button>
+    </form>
+  </section>
+{% else %}
+  <div class="ws-panel"><div class="ws-empty-state"><div class="ws-empty-title">No assigned cases</div></div></div>
+{% endif %}
+{% endblock %}

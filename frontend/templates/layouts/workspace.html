@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ current_module }} | {{ role_meta.workspace_name }} | Forensic Registry{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icons/shield-check-logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/variables.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='fr-ui/polish.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/global_popups.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/3d_design_system.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="workspace-body {{ role_meta.theme_class }}" data-tab-token="{{ tab_token }}" data-role-id="{{ role_meta.id }}" data-user-id="{{ user.id }}" data-user-name="{{ user.full_name }}" data-user-role="{{ role_meta.display_name }}" data-welcome-actions='{{ (welcome_actions or [])|tojson }}'>
+  <div class="workspace-shell" id="workspace-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <!-- Single Shared Sidebar -->
+    {% include 'components/sidebar.html' %}
+
+    <!-- Main Workspace Column -->
+    <div class="workspace-main-col">
+      <!-- Single Shared Topbar -->
+      {% include 'components/topbar.html' %}
+
+      <!-- Page-Specific Content -->
+      <main class="workspace-content" id="main-content">
+        {% block workspace_content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Reusable Confirmation Modal -->
+  <div class="ws-modal-backdrop" id="workspace-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="ws-modal-title" hidden>
+    <div class="ws-modal-card">
+      <h2 class="ws-modal-title" id="ws-modal-title">Confirm Action</h2>
+      <p class="ws-modal-body" id="ws-modal-message">Are you sure you want to proceed?</p>
+      <div class="ws-modal-actions">
+        <button type="button" class="btn btn-ghost" id="ws-modal-cancel">Cancel</button>
+        <button type="button" class="btn ws-btn-role" id="ws-modal-confirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/dashboard_charts.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/workspace.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='fr-ui/sidebar.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/global_popups.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/global_3d_fx.js') }}" defer></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

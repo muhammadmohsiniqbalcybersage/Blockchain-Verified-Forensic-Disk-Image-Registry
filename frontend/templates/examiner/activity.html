@@ -1,0 +1,33 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header">
+  <h1 class="ws-page-title">Lab Activity</h1>
+  <p class="ws-page-subtitle">Immutable chronological audit log of forensic laboratory actions.</p>
+</div>
+
+<form method="GET" action="{{ url_for('dashboard.examiner_activity') }}" class="ws-panel" style="display:flex; gap:10px; flex-wrap:wrap; padding:12px;">
+  <input type="hidden" name="tab" value="{{ tab_token }}">
+  <input type="text" name="q" value="{{ search_q }}" class="form-control" style="max-width:300px;" placeholder="Search action, target ID, details...">
+  <button type="submit" class="btn btn-secondary">Filter</button>
+</form>
+
+<div class="table-card">
+  <table class="data-table">
+    <thead><tr><th>Timestamp (UTC)</th><th>Action</th><th>Target</th><th>Result</th><th>Actor</th></tr></thead>
+    <tbody>
+      {% for ev in events %}
+        <tr>
+          <td style="font-family:var(--font-mono); font-size:0.8rem;">{{ ev.timestamp_utc[:19].replace('T',' ') }}</td>
+          <td><strong>{{ ev.action }}</strong></td>
+          <td style="font-family:var(--font-mono); color:#22D3EE;">{{ ev.record_ref or '—' }}</td>
+          <td><span class="status-pill status-active">{{ ev.result }}</span></td>
+          <td>{{ ev.actor_name or 'System' }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No laboratory activity recorded yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

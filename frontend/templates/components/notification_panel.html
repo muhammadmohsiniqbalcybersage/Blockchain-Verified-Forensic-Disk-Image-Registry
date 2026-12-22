@@ -1,0 +1,46 @@
+<div class="ws-dropdown-wrap" id="ws-notif-wrap">
+  <button
+    type="button"
+    class="ws-icon-btn ws-notif-btn"
+    id="ws-notif-toggle"
+    aria-label="Notifications"
+    aria-expanded="false"
+    aria-controls="ws-notif-dropdown"
+  >
+    <svg viewBox="0 0 20 20" fill="none" width="18" height="18" aria-hidden="true">
+      <path d="M10 3C7.2 3 5 5.2 5 8V11.8L3.5 14H16.5L15 11.8V8C15 5.2 12.8 3 10 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M8.2 16C8.6 16.9 9.2 17.5 10 17.5C10.8 17.5 11.4 16.9 11.8 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+    <span class="ws-notif-badge" id="ws-notif-count" {% if notif_data.unread_count == 0 %}hidden{% endif %}>
+      {{ notif_data.unread_count }}
+    </span>
+  </button>
+
+  <div class="ws-dropdown-panel ws-notif-panel" id="ws-notif-dropdown" hidden>
+    <div class="ws-dropdown-header">
+      <span>Notifications</span>
+      <button type="button" class="ws-link-btn" id="ws-mark-all-read">Mark all as read</button>
+    </div>
+
+    <div class="ws-notif-list" id="ws-notif-list">
+      {% for n in notif_data['items'] %}
+        <div class="ws-notif-item {% if not n.is_read %}is-unread{% endif %}" data-notif-id="{{ n.id }}">
+          <div class="ws-notif-item-title">{{ n.title }}</div>
+          <div class="ws-notif-item-desc">{{ n.description }}</div>
+          <div class="ws-notif-item-meta">
+            <span>{{ n.created_at[:16].replace('T', ' ') }}</span>
+            {% if n.destination_url %}
+              <a href="{{ n.destination_url }}&tab={{ tab_token }}" class="ws-link-btn">Open</a>
+            {% endif %}
+          </div>
+        </div>
+      {% else %}
+        <div class="ws-empty-mini">No notifications yet.</div>
+      {% endfor %}
+    </div>
+
+    <div class="ws-dropdown-footer">
+      <a href="{{ url_for('dashboard.workspace_notifications', tab=tab_token) }}" class="ws-link-btn">View all notifications</a>
+    </div>
+  </div>
+</div>

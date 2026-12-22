@@ -1,0 +1,568 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px; margin-bottom:10px;">
+  <div>
+    <h1 class="ws-page-title">Blockchain Intelligence &amp; Explorer</h1>
+    <div style="display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:8px;">
+      <div style="display:inline-flex; background:#081426; border:1px solid #263D58; border-radius:8px; padding:3px; gap:4px;" role="group" aria-label="Blockchain Network Selector">
+        <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab=bc_tab, net='ganache') }}" class="btn {% if net == 'ganache' %}ws-btn-role{% else %}btn-ghost{% endif %}" style="padding:5px 12px; font-size:0.78rem;">
+          <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:{{ '#2DDB99' if bc.ganache_status.connected else '#64748B' }}; margin-right:5px;"></span>
+          Local Ganache
+        </a>
+        <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab=bc_tab, net='sepolia') }}" class="btn {% if net == 'sepolia' %}ws-btn-role{% else %}btn-ghost{% endif %}" style="padding:5px 12px; font-size:0.78rem;">
+          <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:{{ '#2DDB99' if bc.sepolia_status_obj.connected else '#64748B' }}; margin-right:5px;"></span>
+          Ethereum Sepolia
+        </a>
+      </div>
+      <span class="vt-meta-chip">Chain ID: {{ bc.status.actual_chain_id or bc.status.expected_chain_id }}</span>
+      <span class="vt-meta-chip" title="Global active anchoring network configured by Administrator">Active Anchoring: {{ overview.active_network.network_name }}</span>
+      <button type="button" id="bc-global-refresh-btn" class="btn btn-ghost bv-btn-sm" onclick="window.location.reload()">Refresh</button>
+    </div>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+    <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='anchor', net=net) }}" class="btn bv-btn-cyan">+ Anchor Evidence</a>
+  </div>
+</div>
+
+<!-- Organized Primary Navigation + Dropdowns -->
+<nav class="bv-nav-bar" aria-label="Blockchain Explorer Navigation">
+  <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='overview', net=net) }}" class="bv-nav-btn {% if bc_tab == 'overview' %}active{% endif %}">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    Overview
+  </a>
+
+  <div class="bv-dropdown">
+    <button type="button" class="bv-nav-btn {% if bc_tab in ('anchor', 'pending', 'confirmed') %}active{% endif %}">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Evidence Anchoring
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+    <div class="bv-dropdown-menu">
+      <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='anchor', net=net) }}" class="{% if bc_tab == 'anchor' %}active{% endif %}">Anchor Evidence</a>
+      <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='pending', net=net) }}" class="{% if bc_tab == 'pending' %}active{% endif %}">Pending Anchors</a>
+      <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='confirmed', net=net) }}" class="{% if bc_tab == 'confirmed' %}active{% endif %}">Confirmed Proofs</a>
+    </div>
+  </div>
+
+  <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='visualizer', net=net) }}" class="bv-nav-btn {% if bc_tab == 'visualizer' %}active{% endif %}">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+    Blockchain Visualizer
+  </a>
+
+  <div class="bv-dropdown">
+    <button type="button" class="bv-nav-btn {% if bc_tab in ('blocks', 'transactions', 'failed', 'dual') %}active{% endif %}">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      Explorer
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+    <div class="bv-dropdown-menu">
+      <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='blocks', net=net) }}" class="{% if bc_tab == 'blocks' %}active{% endif %}">Block Explorer</a>
+      <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='transactions', net=net) }}" class="{% if bc_tab == 'transactions' %}active{% endif %}">Transaction Explorer</a>
+      <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='failed', net=net) }}" class="{% if bc_tab == 'failed' %}active{% endif %}">Failed Transactions</a>
+      <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='dual', net=net) }}" class="{% if bc_tab == 'dual' %}active{% endif %}">Dual-Network Compare</a>
+    </div>
+  </div>
+
+  <div class="bv-dropdown">
+    <button type="button" class="bv-nav-btn {% if bc_tab == 'contract' %}active{% endif %}">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      Smart Contracts
+    </button>
+    <div class="bv-dropdown-menu">
+      <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='contract', net=net) }}" class="{% if bc_tab == 'contract' %}active{% endif %}">EvidenceRegistry</a>
+      <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='contract', net=net) }}#custody">CustodyRegistry</a>
+      <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='contract', net=net) }}#document">DocumentRegistry</a>
+    </div>
+  </div>
+
+  <div class="bv-dropdown">
+    <button type="button" class="bv-nav-btn {% if bc_tab == 'analytics' %}active{% endif %}">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Analytics
+    </button>
+    <div class="bv-dropdown-menu">
+      <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='analytics', net=net) }}" class="{% if bc_tab == 'analytics' %}active{% endif %}">Network Analytics</a>
+      <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='transactions', net=net) }}">Transaction Analytics</a>
+      <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='analytics', net=net) }}#gas">Gas Consumption</a>
+    </div>
+  </div>
+</nav>
+
+<div id="bc-root" data-tab-token="{{ tab_token }}" data-network="{{ net }}" data-chain-id="{{ bc.status.expected_chain_id }}" data-highlight-block="{{ highlight_block }}" data-highlight-tx="{{ highlight_tx }}"></div>
+<div id="bc-alert-box" class="alert-box" hidden style="margin-bottom:16px;"></div>
+
+{% if bc_tab == 'overview' %}
+  <!-- SECTION 04: Eight Live Statistics Cards (4x2 Grid) -->
+  <div class="vt-stats-grid" style="margin-bottom:16px;">
+    <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='visualizer', net=net) }}" class="vt-stat-card vt-accent-cyan" style="text-decoration:none;" title="Latest block number from live blockchain RPC">
+      <div class="vt-stat-head"><span class="vt-stat-label">Latest Block</span></div>
+      <div class="vt-stat-value" id="ov-stat-block">{{ '#' ~ overview.latest_block if overview.latest_block is not none else 'Unavailable' }}</div>
+    </a>
+    <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='contract', net=net) }}" class="vt-stat-card" style="border-left-color:#A879FF; text-decoration:none;" title="Global EvidenceRegistry.getTotalRegisteredProofs() on selected network">
+      <div class="vt-stat-head"><span class="vt-stat-label">On-Chain Proofs</span></div>
+      <div class="vt-stat-value" id="ov-stat-onchain">{{ overview.on_chain_proofs if overview.on_chain_proofs is not none else 'Unavailable' }}</div>
+    </a>
+    <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='confirmed', net=net) }}" class="vt-stat-card vt-accent-cyan" style="text-decoration:none;" title="Authorized forensic proofs within your role scope on selected network">
+      <div class="vt-stat-head"><span class="vt-stat-label">My Anchors</span></div>
+      <div class="vt-stat-value" id="ov-stat-my">{{ overview.my_anchors }}</div>
+    </a>
+    <div class="vt-stat-card vt-accent-amber" title="Balance of your own registered/demo wallet on selected network">
+      <div class="vt-stat-head"><span class="vt-stat-label">Test ETH Balance</span></div>
+      <div class="vt-stat-value" id="ov-stat-bal" style="font-size:1.25rem;">{{ overview.user_wallet.balance_eth ~ ' ETH' if overview.user_wallet.balance_eth is not none else 'Unavailable' }}</div>
+      <div style="font-size:0.7rem; color:#94A3B8; margin-top:2px;">{{ overview.user_wallet.wallet_type }}</div>
+    </div>
+    <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='transactions', net=net) }}" class="vt-stat-card vt-accent-emerald" style="text-decoration:none;">
+      <div class="vt-stat-head"><span class="vt-stat-label">Confirmed</span></div>
+      <div class="vt-stat-value" id="ov-stat-conf">{{ overview.confirmed_tx }}</div>
+    </a>
+    <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='pending', net=net) }}" class="vt-stat-card vt-accent-amber" style="text-decoration:none;">
+      <div class="vt-stat-head"><span class="vt-stat-label">Pending</span></div>
+      <div class="vt-stat-value" id="ov-stat-pend">{{ overview.pending_tx }}</div>
+    </a>
+    <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='failed', net=net) }}" class="vt-stat-card vt-accent-red" style="text-decoration:none;">
+      <div class="vt-stat-head"><span class="vt-stat-label">Failed</span></div>
+      <div class="vt-stat-value" id="ov-stat-fail">{{ overview.failed_tx }}</div>
+    </a>
+    <div class="vt-stat-card" style="border-left-color:#A879FF;" title="Live RPC response latency in milliseconds">
+      <div class="vt-stat-head"><span class="vt-stat-label">RPC Latency</span></div>
+      <div class="vt-stat-value" id="ov-stat-lat">{{ overview.rpc_latency_ms ~ ' ms' if overview.rpc_latency_ms is not none else 'Unavailable' }}</div>
+    </div>
+  </div>
+
+  <!-- SECTION 05: Embedded Interactive 3D Blockchain Visualizer -->
+  <section class="bv-3d-panel" id="bc-visualizer-section">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00D9F5" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        <h2 class="ws-panel-title" style="margin:0;">Blockchain Visualizer</h2>
+        <span id="bv-sum-valid" class="bv-parent-pill">Checking...</span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button type="button" id="bv-validate" class="btn btn-ghost bv-btn-sm">Validate Links</button>
+        <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='visualizer', net=net) }}" class="btn bv-btn-outline bv-btn-sm">Open Visualizer &nearr;</a>
+      </div>
+    </div>
+    <div id="bv-validation-banner" class="bv-validation-banner" hidden></div>
+    <div class="bv-stage bv-webgl-stage" id="bv-stage" tabindex="0" style="height:260px;">
+      <canvas id="bv-webgl-canvas" class="bv-webgl-canvas"></canvas>
+      <div class="bv-overlay-layer" id="bv-overlay-layer"></div>
+      <div class="bv-viewport" id="bv-viewport" hidden><div class="bv-track" id="bv-canvas"><svg class="bv-svg-layer" id="bv-svg-layer"></svg></div></div>
+      <button type="button" class="bv-circ-arrow bv-edge-left" id="bv-edge-prev" aria-label="Previous blocks">&lsaquo;</button>
+      <button type="button" class="bv-circ-arrow bv-edge-right" id="bv-edge-next" aria-label="Next blocks">&rsaquo;</button>
+    </div>
+    <div class="bv-inspect-bar" id="bv-inspect-bar" style="margin-top:10px; margin-bottom:0;">
+      <div class="bv-insp-left">
+        <strong id="bvi-num" style="color:#F8FAFC;">Block #—</strong>
+        <span id="bvi-status" class="bv-parent-pill">Parent matched</span>
+      </div>
+      <div class="bv-insp-fields">
+        <div><span class="bv-insp-lbl">Block hash</span><div class="bv-insp-val" id="bvi-hash">—</div></div>
+        <div><span class="bv-insp-lbl">Parent hash</span><div class="bv-insp-val" id="bvi-parent">—</div></div>
+        <div><span class="bv-insp-lbl">Transactions</span><div class="bv-insp-val" id="bvi-txs">—</div></div>
+        <div><span class="bv-insp-lbl">Gas used</span><div class="bv-insp-val" id="bvi-gas">—</div></div>
+      </div>
+      <button type="button" id="bvi-view-details-btn" class="btn bv-btn-outline bv-btn-sm">View details &nearr;</button>
+    </div>
+  </section>
+  <section class="ws-panel" id="bv-detail-panel" hidden>
+    <div class="ws-panel-header"><h2 class="ws-panel-title" id="bvd-title">Block Details</h2><button type="button" class="btn btn-ghost bv-btn-sm" id="bvd-close-btn">Close Details</button></div>
+    <div id="bvd-body" style="font-size:0.84rem;"></div>
+  </section>
+
+  <!-- SECTION 06: Network Analytics & Three Live Charts -->
+  <section class="ws-panel" style="margin-bottom:16px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+      <h2 class="ws-panel-title" style="margin:0;">Network Analytics</h2>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <select id="ov-days-filter" class="form-control bv-select-sm">
+          <option value="1">Today</option>
+          <option value="7">Last 7 Days</option>
+          <option value="30" selected>Last 30 Days</option>
+          <option value="90">Last 90 Days</option>
+        </select>
+        <select id="ov-gas-metric" class="form-control bv-select-sm">
+          <option value="gas_units" selected>Gas Units Used</option>
+          <option value="fee_eth">Transaction Fee (ETH)</option>
+          <option value="tx_count">Transaction Count</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:14px;">
+      <div style="background:#081426; border:1px solid #263D58; border-radius:12px; padding:12px;">
+        <div style="font-size:0.84rem; font-weight:700; color:#F4F8FF; margin-bottom:8px;">Transaction Activity</div>
+        <div style="height:200px;"><canvas id="chart-tx-activity"></canvas></div>
+      </div>
+      <div style="background:#081426; border:1px solid #263D58; border-radius:12px; padding:12px;">
+        <div style="font-size:0.84rem; font-weight:700; color:#F4F8FF; margin-bottom:8px;">Evidence Anchoring (Total: {{ overview.evidence_anchoring.total }})</div>
+        <div style="height:200px;"><canvas id="chart-ev-anchoring"></canvas></div>
+      </div>
+      <div style="background:#081426; border:1px solid #263D58; border-radius:12px; padding:12px;">
+        <div style="font-size:0.84rem; font-weight:700; color:#F4F8FF; margin-bottom:8px;">Gas Consumption</div>
+        <div style="height:200px;"><canvas id="chart-gas-consumption"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 07: Smart Contracts & Wallet Information -->
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;" class="admin-op-grid">
+    <section class="ws-panel" style="margin-bottom:0;">
+      <div class="ws-panel-header"><h2 class="ws-panel-title">Smart Contracts ({{ overview.selected_network.network_name }})</h2></div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        {% for c in overview.contracts %}
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:#081426; border:1px solid #263D58; border-radius:10px; gap:8px;">
+            <div style="min-width:0;">
+              <strong style="color:#F4F8FF;">{{ c.contract_name }}</strong>
+              <div style="font-family:var(--font-mono); font-size:0.74rem; color:#AABBD2;">{{ (c.contract_address[:10] ~ '...' ~ c.contract_address[-6:]) if c.contract_address else 'Not Configured' }}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span class="status-pill {% if c.status == 'Verified' %}status-active{% elif c.status == 'Not Deployed' %}status-pending{% else %}status-rejected{% endif %}" style="font-size:0.7rem;">
+                {{ 'Deployed & Verified' if c.status == 'Verified' else ('Ready to Deploy' if c.readiness_label == 'Ready to Deploy' else c.status) }}
+              </span>
+              {% if c.contract_address %}
+                <button type="button" class="vt-mini-btn ov-copy-btn" data-copy="{{ c.contract_address }}">Copy</button>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="ws-panel" style="margin-bottom:0;">
+      <div class="ws-panel-header"><h2 class="ws-panel-title">Wallet &amp; Network</h2></div>
+      <div class="summary-grid" style="margin-top:0;">
+        <div><span class="summary-item-label">Selected Network</span><span class="summary-item-value">{{ overview.selected_network.network_name }} ({{ overview.selected_network.expected_chain_id }})</span></div>
+        <div><span class="summary-item-label">My Wallet</span><span class="summary-item-value" style="font-family:var(--font-mono); font-size:0.76rem;">{{ (overview.user_wallet.wallet_address[:10] ~ '...' ~ overview.user_wallet.wallet_address[-6:]) if overview.user_wallet.wallet_address else 'Wallet Not Linked' }}</span></div>
+        <div><span class="summary-item-label">Wallet Status</span><span class="summary-item-value">{{ overview.user_wallet.verification_status }}</span></div>
+        <div><span class="summary-item-label">Available Test ETH</span><span class="summary-item-value">{{ overview.user_wallet.balance_eth ~ ' ETH' if overview.user_wallet.balance_eth is not none else 'Unavailable' }}</span></div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+        {% for cname, auth in overview.user_wallet.permissions.items() %}
+          <span class="vt-meta-chip">{{ cname }}: <strong style="color:{{ '#2DDB99' if auth is sameas true else ('#FFBD48' if auth is sameas false else '#AABBD2') }};">{{ 'Authorized' if auth is sameas true else ('Unauthorized' if auth is sameas false else 'N/A') }}</strong></span>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <!-- SECTION 08: Recent Evidence Proofs -->
+  <section class="ws-panel">
+    <div class="ws-panel-header">
+      <h2 class="ws-panel-title">Recent Evidence Proofs ({{ overview.selected_network.network_name }})</h2>
+      <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='confirmed', net=net) }}" class="ws-link-btn">View All &rarr;</a>
+    </div>
+    <div class="table-card">
+      <table class="data-table">
+        <thead><tr><th>Evidence ID</th><th>Transaction Hash</th><th>Block Number</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for p in overview.recent_proofs %}
+            <tr>
+              <td style="font-family:var(--font-mono); color:#00D9F5;">{{ p.ev_code }}</td>
+              <td style="font-family:var(--font-mono); font-size:0.76rem;" title="{{ p.tx_hash }}">{{ p.tx_hash[:14] }}...{{ p.tx_hash[-6:] }} <button type="button" class="vt-mini-btn ov-copy-btn" data-copy="{{ p.tx_hash }}">Copy</button></td>
+              <td style="font-family:var(--font-mono);">#{{ p.block_number }}</td>
+              <td><span class="status-pill {% if p.consistency_status == 'Confirmed' %}status-active{% else %}status-pending{% endif %}">{{ p.consistency_status }}</span></td>
+              <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='visualizer', net=net, block=p.block_number, tx=p.tx_hash) }}" class="btn btn-ghost" style="padding:3px 9px; font-size:0.74rem;">Inspect</a>
+                <a href="{{ url_for('dashboard.case_details', case_id=p.case_id, tab=tab_token, ctab='evidence') }}" class="btn btn-ghost" style="padding:3px 9px; font-size:0.74rem;">Evidence</a>
+                {% if p.explorer_url and net == 'sepolia' %}<a href="{{ p.explorer_url }}" target="_blank" rel="noopener" class="btn btn-ghost" style="padding:3px 9px; font-size:0.74rem;">Etherscan &nearr;</a>{% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" style="text-align:center; color:#AABBD2; padding:20px;">No evidence proofs recorded on {{ overview.selected_network.network_name }} yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+{% elif bc_tab == 'anchor' %}
+  <section class="ws-panel">
+    <h2 class="ws-panel-title" style="margin-bottom:10px;">Evidence Anchoring Wizard ({{ bc.status.network_name }})</h2>
+    <p class="ws-panel-subtitle" style="margin-bottom:16px;">Anchor a deterministic Keccak-256 commitment of your hashed evidence onto <code>EvidenceRegistry.sol</code>. Original disk images remain local.</p>
+    {% if net == 'sepolia' and not bc.status.configured %}
+      <div style="padding:14px; background:rgba(245,158,11,0.1); border:1px solid #F59E0B; border-radius:8px; font-size:0.84rem; margin-bottom:14px;">
+        <strong style="color:#F59E0B;">Sepolia Public Testnet is Not Configured</strong> — Configure <code>SEPOLIA_RPC_URL</code> and deploy <code>EvidenceRegistry.sol</code> to Chain ID <code>11155111</code> before anchoring on Sepolia.
+      </div>
+    {% endif %}
+    {% if bc.eligible_to_anchor %}
+      <div class="form-group" style="margin-bottom:12px;">
+        <label class="form-label">Select Eligible Hashed Evidence</label>
+        <select id="anchor-ev-select" class="form-control" style="max-width:520px;">
+          {% for ev in bc.eligible_to_anchor %}
+            <option value="{{ ev.id }}">{{ ev.evidence_id }} &bull; {{ ev.filename }} ({{ ev.case_id }} &bull; {{ ev.hashing_scope }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="summary-grid" style="margin-bottom:14px;">
+        <div><span class="summary-item-label">Target Network</span><span class="summary-item-value">{{ bc.status.network_name }} (Chain {{ bc.status.actual_chain_id or bc.status.expected_chain_id }})</span></div>
+        <div><span class="summary-item-label">Smart Contract</span><span class="summary-item-value" style="font-family:var(--font-mono); font-size:0.76rem; word-break:break-all;">{{ bc.status.contract_address or 'Not deployed' }}</span></div>
+        <div><span class="summary-item-label">Registrar Address</span><span class="summary-item-value" style="font-family:var(--font-mono); font-size:0.76rem; word-break:break-all;">{{ bc.status.registrar_address or '—' }}</span></div>
+        <div><span class="summary-item-label">Registrar Authorized</span><span class="summary-item-value">{{ 'Yes' if bc.status.registrar_authorized else 'No' }}</span></div>
+      </div>
+      <div id="anchor-fee-box" hidden style="margin-bottom:14px; padding:12px; background:#0A1428; border:1px solid #263A59; border-radius:8px; font-size:0.82rem;"></div>
+      <label class="form-checkbox-row" style="margin-bottom:14px;">
+        <input type="checkbox" id="anchor-confirm-chk">
+        <span>I confirm this evidence baseline is verified and authorize submitting the immutable commitment transaction to {{ bc.status.network_name }}.</span>
+      </label>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button type="button" id="anchor-estimate-btn" class="btn btn-ghost" {% if not bc.status.connected %}disabled{% endif %}>Estimate EIP-1559 Fees</button>
+        <button type="button" id="anchor-metamask-btn" class="btn btn-secondary" {% if not bc.status.connected or not bc.status.contract_deployed %}disabled{% endif %}>Sign &amp; Anchor with MetaMask</button>
+        <button type="button" id="anchor-submit-btn" class="btn ws-btn-role" {% if not bc.status.connected or not bc.status.contract_deployed %}disabled{% endif %}>Anchor via Backend Registrar</button>
+      </div>
+      <div id="anchor-result-panel" hidden style="margin-top:16px; padding:16px; background:rgba(16,185,129,0.1); border:1px solid #10B981; border-radius:10px;"></div>
+    {% else %}
+      <div class="ws-empty-mini">No unanchored evidence with completed SHA-256/SHA-512 hashes on {{ bc.status.network_name }}.</div>
+    {% endif %}
+  </section>
+
+{% elif bc_tab == 'pending' %}
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Evidence ID</th><th>Filename</th><th>Case</th><th>SHA-256</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for ev in bc.eligible_to_anchor %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#22D3EE;">{{ ev.evidence_id }}</td>
+            <td>{{ ev.filename }}</td>
+            <td style="font-family:var(--font-mono);">{{ ev.case_id }}</td>
+            <td style="font-family:var(--font-mono); font-size:0.76rem;">{{ ev.sha256_hash[:18] }}...</td>
+            <td><a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='anchor', net=net) }}" class="btn ws-btn-role" style="padding:4px 10px; font-size:0.8rem;">Anchor</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No evidence awaiting blockchain anchoring.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+{% elif bc_tab == 'confirmed' %}
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Proof Ref</th><th>Evidence / Case</th><th>Block #</th><th>Transaction Hash</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for p in bc.proofs %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#22D3EE;">{{ p.proof_ref }}</td>
+            <td><strong>{{ p.ev_code }}</strong> ({{ p.case_id }})</td>
+            <td style="font-family:var(--font-mono);">#{{ p.block_number }}</td>
+            <td style="font-family:var(--font-mono); font-size:0.75rem;">{{ p.tx_hash[:18] }}...</td>
+            <td><span class="status-pill status-active">{{ p.verification_status }}</span></td>
+            <td style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary bc-verify-btn" data-ev-id="{{ p.evidence_db_id }}" style="padding:4px 10px; font-size:0.78rem;">Verify On-Chain</button>
+              <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, btab='visualizer', net=net, block=p.block_number, tx=p.tx_hash) }}" class="btn btn-ghost" style="padding:4px 10px; font-size:0.78rem;">View on Blockchain</a>
+              {% if p.explorer_url %}<a href="{{ p.explorer_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost" style="padding:4px 10px; font-size:0.78rem;">Etherscan &nearr;</a>{% endif %}
+              {% set vref = p.verification_ref or p.proof_ref %}
+              {% if vref %}<a href="{{ url_for('public.public_verify_proof', verification_ref=vref) }}" target="_blank" class="btn btn-ghost" style="padding:4px 10px; font-size:0.78rem;">Public Proof</a>{% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No confirmed blockchain proofs on {{ bc.status.network_name }} yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+{% elif bc_tab == 'dual' %}
+  <section class="ws-panel">
+    <h2 class="ws-panel-title" style="margin-bottom:8px;">Dual-Network Proof Comparison (Ganache vs Sepolia)</h2>
+    <p class="ws-panel-subtitle" style="margin-bottom:14px;">Compare deterministic Keccak-256 evidence commitments anchored on local Ganache (Chain ID 1337) and Ethereum Sepolia (Chain ID 11155111).</p>
+    <div class="table-card">
+      <table class="data-table">
+        <thead><tr><th>Evidence ID</th><th>Ganache (1337)</th><th>Sepolia (11155111)</th><th>Comparison Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for d in dual_list %}
+            <tr>
+              <td style="font-family:var(--font-mono); color:#22D3EE;">{{ d.evidence_id }}</td>
+              <td>{% if d.ganache %}<span class="status-pill status-active">Block #{{ d.ganache.block_number }}</span>{% else %}<span class="status-pill status-pending">Not Anchored</span>{% endif %}</td>
+              <td>{% if d.sepolia %}<span class="status-pill status-active">Block #{{ d.sepolia.block_number }}</span>{% else %}<span class="status-pill status-pending">Not Anchored</span>{% endif %}</td>
+              <td><span class="status-pill {% if d.status == 'Both Proofs Match' %}status-active{% elif 'Mismatch' in d.status %}status-rejected{% else %}status-pending{% endif %}">{{ d.status }}</span></td>
+              <td style="display:flex; gap:6px;">
+                {% if d.sepolia and d.sepolia.explorer_url %}<a href="{{ d.sepolia.explorer_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost" style="padding:3px 9px; font-size:0.75rem;">Etherscan &nearr;</a>{% endif %}
+                {% if d.ganache and (d.ganache.verification_ref or d.ganache.proof_ref) %}<a href="{{ url_for('public.public_verify_proof', verification_ref=(d.ganache.verification_ref or d.ganache.proof_ref)) }}" target="_blank" class="btn btn-ghost" style="padding:3px 9px; font-size:0.75rem;">Public Ref</a>{% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No hashed evidence available for dual-network comparison.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+{% elif bc_tab in ('visualizer', 'blocks') %}
+  <div class="bv-page-shell" id="bc-visualizer-section">
+    <!-- Visualizer Header -->
+    <div class="bv-vis-header">
+      <h2 class="bv-vis-title">Blockchain Visualizer</h2>
+      <div class="bv-vis-actions">
+        <button type="button" id="bv-fullscreen" class="btn bv-btn-outline">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          Presentation Mode
+        </button>
+        <button type="button" id="bv-validate" class="btn bv-btn-cyan">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+          Validate Links
+        </button>
+      </div>
+    </div>
+
+    <div class="bv-pres-bar" id="bv-pres-bar" hidden>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span class="status-pill status-active">{{ bc.status.network_name }} (Chain {{ bc.status.actual_chain_id or bc.status.expected_chain_id }})</span>
+        <strong style="color:#F8FAFC;">Classroom Presentation Mode</strong>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" id="bv-pres-prev" class="btn btn-ghost bv-btn-sm">&larr; Previous</button>
+        <button type="button" id="bv-pres-next" class="btn btn-ghost bv-btn-sm">Next &rarr;</button>
+        <button type="button" id="bv-pres-exit" class="btn btn-secondary bv-btn-sm">Exit Presentation (Esc)</button>
+      </div>
+    </div>
+
+    <!-- Single Full-Width 4-Section Statistics Bar -->
+    <div class="bv-stats-bar">
+      <div class="bv-stat-cell">
+        <span class="bv-stat-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>
+        <div><div class="bv-stat-lbl">Latest Block</div><div class="bv-stat-val" id="bv-sum-latest">#{{ bc.stats.latest_block }}</div></div>
+      </div>
+      <div class="bv-stat-cell">
+        <span class="bv-stat-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span>
+        <div><div class="bv-stat-lbl">Blocks Loaded</div><div class="bv-stat-val" id="bv-sum-loaded">0</div></div>
+      </div>
+      <div class="bv-stat-cell">
+        <span class="bv-stat-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+        <div><div class="bv-stat-lbl">Chain ID</div><div class="bv-stat-val" id="bv-sum-chain">{{ bc.status.actual_chain_id or bc.status.expected_chain_id }}</div></div>
+      </div>
+      <div class="bv-stat-cell">
+        <span class="bv-stat-ico bv-ico-green"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></span>
+        <div><div class="bv-stat-lbl">Parent Links</div><div class="bv-stat-val bv-val-green" id="bv-sum-valid">Checking...</div></div>
+      </div>
+    </div>
+
+    <!-- Main 3D Visualizer Container -->
+    <section class="bv-3d-panel">
+      <div class="bv-toolbar bv-toolbar-inner">
+        <div class="bv-toolbar-group">
+          <button type="button" class="bv-mode-pill active" data-mode="all" id="bv-mode-network">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><line x1="12" y1="7" x2="5" y2="17"/><line x1="12" y1="7" x2="19" y2="17"/></svg>
+            Network Blocks
+          </button>
+          <button type="button" class="bv-mode-pill" data-mode="forensic" id="bv-mode-registry">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            Registry Activity
+          </button>
+        </div>
+        <div class="bv-toolbar-group">
+          <input type="text" id="bv-search" class="form-control bv-search-input" placeholder="Block # or Tx...">
+          <button type="button" id="bv-search-btn" class="btn btn-ghost bv-btn-sm">Inspect</button>
+          <button type="button" id="bv-genesis" class="btn btn-ghost bv-btn-sm">Genesis</button>
+          <button type="button" id="bv-latest" class="btn btn-ghost bv-btn-sm">Latest</button>
+          <select id="bv-limit" class="form-control bv-select-sm">
+            <option value="5">5 blocks</option>
+            <option value="10" selected>10 blocks</option>
+            <option value="20">20 blocks</option>
+            <option value="50">50 blocks</option>
+            <option value="100">100 blocks</option>
+          </select>
+          <button type="button" id="bv-zoom-out" class="btn btn-ghost bv-btn-sm" title="Zoom Out">&minus;</button>
+          <button type="button" id="bv-zoom-in" class="btn btn-ghost bv-btn-sm" title="Zoom In">+</button>
+          <button type="button" id="bv-fit-btn" class="btn btn-ghost bv-btn-sm" title="Fit to View">Fit</button>
+          <button type="button" id="bv-reset-view" class="btn btn-ghost bv-btn-sm" title="Reset Camera">Reset</button>
+        </div>
+      </div>
+
+      <div id="bv-validation-banner" class="bv-validation-banner" hidden></div>
+
+      <!-- 3D WebGL Stage + Overlay Labels + SVG Fallback -->
+      <div class="bv-stage bv-webgl-stage" id="bv-stage" tabindex="0" aria-label="3D Blockchain Visualizer">
+        <canvas id="bv-webgl-canvas" class="bv-webgl-canvas"></canvas>
+        <div class="bv-overlay-layer" id="bv-overlay-layer"></div>
+        <div class="bv-viewport" id="bv-viewport" hidden>
+          <div class="bv-track" id="bv-canvas"><svg class="bv-svg-layer" id="bv-svg-layer"></svg></div>
+        </div>
+        <button type="button" class="bv-circ-arrow bv-edge-left" id="bv-edge-prev" aria-label="Previous blocks">&lsaquo;</button>
+        <button type="button" class="bv-circ-arrow bv-edge-right" id="bv-edge-next" aria-label="Next blocks">&rsaquo;</button>
+      </div>
+    </section>
+
+    <!-- Horizontal Block Inspection Bar (Matches Reference Image) -->
+    <section class="bv-inspect-bar" id="bv-inspect-bar">
+      <div class="bv-insp-left">
+        <span class="bv-stat-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>
+        <strong id="bvi-num" style="font-size:1.1rem; color:#F8FAFC;">Block #—</strong>
+        <span id="bvi-status" class="bv-parent-pill">Parent matched</span>
+      </div>
+      <div class="bv-insp-fields">
+        <div><span class="bv-insp-lbl">Block hash</span><div class="bv-insp-val" id="bvi-hash">—</div></div>
+        <div><span class="bv-insp-lbl">Parent hash</span><div class="bv-insp-val" id="bvi-parent">—</div></div>
+        <div><span class="bv-insp-lbl">Transactions</span><div class="bv-insp-val" id="bvi-txs">—</div></div>
+        <div><span class="bv-insp-lbl">Gas used</span><div class="bv-insp-val" id="bvi-gas">—</div></div>
+      </div>
+      <button type="button" id="bvi-view-details-btn" class="btn bv-btn-outline bv-btn-sm">View details &nearr;</button>
+    </section>
+  </div>
+
+  <!-- Expanded Block Details Modal / Drawer -->
+  <section class="ws-panel" id="bv-detail-panel" hidden>
+    <div class="ws-panel-header">
+      <h2 class="ws-panel-title" id="bvd-title">Block Details</h2>
+      <button type="button" class="btn btn-ghost bv-btn-sm" id="bvd-close-btn">Close Details</button>
+    </div>
+    <div id="bvd-body" style="font-size:0.84rem;"></div>
+  </section>
+
+{% elif bc_tab == 'transactions' or bc_tab == 'failed' %}
+  <div class="table-card">
+    <table class="data-table">
+      <thead><tr><th>Tx Ref</th><th>Evidence / Case</th><th>Block</th><th>Tx Hash</th><th>Gas Used</th><th>Status</th><th>Inspect</th></tr></thead>
+      <tbody>
+        {% for t in bc.transactions %}
+          {% if bc_tab != 'failed' or t.status == 'Failed' %}
+          <tr>
+            <td style="font-family:var(--font-mono); color:#22D3EE;">{{ t.tx_ref }}</td>
+            <td>{{ t.ev_code or '—' }} ({{ t.case_id or '—' }})</td>
+            <td>{{ '#' ~ t.block_number if t.block_number is not none else '—' }}</td>
+            <td style="font-family:var(--font-mono); font-size:0.75rem;">{{ (t.tx_hash or '—')[:18] }}...</td>
+            <td>{{ t.gas_used or '—' }}</td>
+            <td><span class="status-pill {% if t.status == 'Confirmed' %}status-active{% elif t.status == 'Failed' %}status-rejected{% else %}status-pending{% endif %}">{{ t.status }}</span></td>
+            <td>{% if t.tx_hash %}<button type="button" class="btn btn-ghost bc-tx-btn" data-tx="{{ t.tx_hash }}" style="padding:3px 9px; font-size:0.76rem;">Receipt</button>{% else %}—{% endif %}</td>
+          </tr>
+          {% endif %}
+        {% else %}
+          <tr><td colspan="7" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No blockchain transactions recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <section class="ws-panel" id="tx-detail-panel" hidden style="margin-top:16px;"></section>
+
+{% elif bc_tab == 'contract' %}
+  <section class="ws-panel">
+    <h2 class="ws-panel-title" style="margin-bottom:10px;">Smart Contract Explorer — EvidenceRegistry.sol</h2>
+    <div class="summary-grid" style="margin-top:0; margin-bottom:14px;">
+      <div><span class="summary-item-label">Contract Address</span><span class="summary-item-value" style="font-family:var(--font-mono); font-size:0.78rem; word-break:break-all;">{{ bc.status.contract_address }}</span></div>
+      <div><span class="summary-item-label">Compiler</span><span class="summary-item-value">solc {{ bc.status.compiler_version }}</span></div>
+      <div><span class="summary-item-label">Deployment Block</span><span class="summary-item-value">#{{ bc.status.deployment_block }}</span></div>
+      <div><span class="summary-item-label">Total Registered Proofs</span><span class="summary-item-value">{{ bc.status.total_on_chain_proofs }}</span></div>
+    </div>
+    <details style="margin-bottom:10px;">
+      <summary style="cursor:pointer; color:#22D3EE; font-weight:600;">View Solidity Source (EvidenceRegistry.sol)</summary>
+      <pre style="margin-top:10px; padding:12px; background:#060E20; border:1px solid #263A59; border-radius:8px; overflow-x:auto; font-size:0.76rem;">{{ bc.contract_source }}</pre>
+    </details>
+    <details>
+      <summary style="cursor:pointer; color:#22D3EE; font-weight:600;">View Contract ABI (JSON)</summary>
+      <pre style="margin-top:10px; padding:12px; background:#060E20; border:1px solid #263A59; border-radius:8px; overflow-x:auto; font-size:0.74rem; max-height:320px;">{{ bc.contract_abi_json }}</pre>
+    </details>
+  </section>
+
+{% elif bc_tab == 'analytics' %}
+  <section class="ws-panel">
+    <h2 class="ws-panel-title" style="margin-bottom:10px;">Blockchain Network Analytics</h2>
+    <div id="bc-analytics-bars" style="display:flex; gap:10px; align-items:flex-end; height:160px; padding:16px; background:#060E20; border:1px solid #263A59; border-radius:10px;"></div>
+  </section>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}" defer></script>
+<script src="{{ url_for('static', filename='vendor/three.min.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/blockchain_explorer.js') }}" defer></script>
+{% endblock %}

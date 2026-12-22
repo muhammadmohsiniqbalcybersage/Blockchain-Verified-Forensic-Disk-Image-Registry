@@ -1,0 +1,41 @@
+<section class="ws-panel" aria-labelledby="pending-tasks-heading">
+  <div class="ws-panel-header">
+    <div>
+      <h2 class="ws-panel-title" id="pending-tasks-heading">My Pending Tasks</h2>
+      <p class="ws-panel-subtitle">Actionable items assigned to your role and active workflow queue.</p>
+    </div>
+    <span class="ws-count-pill">{{ pending_tasks|length }} Pending</span>
+  </div>
+
+  {% if pending_tasks %}
+    <div class="ws-task-list">
+      {% for task in pending_tasks %}
+        <article class="ws-task-item">
+          <div class="ws-task-info">
+            <div class="ws-task-badges">
+              <span class="ws-task-id">{{ task.task_id }}</span>
+              <span class="ws-priority-badge priority-{{ task.priority|lower }}">{{ task.priority }}</span>
+              <span class="ws-stage-badge">{{ task.current_stage }}</span>
+            </div>
+            <h3 class="ws-task-title">{{ task.required_action }}</h3>
+            <div class="ws-task-meta">
+              {% if task.case_id %}
+                <span>{{ task.case_id }} &bull; {{ task.case_title }}</span>
+              {% else %}
+                <span>Record: {{ task.related_record_ref }}</span>
+              {% endif %}
+              <span>&bull; Created {{ task.created_at[:10] }}</span>
+            </div>
+          </div>
+          <a href="{{ task.action_url }}{% if '?' in task.action_url %}&{% else %}?{% endif %}tab={{ tab_token }}" class="btn ws-btn-role">Open Task &rarr;</a>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="ws-empty-state">
+      <div class="ws-empty-icon" aria-hidden="true">&#10003;</div>
+      <div class="ws-empty-title">You're all caught up.</div>
+      <p class="ws-empty-desc">There are no pending tasks requiring your action right now.</p>
+    </div>
+  {% endif %}
+</section>

@@ -1,0 +1,24 @@
+.fr-scene{width:100%;max-width:624px;aspect-ratio:624/580;container-type:inline-size;position:relative}
+.fr-drawing{position:absolute;inset:0;transform-origin:top left;transform:scale(calc(100cqw / 624px));width:624px;height:580px}
+.fr-drawing img{position:absolute;transform-origin:0 0}
+.fr-drawing .CyanAmbientGlow{left:30px;top:45px}
+.fr-drawing .Connections{left:125.5px;top:133.5px;animation:fr-pulse 2s ease-in-out infinite}
+.fr-drawing .HardDrive{left:101px;top:264px;animation:fr-float 12s ease-in-out infinite}
+.fr-drawing .FingerprintHologram{left:206.4px;top:130.4px;--rise:-12px;animation:fr-float 12s ease-in-out infinite}
+.fr-drawing .ScanBeam{left:186px;top:249px;animation:fr-scan 12s ease-in-out infinite}
+.fr-drawing .SecurityShield{left:419px;top:175.5px;animation:fr-bob 12s ease-in-out infinite}
+.fr-drawing .NodeLeft{left:94px;top:198px}
+.fr-drawing .NodeTop{left:383px;top:103px}
+.fr-drawing .NodeRight{left:518px;top:318px}
+.fr-drawing .NodeBottom{left:152px;top:479px}
+.fr-drawing img[class^=Node]{animation:fr-node 6s ease-in-out infinite}
+@keyframes fr-pulse{0%,100%{opacity:.65}50%{opacity:1}}
+@keyframes fr-float{16.67%,50%{transform:translateY(var(--rise,-6px))}0%,33.33%,66.67%,100%{transform:none}}
+@keyframes fr-node{50%{transform:translateY(-7px)}}
+@keyframes fr-bob{20.83%,62.5%{transform:translateY(-10px)}0%,41.67%,83.33%,100%{transform:none}}
+@keyframes fr-scan{0%,75%,100%{opacity:.8;transform:none}12.5%,37.5%,62.5%{opacity:1;transform:translateY(-95px)}25%,50%{opacity:.6;transform:none}}
+.fr-scene{overflow:clip;margin-inline:auto;pointer-events:none;user-select:none}
+.fr-drawing img{display:block;max-width:none;height:auto}
+.fr-scene.fr-identity{max-width:549px}
+.fr-identity .fr-drawing img{scale:1.13636}
+@media(prefers-reduced-motion:reduce){.fr-drawing img[class]{animation:none!important}}

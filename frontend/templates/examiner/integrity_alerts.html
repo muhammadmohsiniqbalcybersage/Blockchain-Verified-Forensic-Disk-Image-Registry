@@ -1,0 +1,37 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header">
+  <h1 class="ws-page-title">Integrity Alerts</h1>
+  <p class="ws-page-subtitle">Historical and active evidence integrity incidents. Prior mismatch records are preserved for audit traceability.</p>
+</div>
+
+{% if error %}<div class="alert-box alert-error" style="margin-bottom:16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" style="margin-bottom:16px;">{{ success }}</div>{% endif %}
+
+<div class="table-card">
+  <table class="data-table">
+    <thead><tr><th>Incident Ref</th><th>Evidence / Case</th><th>Severity</th><th>Finding</th><th>Status</th><th>Technical Explanation</th></tr></thead>
+    <tbody>
+      {% for inc in incidents %}
+        <tr>
+          <td style="font-family:var(--font-mono); color:#EF4444;">{{ inc.incident_ref }}</td>
+          <td><strong>{{ inc.ev_code }}</strong><div style="font-size:0.78rem; color:var(--ws-text-muted);">{{ inc.case_id }} &bull; {{ inc.filename }}</div></td>
+          <td><span class="ws-priority-badge priority-{{ inc.severity|lower }}">{{ inc.severity }}</span></td>
+          <td style="white-space:normal;">{{ inc.finding_summary }}</td>
+          <td><span class="status-pill status-pending">{{ inc.status }}</span></td>
+          <td>
+            <form method="POST" action="{{ url_for('dashboard.examiner_explain_incident', incident_id=inc.id, tab=tab_token) }}" style="display:flex; gap:6px;">
+              <input type="hidden" name="tab_token" value="{{ tab_token }}">
+              <input type="text" name="explanation" class="form-control" value="{{ inc.technical_explanation or '' }}" placeholder="Add technical explanation..." style="min-width:180px; padding:4px 8px; font-size:0.8rem;" required>
+              <button type="submit" class="btn btn-secondary" style="padding:4px 10px; font-size:0.8rem;">Save</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" style="text-align:center; color:var(--ws-text-muted); padding:28px;">No integrity incidents detected on your assigned evidence.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

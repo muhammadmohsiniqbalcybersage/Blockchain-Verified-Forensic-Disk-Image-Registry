@@ -1,0 +1,63 @@
+<footer class="site-footer" id="contact">
+  <div class="container footer-grid">
+    <!-- Brand & Summary -->
+    <div class="footer-brand-col">
+      <a href="{{ url_for('public.landing') }}#hero" class="brand-link" aria-label="Forensic Registry Home">
+        <img
+          src="{{ url_for('static', filename='icons/shield-check-logo.svg') }}"
+          alt=""
+          width="36"
+          height="36"
+          class="brand-logo"
+        >
+        <div class="brand-text">
+          <span class="brand-name">FORENSIC REGISTRY</span>
+          <span class="brand-tagline">BLOCKCHAIN-VERIFIED EVIDENCE</span>
+        </div>
+      </a>
+      <p class="footer-summary">
+        A blockchain-integrated digital forensic investigation platform combining local E01/DD cryptographic hashing, three-way integrity verification, chain of custody, and verifiable reporting.
+      </p>
+    </div>
+
+    <!-- Quick Navigation -->
+    <div class="footer-links-col">
+      <h3 class="footer-heading">Quick Navigation</h3>
+      <ul class="footer-list">
+        <li><a href="{{ url_for('public.landing') }}#features" class="footer-link">Platform Features</a></li>
+        <li><a href="{{ url_for('public.landing') }}#roles" class="footer-link">Four Role Workspaces</a></li>
+        <li><a href="{{ url_for('public.landing') }}#how-it-works" class="footer-link">How It Works</a></li>
+        <li><a href="{{ url_for('public.landing') }}#technology" class="footer-link">Technology Stack</a></li>
+        <li><a href="{{ url_for('public.landing') }}#about" class="footer-link">About Project</a></li>
+      </ul>
+    </div>
+
+    <!-- Core Features & Access -->
+    <div class="footer-links-col">
+      <h3 class="footer-heading">Core Capabilities &amp; Access</h3>
+      <ul class="footer-list">
+        <li><a href="{{ url_for('public.landing') }}#three-way-verification" class="footer-link">Three-Way Integrity Verification</a></li>
+        <li><a href="{{ url_for('public.landing') }}#blockchain-architecture" class="footer-link">Ethereum &amp; Ganache Anchoring</a></li>
+        <li><a href="{{ url_for('reports.verify_document_portal') }}" class="footer-link">Verify Document (QR)</a></li>
+        <li><a href="{{ url_for('auth.login') }}" class="footer-link">Workspace Login</a></li>
+        <li><a href="{{ url_for('auth.register_step1') }}" class="footer-link">Get Started / Request Access</a></li>
+      </ul>
+    </div>
+
+    <!-- Academic Project & Disclaimer -->
+    <div class="footer-links-col">
+      <h3 class="footer-heading">Academic Project &amp; Notice</h3>
+      <p class="footer-disclaimer">
+        <strong>Local Evidence Privacy:</strong> Original forensic disk images (E01/DD) remain strictly on local storage. Only cryptographic commitments are anchored on-chain.
+      </p>
+      <p class="footer-disclaimer">
+        <strong>Academic Disclaimer:</strong> Developed at Lahore Graduation University (Project #21) for digital forensics &amp; blockchain research. This platform is an academic prototype and not an officially accredited forensic laboratory or government system.
+      </p>
+    </div>
+  </div>
+
+  <div class="container footer-bottom">
+    <p class="footer-copyright">&copy; 2026 Forensic Registry &mdash; Muhammad Mohsin Iqbal. All rights reserved.</p>
+    <p class="footer-phase-note">Blockchain-Verified Forensic Disk Image Registry &bull; Sp-2025/BS CR (DFCS)/027</p>
+  </div>
+</footer>

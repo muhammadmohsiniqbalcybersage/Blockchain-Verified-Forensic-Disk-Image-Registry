@@ -1,0 +1,161 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px;">
+  <div>
+    <h1 class="ws-page-title">Evidence Registry</h1>
+    <p class="ws-page-subtitle">Real local E01 &amp; DD forensic image selection, bounded-memory import, and metadata registration.</p>
+  </div>
+  <a href="{{ url_for('dashboard.examiner_evidence_registry', tab=tab_token) }}" class="btn btn-secondary">View registry</a>
+</div>
+
+<div class="ws-tabs" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+  <a href="{{ url_for('dashboard.examiner_evidence_registry', tab=tab_token, etab='registered') }}" class="btn btn-ghost" style="padding:6px 14px; font-size:0.84rem;">Registered Evidence</a>
+  <a href="{{ url_for('dashboard.examiner_evidence_register', tab=tab_token) }}" class="btn ws-btn-role" style="padding:6px 14px; font-size:0.84rem;">Register Evidence</a>
+</div>
+
+{% if not eligible_cases %}
+  <section class="ws-panel">
+    <div class="ws-empty-state">
+      <div class="ws-empty-title">No Eligible Assigned Cases</div>
+      <p class="ws-empty-desc">You must be assigned to an active case with an accepted Examination Request before registering forensic evidence.</p>
+    </div>
+  </section>
+{% else %}
+  <div class="step-progress" style="max-width:100%; grid-template-columns:repeat(4, 1fr);">
+    <div class="step-segment is-current" data-ewiz-ind="1"><span class="step-indicator-dot">1</span><div class="step-meta"><span class="step-num">STEP 01</span><span class="step-name">Link case</span></div></div>
+    <div class="step-segment is-upcoming" data-ewiz-ind="2"><span class="step-indicator-dot">2</span><div class="step-meta"><span class="step-num">STEP 02</span><span class="step-name">Select files</span></div></div>
+    <div class="step-segment is-upcoming" data-ewiz-ind="3"><span class="step-indicator-dot">3</span><div class="step-meta"><span class="step-num">STEP 03</span><span class="step-name">Metadata</span></div></div>
+    <div class="step-segment is-upcoming" data-ewiz-ind="4"><span class="step-indicator-dot">4</span><div class="step-meta"><span class="step-num">STEP 04</span><span class="step-name">Register</span></div></div>
+  </div>
+
+  <div id="ewiz-error" class="alert-box alert-error" hidden style="margin-bottom:16px;"></div>
+
+  <form id="ewiz-form" class="ws-panel" data-tab-token="{{ tab_token }}">
+    <!-- STEP 01 -->
+    <div class="ewiz-pane" data-epane="1">
+      <h2 class="ws-panel-title" style="margin-bottom:12px;">Step 01 — Link Investigation Case &amp; Examination Request</h2>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label">Assigned Case *</label>
+          <select id="ewiz-case" class="form-control" required>
+            {% for c in eligible_cases %}
+              <option value="{{ c.id }}" data-case-code="{{ c.case_id }}" data-investigator="{{ c.investigator_name or 'Unassigned' }}" {% if selected_case and c.id == selected_case.id %}selected{% endif %}>{{ c.case_id }} &mdash; {{ c.title }} ({{ c.status }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Accepted Examination Request *</label>
+          <select id="ewiz-req" class="form-control" required>
+            {% for c in eligible_cases %}
+              {% for req in c.eligible_requests %}
+                <option value="{{ req.id }}" data-case-id="{{ c.id }}">{{ req.request_ref }} &mdash; {{ req.examination_scope[:60] }} ({{ req.status }})</option>
+              {% endfor %}
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="alert-box" style="margin-top:12px; border-color:#06B6D4; background:rgba(6,182,212,0.08); font-size:0.84rem;">
+        Registration is permitted only for active cases with an <strong>Accepted</strong> or <strong>In Progress</strong> Examination Request.
+      </div>
+    </div>
+
+    <!-- STEP 02 -->
+    <div class="ewiz-pane" data-epane="2" hidden>
+      <h2 class="ws-panel-title" style="margin-bottom:12px;">Step 02 — Select Forensic Disk Image (.E01 / .DD)</h2>
+      <div id="ewiz-dropzone" style="border:2px dashed #263A59; border-radius:12px; padding:28px; text-align:center; background:var(--ws-bg-surface); cursor:pointer;">
+        <p style="font-weight:600; margin-bottom:6px;">Select or Drag &amp; Drop Forensic Image File(s)</p>
+        <p style="font-size:0.82rem; color:var(--ws-text-muted); margin-bottom:14px;">Supported: <code>.E01</code> (single or ordered <code>.E01</code>, <code>.E02</code>... segments) and <code>.DD</code> raw images. Files remain local.</p>
+        <input type="file" id="ewiz-file-input" multiple accept=".e01,.E01,.e02,.E02,.e03,.E03,.e04,.E04,.dd,.DD" style="display:none;">
+        <button type="button" id="ewiz-browse-btn" class="btn ws-btn-role">Browse Local Files</button>
+      </div>
+
+      <div id="ewiz-file-info" hidden style="margin-top:16px; padding:14px; background:var(--ws-bg-surface); border:1px solid var(--ws-border); border-radius:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <strong id="ewiz-fname" style="color:#22D3EE;">—</strong>
+            <div id="ewiz-fmeta" style="font-size:0.82rem; color:var(--ws-text-muted);">—</div>
+          </div>
+          <button type="button" id="ewiz-clear-file" class="btn btn-ghost" style="padding:4px 10px; font-size:0.8rem;">Change File</button>
+        </div>
+      </div>
+
+      <div class="alert-box" style="margin-top:14px; font-size:0.8rem; border-color:var(--ws-border);">
+        <strong>EWF Parser Status:</strong> {{ ewf_status.note }}
+      </div>
+    </div>
+
+    <!-- STEP 03 -->
+    <div class="ewiz-pane" data-epane="3" hidden>
+      <h2 class="ws-panel-title" style="margin-bottom:12px;">Step 03 — Structured Evidence Metadata</h2>
+      <div class="form-row-2">
+        <div class="form-group"><label class="form-label">Evidence Label *</label><input type="text" id="ewiz-label" class="form-control" required placeholder="e.g. Office Workstation Drive"></div>
+        <div class="form-group"><label class="form-label">Device Type *</label><select id="ewiz-devtype" class="form-control">{% for dt in device_types %}<option value="{{ dt }}">{{ dt }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="form-row-2" style="margin-top:10px;">
+        <div class="form-group"><label class="form-label">Manufacturer / Model</label><input type="text" id="ewiz-model" class="form-control" placeholder="e.g. Dell OptiPlex / Samsung SSD"></div>
+        <div class="form-group"><label class="form-label">Serial Number</label><input type="text" id="ewiz-serial" class="form-control" placeholder="e.g. DL-45817 or Unknown"></div>
+      </div>
+      <div class="form-row-2" style="margin-top:10px;">
+        <div class="form-group"><label class="form-label">Acquired By</label><input type="text" id="ewiz-acquiredby" class="form-control" value="{{ g.current_user.full_name }}"></div>
+        <div class="form-group"><label class="form-label">Acquisition Tool</label><input type="text" id="ewiz-tool" class="form-control" placeholder="e.g. FTK Imager / dc3dd"></div>
+      </div>
+      <div class="form-group" style="margin-top:10px;">
+        <label class="form-label">Evidence Description *</label>
+        <textarea id="ewiz-desc" class="form-control" rows="2" required placeholder="Describe source media and acquisition context..."></textarea>
+      </div>
+    </div>
+
+    <!-- STEP 04 -->
+    <div class="ewiz-pane" data-epane="4" hidden>
+      <h2 class="ws-panel-title" style="margin-bottom:12px;">Step 04 — Review, Local Import &amp; Register</h2>
+      <div class="summary-grid" style="margin-top:0; margin-bottom:14px;">
+        <div><span class="summary-item-label">Linked Case</span><span class="summary-item-value" id="ewiz-rev-case">—</span></div>
+        <div><span class="summary-item-label">Local Disk Image</span><span class="summary-item-value" id="ewiz-rev-file">—</span></div>
+        <div><span class="summary-item-label">Evidence Label</span><span class="summary-item-value" id="ewiz-rev-label">—</span></div>
+        <div><span class="summary-item-label">Storage Mode</span><span class="summary-item-value">Managed Local Import (Local Only)</span></div>
+      </div>
+
+      <label class="form-checkbox-row" style="margin-bottom:14px;">
+        <input type="checkbox" id="ewiz-confirm-chk" required>
+        <span>I confirm this forensic image is authorized, linked to the correct case, and original source bytes will remain preserved.</span>
+      </label>
+
+      <div id="ewiz-progress-panel" hidden style="padding:14px; background:var(--ws-bg-surface); border:1px solid #06B6D4; border-radius:10px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong id="ewiz-prog-title">Preparing Import...</strong>
+          <span id="ewiz-prog-pct" style="color:#22D3EE; font-weight:700;">0%</span>
+        </div>
+        <div style="height:8px; background:#0A1428; border-radius:99px; overflow:hidden; margin-bottom:8px;">
+          <div id="ewiz-prog-bar" style="width:0%; height:100%; background:#06B6D4;"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:var(--ws-text-muted);">
+          <span id="ewiz-prog-bytes">0 / 0 bytes</span>
+          <button type="button" id="ewiz-cancel-import" class="btn btn-ghost" style="padding:3px 10px; font-size:0.78rem; color:#F59E0B;">Cancel import</button>
+        </div>
+      </div>
+
+      <div id="ewiz-success-panel" hidden style="padding:18px; background:rgba(16,185,129,0.1); border:1px solid #10B981; border-radius:10px;">
+        <h3 style="color:#10B981; margin-bottom:6px;">Evidence Registered Successfully</h3>
+        <p id="ewiz-success-meta" style="font-size:0.88rem; margin-bottom:12px;"></p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <a id="ewiz-view-ev-link" href="#" class="btn ws-btn-role">View Evidence Details</a>
+          <a href="{{ url_for('dashboard.examiner_evidence_register', tab=tab_token) }}" class="btn btn-secondary">Register Another</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="ewiz-nav-bar" style="margin-top:20px; display:flex; justify-content:space-between; border-top:1px solid var(--ws-border); padding-top:16px;">
+      <button type="button" id="ewiz-prev" class="btn btn-ghost" hidden>&larr; Previous</button>
+      <div style="margin-left:auto; display:flex; gap:8px;">
+        <button type="button" id="ewiz-next" class="btn ws-btn-role">Next &rarr;</button>
+        <button type="button" id="ewiz-submit" class="btn ws-btn-role" hidden>Register Evidence</button>
+      </div>
+    </div>
+  </form>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/evidence_import.js') }}" defer></script>
+{% endblock %}

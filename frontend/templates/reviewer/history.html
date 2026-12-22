@@ -1,0 +1,28 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header">
+  <h1 class="ws-page-title">Review History</h1>
+  <p class="ws-page-subtitle">Append-only audit log of independent review decisions and report versions.</p>
+</div>
+
+<div class="table-card">
+  <table class="data-table">
+    <thead><tr><th>Decision Ref</th><th>Case</th><th>Report</th><th>Decision</th><th>Remarks</th><th>Timestamp</th></tr></thead>
+    <tbody>
+      {% for l in logs %}
+        <tr>
+          <td style="font-family:var(--font-mono); color:#A78BFA;">{{ l.decision_ref }}</td>
+          <td style="font-family:var(--font-mono);">{{ l.case_id }}</td>
+          <td style="font-family:var(--font-mono); font-size:0.8rem;">{{ l.report_id }} v{{ l.version_label }}</td>
+          <td><span class="status-pill {% if l.decision == 'Approved' %}status-active{% else %}status-pending{% endif %}">{{ l.decision }}</span></td>
+          <td style="white-space:normal;">{{ l.remarks }}</td>
+          <td>{{ l.created_at[:16].replace('T',' ') }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" style="text-align:center; color:var(--ws-text-muted); padding:24px;">No review decisions recorded yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

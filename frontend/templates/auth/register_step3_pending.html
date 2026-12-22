@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Step 3: Registration Submitted | Forensic Registry</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icons/shield-check-logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/variables.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/3d_design_system.css') }}">
+  <script src="{{ url_for('static', filename='js/global_3d_fx.js') }}" defer></script>
+</head>
+<body>
+  <header class="auth-page-header">
+    <div class="container auth-header-inner">
+      <a href="{{ url_for('public.landing') }}" class="brand-link">
+        <img src="{{ url_for('static', filename='icons/shield-check-logo.svg') }}" alt="" width="38" height="38" class="brand-logo">
+        <div class="brand-text">
+          <span class="brand-name">FORENSIC REGISTRY</span>
+          <span class="brand-tagline">BLOCKCHAIN-VERIFIED EVIDENCE</span>
+        </div>
+      </a>
+      <a href="{{ url_for('public.landing') }}" class="btn btn-ghost">Back to Home</a>
+    </div>
+  </header>
+
+  <main class="auth-wrapper">
+    <div class="container">
+      <!-- 3-Step Connected Progress Indicator -->
+      <div class="step-progress" aria-label="Registration progress">
+        <div class="step-segment is-completed">
+          <span class="step-indicator-dot">&#10003;</span>
+          <div class="step-meta">
+            <span class="step-num">STEP 01</span>
+            <span class="step-name">Personal Information</span>
+          </div>
+        </div>
+        <div class="step-segment is-completed">
+          <span class="step-indicator-dot">&#10003;</span>
+          <div class="step-meta">
+            <span class="step-num">STEP 02</span>
+            <span class="step-name">Wallet Verification</span>
+          </div>
+        </div>
+        <div class="step-segment is-current">
+          <span class="step-indicator-dot">3</span>
+          <div class="step-meta">
+            <span class="step-num">STEP 03</span>
+            <span class="step-name">Admin Approval</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-card auth-card-wide">
+        <span class="auth-step-label">STEP 3 OF 3</span>
+        <h1 class="auth-title">Registration Submitted Successfully</h1>
+        <p class="auth-subtitle">Your wallet signature has been verified. Your account is awaiting administrator approval.</p>
+
+        <div class="summary-grid">
+          <div>
+            <span class="summary-item-label">Full Name</span>
+            <span class="summary-item-value">{{ record.full_name }}</span>
+          </div>
+          <div>
+            <span class="summary-item-label">Requested Role</span>
+            <span class="summary-item-value">{{ record.requested_role }}</span>
+          </div>
+          <div>
+            <span class="summary-item-label">Department</span>
+            <span class="summary-item-value">{{ record.department }}</span>
+          </div>
+          <div>
+            <span class="summary-item-label">Masked Email</span>
+            <span class="summary-item-value">{{ masked_email }}</span>
+          </div>
+          <div>
+            <span class="summary-item-label">Shortened Wallet Address</span>
+            <span class="summary-item-value" style="font-family: var(--font-mono); color: var(--accent-cyan);">{{ short_wallet }}</span>
+          </div>
+          <div>
+            <span class="summary-item-label">Registration Reference</span>
+            <span class="summary-item-value" style="font-family: var(--font-mono);">{{ record.registration_reference }}</span>
+          </div>
+          <div>
+            <span class="summary-item-label">Wallet Status</span>
+            <span class="status-pill status-active">Wallet Verified</span>
+          </div>
+          <div>
+            <span class="summary-item-label">Account Status</span>
+            <span class="status-pill status-pending">Pending Approval</span>
+          </div>
+        </div>
+
+        <div class="wallet-actions-row" style="margin-top: 26px;">
+          <a href="{{ url_for('public.landing') }}" class="btn btn-ghost">Back to Home</a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg">Return to Login</a>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

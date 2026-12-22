@@ -1,0 +1,28 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header">
+  <div>
+    <h1 class="ws-page-title">{{ module_title }}</h1>
+    <p class="ws-page-subtitle">{{ module_description }}</p>
+  </div>
+</div>
+
+<section class="ws-panel">
+  <div class="ws-empty-state" style="padding: 44px 24px;">
+    <span class="section-badge" style="margin-bottom: 14px;">SCHEDULED FOR UPCOMING PHASE</span>
+    <div class="ws-empty-title">{{ module_title }} Module</div>
+    <p class="ws-empty-desc" style="max-width: 540px; margin-inline: auto;">
+      This module is registered in the RBAC permission matrix (requires <code>{{ required_permission }}</code>) and will be activated in the upcoming development phase. No synthetic records or simulated blockchain actions are shown.
+    </p>
+    <div style="margin-top: 22px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+      <button type="button" class="btn btn-secondary" disabled title="Action disabled until this module is implemented">
+        {{ disabled_action_label }} (Upcoming)
+      </button>
+      <a href="{{ url_for(role_meta.dashboard_endpoint, tab=tab_token) }}" class="btn ws-btn-role">
+        Return to Dashboard
+      </a>
+    </div>
+  </div>
+</section>
+{% endblock %}

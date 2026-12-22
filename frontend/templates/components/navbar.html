@@ -1,0 +1,70 @@
+<header class="site-header" id="site-header">
+  <div class="container navbar-inner">
+    <!-- Left: Brand Logo -->
+    <a href="{{ url_for('public.landing') }}#hero" class="brand-link" aria-label="Forensic Registry Home">
+      <img
+        src="{{ url_for('static', filename='icons/shield-check-logo.svg') }}"
+        alt=""
+        width="38"
+        height="38"
+        class="brand-logo"
+      >
+      <div class="brand-text">
+        <span class="brand-name">FORENSIC REGISTRY</span>
+        <span class="brand-tagline">BLOCKCHAIN-VERIFIED EVIDENCE</span>
+      </div>
+    </a>
+
+    <!-- Center: Primary Navigation -->
+    <nav class="nav-desktop" aria-label="Primary navigation">
+      <ul class="nav-list">
+        <li><a href="{{ url_for('public.landing') }}#hero" class="nav-link active" data-section="hero">Home</a></li>
+        <li><a href="{{ url_for('public.landing') }}#features" class="nav-link" data-section="features">Features</a></li>
+        <li><a href="{{ url_for('public.landing') }}#how-it-works" class="nav-link" data-section="how-it-works">How It Works</a></li>
+        <li><a href="{{ url_for('public.landing') }}#technology" class="nav-link" data-section="technology">Technology</a></li>
+        <li><a href="{{ url_for('public.landing') }}#about" class="nav-link" data-section="about">About</a></li>
+        <li><a href="{{ url_for('public.landing') }}#contact" class="nav-link" data-section="contact">Contact</a></li>
+        <li><a href="{{ url_for('reports.verify_document_portal') }}" class="nav-link">Verify Document</a></li>
+      </ul>
+    </nav>
+
+    <!-- Right: Action Buttons -->
+    <div class="nav-actions">
+      <a href="{{ url_for('auth.login') }}" class="btn btn-ghost">Login</a>
+      <a href="{{ url_for('auth.register_step1') }}" class="btn btn-primary">Get Started</a>
+    </div>
+
+    <!-- Mobile Menu Toggle -->
+    <button
+      type="button"
+      class="mobile-menu-toggle"
+      id="mobile-menu-toggle"
+      aria-label="Open navigation menu"
+      aria-expanded="false"
+      aria-controls="mobile-nav-drawer"
+    >
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+    </button>
+  </div>
+
+  <!-- Mobile Navigation Drawer -->
+  <div class="mobile-nav-drawer" id="mobile-nav-drawer" hidden>
+    <nav aria-label="Mobile navigation">
+      <ul class="mobile-nav-list">
+        <li><a href="{{ url_for('public.landing') }}#hero" class="mobile-nav-link" data-section="hero">Home</a></li>
+        <li><a href="{{ url_for('public.landing') }}#features" class="mobile-nav-link" data-section="features">Features</a></li>
+        <li><a href="{{ url_for('public.landing') }}#how-it-works" class="mobile-nav-link" data-section="how-it-works">How It Works</a></li>
+        <li><a href="{{ url_for('public.landing') }}#technology" class="mobile-nav-link" data-section="technology">Technology</a></li>
+        <li><a href="{{ url_for('public.landing') }}#about" class="mobile-nav-link" data-section="about">About</a></li>
+        <li><a href="{{ url_for('public.landing') }}#contact" class="mobile-nav-link" data-section="contact">Contact</a></li>
+        <li><a href="{{ url_for('reports.verify_document_portal') }}" class="mobile-nav-link">Verify Document</a></li>
+      </ul>
+      <div class="mobile-nav-actions">
+        <a href="{{ url_for('auth.login') }}" class="btn btn-ghost btn-full">Login</a>
+        <a href="{{ url_for('auth.register_step1') }}" class="btn btn-primary btn-full">Get Started</a>
+      </div>
+    </nav>
+  </div>
+</header>

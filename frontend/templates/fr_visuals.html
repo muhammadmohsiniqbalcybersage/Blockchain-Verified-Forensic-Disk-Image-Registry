@@ -1,0 +1,20 @@
+{% macro fr_scene(view='home') -%}
+{% set path = {'home':'','login':'1642/','register':'1964/'}[view] %}
+<div class="fr-scene{% if view != 'home' %} fr-identity{% endif %}" aria-hidden="true">
+  <div class="fr-drawing">
+    {% for layer in ['CyanAmbientGlow', 'Connections', 'HardDrive', 'FingerprintHologram', 'ScanBeam', 'SecurityShield', 'NodeLeft', 'NodeTop', 'NodeRight', 'NodeBottom'] %}
+    <img class="{{ layer }}" alt="" draggable="false" src="{{ url_for('static', filename='fr-ui/art/' ~ path ~ layer ~ '.svg') }}">
+    {% endfor %}
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro fr_identity(register=False) -%}
+<section class="fr-story">
+  <div class="fr-kicker">{{ 'Identity verified. Evidence protected.' if register else 'Authorized access. Verified integrity.' }}</div>
+  <h2>{{ 'Your identity.' if register else 'Your evidence.' }}<br><span>{{ 'A stronger chain of trust.' if register else 'Under your control.' }}</span></h2>
+  <p>{{ 'Join a secure workspace built for investigators, examiners and the evidence that matters.' if register else 'Return to your investigations with a secure, traceable connection to your forensic workspace.' }}</p>
+  {{ fr_scene('register' if register else 'login') }}
+  <div class="fr-checks">✓ Local-first evidence &nbsp; &nbsp; ✓ Cryptographic integrity</div>
+</section>
+{%- endmacro %}

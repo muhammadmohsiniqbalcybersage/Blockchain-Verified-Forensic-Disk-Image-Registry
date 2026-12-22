@@ -1,0 +1,113 @@
+/* =========================================================
+   GPU-FRIENDLY SUBTLE ANIMATIONS
+   ========================================================= */
+@keyframes gentleFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes scanSweep {
+  0%, 100% {
+    transform: translateY(0px);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(96px);
+    opacity: 0.78;
+  }
+}
+
+@keyframes nodePulse {
+  0%, 100% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes lineFlow {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -40;
+  }
+}
+
+@keyframes fingerprintGlow {
+  0%, 100% {
+    opacity: 0.68;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.svg-float-gentle {
+  animation: gentleFloat 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.svg-scan-beam {
+  animation: scanSweep 4.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.svg-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nodePulse 3.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.svg-node-2 { animation-delay: 0.6s; }
+.svg-node-3 { animation-delay: 1.2s; }
+.svg-node-4 { animation-delay: 1.8s; }
+.svg-node-5 { animation-delay: 2.4s; }
+
+.svg-data-line {
+  animation: lineFlow 3.5s linear infinite;
+}
+
+.svg-fingerprint-glow {
+  animation: fingerprintGlow 3s ease-in-out infinite;
+}
+
+/* Smooth Section Entrance */
+.reveal-on-scroll {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1), transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-on-scroll.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .svg-float-gentle,
+  .svg-scan-beam,
+  .svg-node,
+  .svg-data-line,
+  .svg-fingerprint-glow {
+    animation: none;
+  }
+
+  .reveal-on-scroll {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

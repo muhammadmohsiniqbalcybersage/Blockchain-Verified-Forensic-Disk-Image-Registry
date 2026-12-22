@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_title }} | Forensic Registry{% endblock %}
+
+{% block content %}
+<section class="placeholder-section">
+  <div class="container">
+    <div class="placeholder-card">
+      <span class="section-badge">{{ badge_text }}</span>
+      <h1 class="placeholder-title">{{ heading }}</h1>
+      <p class="placeholder-desc">{{ description }}</p>
+
+      <div class="placeholder-notice">
+        <span class="status-dot status-dot-cyan" aria-hidden="true"></span>
+        <span>{{ module_name }} is scheduled for Prompt 02. No authentication or database operations are active in Phase 01.</span>
+      </div>
+
+      <div class="placeholder-actions">
+        <a href="{{ url_for('public.landing') }}" class="btn btn-primary">Back to Home</a>
+        <a href="{{ url_for('public.landing') }}#how-it-works" class="btn btn-secondary">How It Works</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

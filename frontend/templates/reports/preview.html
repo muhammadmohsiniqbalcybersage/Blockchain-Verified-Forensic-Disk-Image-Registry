@@ -1,0 +1,23 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+  <div>
+    <h1 class="ws-page-title">{{ rv.report_id }} v{{ rv.version_label }} — PDF Preview</h1>
+    <p class="ws-page-subtitle">SHA-256: <code style="color: #22D3EE;">{{ rv.sha256_digest }}</code> &bull; Verification Ref: <code>{{ rv.verification_ref }}</code></p>
+  </div>
+  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+    <a href="{{ url_for('reports.my_reports', tab=tab_token) }}" class="btn btn-ghost">Back to Reports</a>
+    <a href="{{ url_for('reports.verify_report_page', verification_ref=rv.verification_ref) }}" class="btn btn-secondary">Verify Integrity</a>
+    <a href="{{ url_for('reports.download_report', version_id=rv.id, tab=tab_token) }}" class="btn ws-btn-role">Download PDF</a>
+  </div>
+</div>
+
+<div class="ws-panel" style="padding: 12px;">
+  <iframe
+    src="{{ url_for('reports.stream_report_inline', version_id=rv.id, tab=tab_token) }}"
+    title="Forensic Report PDF Preview"
+    style="width: 100%; height: 760px; border: 1px solid var(--ws-border); border-radius: 8px; background: #FFFFFF;"
+  ></iframe>
+</div>
+{% endblock %}

@@ -1,0 +1,146 @@
+{% extends 'layouts/workspace.html' %}
+{% from 'components/avatar.html' import render_avatar %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+  <div style="display: flex; align-items: center; gap: 14px;">
+    {{ render_avatar(target.profile_picture_path, target.full_name, size='circle', user_id=target.id) }}
+    <div>
+      <h1 class="ws-page-title">{{ target.full_name }}</h1>
+      <p class="ws-page-subtitle">{{ target.user_reference }} &bull; {{ target.email }} &bull; {{ target.assigned_role or target.requested_role }}</p>
+    </div>
+  </div>
+  <a href="{{ url_for('dashboard.admin_users', tab=tab_token) }}" class="btn btn-ghost">&larr; Back to Users</a>
+</div>
+
+{% if error %}<div class="alert-box alert-error" style="margin-bottom: 16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" style="margin-bottom: 16px;">{{ success }}</div>{% endif %}
+{% if reset_url %}
+  <div class="alert-box alert-info" style="margin-bottom: 16px;">
+    <strong>Password Reset Link (Single-Use, 2h Expiry):</strong><br>
+    <code>{{ reset_url }}</code>
+  </div>
+{% endif %}
+
+<!-- Overview -->
+<section class="ws-panel">
+  <h2 class="ws-panel-title" style="margin-bottom: 12px;">Account Overview</h2>
+  <div class="summary-grid" style="margin-top: 0;">
+    <div><span class="summary-item-label">Department</span><span class="summary-item-value">{{ target.department }}</span></div>
+    <div><span class="summary-item-label">Designation / Employee ID</span><span class="summary-item-value">{{ target.designation or '—' }} / {{ target.employee_id or '—' }}</span></div>
+    <div><span class="summary-item-label">Account Status</span><span class="status-pill {% if target.account_status == 'Active' %}status-active{% elif target.account_status == 'Suspended' %}status-rejected{% else %}status-pending{% endif %}">{{ target.account_status }}</span></div>
+    <div><span class="summary-item-label">Last Login</span><span class="summary-item-value">{{ target.last_login_at or 'Never' }}</span></div>
+    <div><span class="summary-item-label">Active Sessions</span><span class="summary-item-value">{{ active_sessions|length }}</span></div>
+    <div><span class="summary-item-label">Failed Logins</span><span class="summary-item-value">{{ target.failed_login_count or 0 }}</span></div>
+  </div>
+</section>
+
+<!-- Wallet -->
+<section class="ws-panel" id="wallet">
+  <h2 class="ws-panel-title" style="margin-bottom: 12px;">Wallet Verification</h2>
+  {% if wallet %}
+    <div class="summary-grid" style="margin-top: 0;">
+      <div><span class="summary-item-label">Verified Wallet</span><span class="summary-item-value" style="font-family: var(--font-mono); color: var(--accent-cyan);">{{ wallet.display_wallet_address }}</span></div>
+      <div><span class="summary-item-label">Verified Timestamp</span><span class="summary-item-value">{{ wallet.verified_at }}</span></div>
+    </div>
+  {% else %}
+    <p style="color: var(--ws-text-muted);">No active wallet linked.</p>
+  {% endif %}
+</section>
+
+<!-- Edit User -->
+<section class="ws-panel" id="edit-user">
+  <h2 class="ws-panel-title" style="margin-bottom: 12px;">Edit User Profile</h2>
+  <form method="POST" action="{{ url_for('dashboard.admin_edit_user', target_user_id=target.id, tab=tab_token) }}" class="auth-form" style="margin-top: 0;">
+    <input type="hidden" name="tab_token" value="{{ tab_token }}">
+    <div class="form-row-2">
+      <div class="form-group"><label class="form-label">Full Name</label><input type="text" name="full_name" class="form-control" value="{{ target.full_name }}" required></div>
+      <div class="form-group"><label class="form-label">Department</label><input type="text" name="department" class="form-control" value="{{ target.department }}" required></div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group"><label class="form-label">Designation</label><input type="text" name="designation" class="form-control" value="{{ target.designation or '' }}"></div>
+      <div class="form-group"><label class="form-label">Employee / University ID</label><input type="text" name="employee_id" class="form-control" value="{{ target.employee_id or '' }}"></div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group"><label class="form-label">Phone</label><input type="text" name="phone" class="form-control" value="{{ target.phone or '' }}"></div>
+      <div class="form-group"><label class="form-label">Modification Reason (Required)</label><input type="text" name="reason" class="form-control" required placeholder="Reason for profile edit"></div>
+    </div>
+    <button type="submit" class="btn ws-btn-role">Save Profile Changes</button>
+  </form>
+</section>
+
+<!-- Change Role with Side-by-Side Permission Comparison -->
+{% if target.id != user.id %}
+<section class="ws-panel" id="change-role">
+  <h2 class="ws-panel-title" style="margin-bottom: 12px;">Role Assignment &amp; Permission Comparison</h2>
+  <form method="POST" action="{{ url_for('dashboard.admin_change_user_role', target_user_id=target.id, tab=tab_token) }}" class="auth-form" style="margin-top: 0;">
+    <input type="hidden" name="tab_token" value="{{ tab_token }}">
+    <div class="form-row-2">
+      <div class="form-group">
+        <label class="form-label">Proposed Role (Current: {{ target.assigned_role or target.requested_role }})</label>
+        <select name="new_role" id="role-compare-select" class="form-control" required>
+          {% for r in allowed_roles %}
+            <option value="{{ r }}" {% if (target.assigned_role or target.requested_role) == r %}selected{% endif %}>{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Role Change Reason (Required)</label><input type="text" name="reason" class="form-control" required placeholder="Documented reason"></div>
+    </div>
+    <div id="role-diff-box" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 8px;">
+      <div style="padding: 12px; border-radius: 8px; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.3);">
+        <div class="summary-item-label" style="color: #6EE7B7;">Permissions Gained</div>
+        <div id="perms-gained" style="font-size: 0.8rem; margin-top: 6px; color: var(--ws-text-main);">Select a different role to preview</div>
+      </div>
+      <div style="padding: 12px; border-radius: 8px; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.3);">
+        <div class="summary-item-label" style="color: #FCA5A5;">Permissions Removed</div>
+        <div id="perms-lost" style="font-size: 0.8rem; margin-top: 6px; color: var(--ws-text-main);">Select a different role to preview</div>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-secondary">Confirm Role Change</button>
+  </form>
+</section>
+{% endif %}
+
+<!-- Security Actions: Password Reset, Revoke All Sessions, Archive -->
+<section class="ws-panel" id="security">
+  <h2 class="ws-panel-title" style="margin-bottom: 12px;">Account Security &amp; Lifecycle</h2>
+  <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+    <form method="POST" action="{{ url_for('dashboard.admin_initiate_reset', target_user_id=target.id, tab=tab_token) }}">
+      <input type="hidden" name="tab_token" value="{{ tab_token }}">
+      <button type="submit" class="btn btn-secondary">Initiate Password Reset</button>
+    </form>
+    <form method="POST" action="{{ url_for('dashboard.admin_revoke_user_sessions', target_user_id=target.id, tab=tab_token) }}">
+      <input type="hidden" name="tab_token" value="{{ tab_token }}">
+      <button type="submit" class="btn btn-ghost">Revoke All User Sessions</button>
+    </form>
+  </div>
+
+  {% if target.id != user.id and target.account_status != 'Archived' %}
+    <form method="POST" action="{{ url_for('dashboard.admin_archive_user', target_user_id=target.id, tab=tab_token) }}" class="auth-form" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--ws-border);">
+      <input type="hidden" name="tab_token" value="{{ tab_token }}">
+      <div class="form-row-2">
+        <input type="text" name="reason" class="form-control" required placeholder="Documented archive reason">
+        <button type="submit" class="btn btn-ghost" style="border-color: rgba(239,68,68,0.45); color: #FCA5A5;">Archive Account (Non-Destructive)</button>
+      </div>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const sel = document.getElementById('role-compare-select');
+  if (!sel) return;
+  const currentRole = "{{ target.assigned_role or target.requested_role }}";
+  sel.addEventListener('change', function () {
+    fetch('/api/admin/roles/compare?tab={{ tab_token }}&current=' + encodeURIComponent(currentRole) + '&proposed=' + encodeURIComponent(sel.value))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        document.getElementById('perms-gained').textContent = (d.gained && d.gained.length) ? d.gained.join(', ') : 'None';
+        document.getElementById('perms-lost').textContent = (d.lost && d.lost.length) ? d.lost.join(', ') : 'None';
+      });
+  });
+})();
+</script>
+{% endblock %}

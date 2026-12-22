@@ -1,0 +1,48 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+  <div>
+    <h1 class="ws-page-title">Metadata Version History</h1>
+    <p class="ws-page-subtitle">Non-destructive version snapshots preserving every previous state and blockchain re-anchoring status.</p>
+  </div>
+  <a href="{{ url_for('dashboard.admin_corrections', tab=tab_token) }}" class="btn btn-ghost">&larr; Back to Corrections</a>
+</div>
+
+<div class="table-card">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Record Type</th>
+        <th>Record ID</th>
+        <th>Version</th>
+        <th>Re-Anchor Required</th>
+        <th>Created At</th>
+        <th>Metadata Snapshot</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for v in versions %}
+        <tr>
+          <td>{{ v.record_type }}</td>
+          <td>#{{ v.record_id }}</td>
+          <td><span class="ws-stage-badge">v{{ v.version_number }}</span></td>
+          <td>
+            {% if v.requires_reanchor %}
+              <span class="status-pill status-pending">Requires New Proof</span>
+            {% else %}
+              <span class="status-pill status-active">Current / Baseline</span>
+            {% endif %}
+          </td>
+          <td>{{ v.created_at[:19].replace('T', ' ') }}</td>
+          <td style="white-space: normal; max-width: 420px; font-family: var(--font-mono); font-size: 0.76rem; color: var(--ws-text-muted);">{{ v.metadata_snapshot }}</td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="6" style="text-align: center; color: var(--ws-text-muted); padding: 28px;">No version snapshots recorded yet.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

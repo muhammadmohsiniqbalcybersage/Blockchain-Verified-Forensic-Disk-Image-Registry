@@ -1,0 +1,206 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+  <div>
+    <h1 class="ws-page-title">Correction Requests</h1>
+    <p class="ws-page-subtitle">Non-destructive metadata correction workflow preserving original hashes, timestamps, and blockchain commitments.</p>
+  </div>
+  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+    <a href="{{ url_for('dashboard.admin_corrections', tab=tab_token) }}" class="btn {% if status_filter == 'Pending' %}ws-btn-role{% else %}btn-ghost{% endif %}">Pending</a>
+    <a href="{{ url_for('dashboard.admin_corrections_approved', tab=tab_token) }}" class="btn {% if status_filter == 'Approved' %}ws-btn-role{% else %}btn-ghost{% endif %}">Approved</a>
+    <a href="{{ url_for('dashboard.admin_corrections_rejected', tab=tab_token) }}" class="btn {% if status_filter == 'Rejected' %}ws-btn-role{% else %}btn-ghost{% endif %}">Rejected</a>
+    <a href="{{ url_for('dashboard.admin_version_history', tab=tab_token) }}" class="btn btn-secondary">Version History</a>
+  </div>
+</div>
+
+{% if error %}
+  <div class="alert-box alert-error" role="alert" style="margin-bottom: 18px;">{{ error }}</div>
+{% endif %}
+{% if success %}
+  <div class="alert-box alert-success" role="status" style="margin-bottom: 18px;">{{ success }}</div>
+{% endif %}
+
+<div class="table-card" style="margin-bottom: 24px;">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Correction ID</th>
+        <th>Record</th>
+        <th>Field</th>
+        <th>Requested By</th>
+        <th>Version</th>
+        <th>Date</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in corrections %}
+        <tr>
+          <td style="font-family: var(--font-mono); color: var(--accent-cyan);">{{ c.public_id }}</td>
+          <td>{{ c.record_ref }} ({{ c.record_type }})</td>
+          <td><code>{{ c.field_name }}</code></td>
+          <td>{{ c.requester_name }}</td>
+          <td>v{{ c.source_version }}</td>
+          <td>{{ c.requested_at[:10] }}</td>
+          <td>
+            <span class="status-pill {% if c.status == 'Approved' %}status-active{% elif c.status == 'Rejected' %}status-rejected{% else %}status-pending{% endif %}">
+              {{ c.status }}
+            </span>
+          </td>
+          <td>
+            <button
+              type="button"
+              class="btn btn-secondary js-open-compare"
+              style="padding: 6px 12px; font-size: 0.8rem;"
+              data-id="{{ c.id }}"
+              data-public-id="{{ c.public_id }}"
+              data-record-ref="{{ c.record_ref }}"
+              data-field="{{ c.field_name }}"
+              data-requester="{{ c.requester_name }}"
+              data-date="{{ c.requested_at[:16].replace('T', ' ') }}"
+              data-version="v{{ c.source_version }}"
+              data-original="{{ c.original_value }}"
+              data-proposed="{{ c.proposed_value }}"
+              data-reason="{{ c.request_reason }}"
+              data-status="{{ c.status }}"
+              data-decision-reason="{{ c.decision_reason or '' }}"
+            >
+              Compare
+            </button>
+          </td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="8" style="text-align: center; color: var(--ws-text-muted); padding: 28px;">No {{ status_filter|lower }} correction requests found.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Submit Metadata Correction Request (for authorized case/evidence records) -->
+{% if cases_list %}
+<section class="ws-panel">
+  <h2 class="ws-panel-title" style="margin-bottom: 12px;">Request Case Metadata Correction</h2>
+  <form method="POST" action="{{ url_for('dashboard.admin_submit_correction', tab=tab_token) }}" class="auth-form" style="margin-top: 0;">
+    <input type="hidden" name="tab_token" value="{{ tab_token }}">
+    <input type="hidden" name="record_type" value="case">
+    <div class="form-row-2">
+      <div class="form-group">
+        <label for="cor-record-id" class="form-label">Select Case</label>
+        <select id="cor-record-id" name="record_id" class="form-control" required>
+          {% for cs in cases_list %}
+            <option value="{{ cs.id }}">{{ cs.case_id }} — {{ cs.title }} (v{{ cs.version_number }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="cor-field" class="form-label">Editable Field</label>
+        <select id="cor-field" name="field_name" class="form-control" required>
+          <option value="title">Case Title</option>
+          <option value="description">Case Description</option>
+          <option value="department">Department</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group">
+        <label for="cor-proposed" class="form-label">Proposed Value</label>
+        <input type="text" id="cor-proposed" name="proposed_value" class="form-control" required placeholder="Enter corrected value">
+      </div>
+      <div class="form-group">
+        <label for="cor-reason" class="form-label">Mandatory Correction Reason</label>
+        <input type="text" id="cor-reason" name="request_reason" class="form-control" required placeholder="Explain why this metadata correction is needed">
+      </div>
+    </div>
+    <button type="submit" class="btn ws-btn-role">Submit Correction Request</button>
+  </form>
+</section>
+{% endif %}
+
+<!-- Before and After Side-by-Side Comparison Modal -->
+<div class="ws-modal-backdrop" id="correction-compare-modal" role="dialog" aria-modal="true" aria-labelledby="cmp-title" hidden>
+  <div class="ws-modal-card" style="max-width: 720px;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+      <div>
+        <span class="auth-step-label">EVIDENCE CORRECTION REQUEST</span>
+        <h2 class="ws-modal-title" id="cmp-title">Before &amp; After Comparison</h2>
+      </div>
+      <button type="button" class="btn btn-ghost" id="cmp-close-btn">Cancel</button>
+    </div>
+
+    <div class="summary-grid" style="margin-top: 14px; grid-template-columns: repeat(3, 1fr); padding: 12px;">
+      <div><span class="summary-item-label">Correction ID</span><span class="summary-item-value" id="cmp-public-id"></span></div>
+      <div><span class="summary-item-label">Record Ref</span><span class="summary-item-value" id="cmp-record-ref"></span></div>
+      <div><span class="summary-item-label">Field &amp; Version</span><span class="summary-item-value" id="cmp-field-ver"></span></div>
+      <div><span class="summary-item-label">Requested By</span><span class="summary-item-value" id="cmp-requester"></span></div>
+      <div><span class="summary-item-label">Request Date</span><span class="summary-item-value" id="cmp-date"></span></div>
+      <div><span class="summary-item-label">Status</span><span class="summary-item-value" id="cmp-status"></span></div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px;">
+      <div style="padding: 14px; border-radius: 10px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.4);">
+        <div class="summary-item-label" style="color: #FCD34D;">Original Information</div>
+        <div id="cmp-original" style="margin-top: 8px; font-size: 0.94rem; color: #F8FAFC; word-break: break-word;"></div>
+      </div>
+      <div style="padding: 14px; border-radius: 10px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.4);">
+        <div class="summary-item-label" style="color: #6EE7B7;">Proposed Information</div>
+        <div id="cmp-proposed" style="margin-top: 8px; font-size: 0.94rem; color: #F8FAFC; word-break: break-word;"></div>
+      </div>
+    </div>
+
+    <div class="alert-box alert-info" style="margin-top: 14px;">
+      <strong>Correction Reason:</strong> <span id="cmp-reason"></span>
+    </div>
+
+    <form method="POST" id="cmp-decision-form" class="auth-form" style="margin-top: 16px;">
+      <input type="hidden" name="tab_token" value="{{ tab_token }}">
+      <div class="form-group">
+        <label for="cmp-decision-reason" class="form-label">Administrator Decision Notes / Reason (required for rejection)</label>
+        <input type="text" id="cmp-decision-reason" name="decision_reason" class="form-control" placeholder="Enter decision note or rejection reason">
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button type="submit" name="decision" value="Approved" class="btn ws-btn-role">Approve Correction</button>
+        <button type="submit" name="decision" value="Clarification" class="btn btn-secondary">Return for Clarification</button>
+        <button type="submit" name="decision" value="Rejected" class="btn btn-ghost" style="border-color: rgba(239,68,68,0.5); color: #FCA5A5;">Reject Correction</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const modal = document.getElementById('correction-compare-modal');
+  const closeBtn = document.getElementById('cmp-close-btn');
+  const form = document.getElementById('cmp-decision-form');
+  if (!modal) return;
+
+  document.querySelectorAll('.js-open-compare').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const id = btn.getAttribute('data-id');
+      document.getElementById('cmp-public-id').textContent = btn.getAttribute('data-public-id');
+      document.getElementById('cmp-record-ref').textContent = btn.getAttribute('data-record-ref');
+      document.getElementById('cmp-field-ver').textContent = btn.getAttribute('data-field') + ' (' + btn.getAttribute('data-version') + ')';
+      document.getElementById('cmp-requester').textContent = btn.getAttribute('data-requester');
+      document.getElementById('cmp-date').textContent = btn.getAttribute('data-date');
+      document.getElementById('cmp-status').textContent = btn.getAttribute('data-status');
+      document.getElementById('cmp-original').textContent = btn.getAttribute('data-original');
+      document.getElementById('cmp-proposed').textContent = btn.getAttribute('data-proposed');
+      document.getElementById('cmp-reason').textContent = btn.getAttribute('data-reason');
+
+      form.action = '/admin/corrections/' + id + '/decide?tab={{ tab_token }}';
+      form.hidden = btn.getAttribute('data-status') !== 'Pending';
+      modal.hidden = false;
+    });
+  });
+
+  if (closeBtn) {
+    closeBtn.addEventListener('click', function () { modal.hidden = true; });
+  }
+})();
+</script>
+{% endblock %}

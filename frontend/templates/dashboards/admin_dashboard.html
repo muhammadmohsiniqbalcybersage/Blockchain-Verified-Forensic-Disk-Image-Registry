@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administrator Dashboard | Forensic Registry</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icons/shield-check-logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/variables.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body>
+  {% include 'dashboards/_workspace_header.html' %}
+
+  <main class="auth-wrapper">
+    <div class="container">
+      <div style="margin-bottom: 26px;">
+        <span class="auth-step-label">ADMINISTRATOR WORKSPACE</span>
+        <h1 class="auth-title">Governance &amp; Account Approvals</h1>
+        <p class="auth-subtitle">Review wallet-verified registration requests and manage independent investigator roles.</p>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Requests</div>
+          <div class="kpi-value">{{ counts.total_users or 0 }}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Pending Approval</div>
+          <div class="kpi-value" style="color: #FCD34D;">{{ counts.pending_count or 0 }}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Active Accounts</div>
+          <div class="kpi-value" style="color: #6EE7B7;">{{ counts.active_count or 0 }}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Rejected Requests</div>
+          <div class="kpi-value" style="color: #FCA5A5;">{{ counts.rejected_count or 0 }}</div>
+        </div>
+      </div>
+
+      <div class="wallet-card" style="margin-top: 0;">
+        <div class="wallet-card-header">
+          <div>
+            <h2 style="font-size: 1.1rem;">Recent Administrator Notifications</h2>
+          </div>
+          <a href="{{ url_for('dashboard.admin_approvals', tab=tab_token) }}" class="btn btn-primary">Open Account Approvals &rarr;</a>
+        </div>
+
+        {% if notifications %}
+          <ul style="margin-top: 16px; display: flex; flex-direction: column; gap: 10px;">
+            {% for n in notifications %}
+              <li style="padding: 12px 14px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                <div>
+                  <strong style="color: var(--text-primary);">{{ n.title }}</strong>
+                  <div style="font-size: 0.88rem; color: var(--text-muted); margin-top: 3px;">{{ n.message }}</div>
+                </div>
+                <span style="font-size: 0.78rem; color: var(--text-subtle);">{{ n.created_at }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p style="margin-top: 16px; color: var(--text-muted); font-size: 0.92rem;">No notifications yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </main>
+</body>
+</html>

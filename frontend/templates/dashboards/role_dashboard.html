@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ role_title }} | Forensic Registry</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icons/shield-check-logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/variables.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body>
+  {% include 'dashboards/_workspace_header.html' %}
+
+  <main class="auth-wrapper">
+    <div class="container">
+      <div class="auth-card auth-card-wide">
+        <span class="auth-step-label">AUTHORIZED ROLE WORKSPACE</span>
+        <h1 class="auth-title">{{ role_title }}</h1>
+        <p class="auth-subtitle">Signed in independently in this browser tab as <strong>{{ user.full_name }}</strong> ({{ user.email }}).</p>
+
+        <div class="summary-grid">
+          <div>
+            <span class="summary-item-label">Assigned Role</span>
+            <span class="summary-item-value">{{ user.assigned_role }}</span>
+          </div>
+          <div>
+            <span class="summary-item-label">Department</span>
+            <span class="summary-item-value">{{ user.department }}</span>
+          </div>
+          <div>
+            <span class="summary-item-label">User Reference</span>
+            <span class="summary-item-value" style="font-family: var(--font-mono);">{{ user.user_reference }}</span>
+          </div>
+          <div>
+            <span class="summary-item-label">Account Status</span>
+            <span class="status-pill status-active">{{ user.account_status }}</span>
+          </div>
+        </div>
+
+        <div class="alert-box alert-info" style="margin-top: 22px;">
+          Evidence disk image hashing, smart contract deployment, and blockchain evidence registration will be implemented in the next development phase.
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

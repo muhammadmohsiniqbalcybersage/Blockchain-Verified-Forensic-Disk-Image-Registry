@@ -1,0 +1,360 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div id="bcc-root" data-tab-token="{{ tab_token }}" data-net="{{ bcc.selected_network.network_key }}">
+  <div class="ws-page-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px;">
+    <div>
+      <h1 class="ws-page-title">Admin Blockchain Control Center</h1>
+      <p class="ws-page-subtitle">Centralized network synchronization, three-contract management, registrar permissions, and on-chain analytics.</p>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <select id="bcc-net-select" class="form-control" style="min-width:210px;">
+        <option value="ganache" {% if bcc.selected_network.network_key == 'ganache' %}selected{% endif %}>Local Ganache (Chain ID 1337)</option>
+        <option value="sepolia" {% if bcc.selected_network.network_key == 'sepolia' %}selected{% endif %}>Ethereum Sepolia (Chain ID 11155111)</option>
+      </select>
+      <button type="button" id="bcc-connect-mm-btn" class="btn btn-secondary">Connect MetaMask</button>
+      <a href="{{ url_for('settings_bp.admin_system_settings', tab=tab_token, tab_view='blockchain') }}" class="btn btn-ghost">Network Settings</a>
+    </div>
+  </div>
+
+  <div id="bcc-alert" class="alert-box" hidden style="margin-bottom:14px;"></div>
+
+  <!-- 4 Live Summary Cards -->
+  <div class="vt-stats-grid" style="margin-bottom:16px;">
+    <div class="vt-stat-card vt-accent-cyan">
+      <div class="vt-stat-head"><span class="vt-stat-label">Global Active Network</span></div>
+      <div class="vt-stat-value" style="font-size:1.15rem;">{{ bcc.active_network.network_name }}</div>
+      <div style="font-size:0.75rem; color:#94A3B8; margin-top:4px;">Inspecting: {{ bcc.selected_network.network_name }} &bull; {{ 'Connected #' ~ bcc.latest_block if bcc.rpc_connected else bcc.connection_message }}</div>
+    </div>
+    <div class="vt-stat-card vt-accent-emerald">
+      <div class="vt-stat-head"><span class="vt-stat-label">Verified Contracts</span></div>
+      <div class="vt-stat-value">{{ bcc.contracts | selectattr('status', 'equalto', 'Verified') | list | length }} / 3</div>
+      <div style="font-size:0.75rem; color:#94A3B8; margin-top:4px;">Evidence, Custody &amp; Document</div>
+    </div>
+    <div class="vt-stat-card vt-accent-cyan">
+      <div class="vt-stat-head"><span class="vt-stat-label">Total On-Chain Proofs</span></div>
+      <div class="vt-stat-value">{{ bcc.analytics.evidence_proofs + bcc.analytics.custody_events + bcc.analytics.documents_registered }}</div>
+      <div style="font-size:0.75rem; color:#94A3B8; margin-top:4px;">Ev: {{ bcc.analytics.evidence_proofs }} &bull; Cust: {{ bcc.analytics.custody_events }} &bull; Doc: {{ bcc.analytics.documents_registered }}</div>
+    </div>
+    <div class="vt-stat-card vt-accent-amber">
+      <div class="vt-stat-head"><span class="vt-stat-label">Pending Permission Requests</span></div>
+      <div class="vt-stat-value">{{ bcc.permission_requests | selectattr('status', 'equalto', 'Pending') | list | length }}</div>
+      <div style="font-size:0.75rem; color:#94A3B8; margin-top:4px;">Tx Success Rate: {{ bcc.analytics.success_rate }}%</div>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div class="ws-tabs" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px;">
+    {% for tk, tl in [
+      ('overview', 'Readiness & Network'),
+      ('contracts', 'Smart Contracts (3)'),
+      ('permissions', 'Registrar Permissions'),
+      ('transactions', 'Transactions & Analytics'),
+      ('audits', 'Authorization History')
+    ] %}
+      <a href="?tab={{ tab_token }}&net={{ bcc.selected_network.network_key }}&btab={{ tk }}" class="btn {% if btab == tk %}ws-btn-role{% else %}btn-ghost{% endif %}" style="padding:6px 12px; font-size:0.8rem;">{{ tl }}</a>
+    {% endfor %}
+  </div>
+
+  {% if btab == 'overview' %}
+    <section class="ws-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <div>
+          <h2 class="ws-panel-title">Blockchain Readiness Matrix ({{ bcc.selected_network.network_name }})</h2>
+          <p class="ws-panel-subtitle" style="margin:2px 0 0;">Connected MetaMask: <code id="bcc-mm-wallet">Not Connected</code></p>
+        </div>
+        <button type="button" id="bcc-activate-net-btn" class="btn ws-btn-role" data-net="{{ bcc.selected_network.network_key }}">
+          {{ 'Active Global Network' if bcc.selected_network.network_key == bcc.active_network.network_key else 'Activate as Global Network' }}
+        </button>
+      </div>
+      <div class="table-card">
+        <table class="data-table">
+          <thead><tr><th>Contract</th><th>RPC &amp; Chain ID</th><th>Address</th><th>Interface</th><th>Owner / Admin</th><th>Readiness</th></tr></thead>
+          <tbody>
+            {% for c in bcc.contracts %}
+              <tr>
+                <td><strong>{{ c.contract_name }}.sol</strong></td>
+                <td><span class="status-pill {% if bcc.rpc_connected %}status-active{% else %}status-rejected{% endif %}">{{ 'Connected (' ~ bcc.actual_chain_id ~ ')' if bcc.rpc_connected else 'Disconnected' }}</span></td>
+                <td style="font-family:var(--font-mono); font-size:0.74rem;">{{ c.contract_address or 'Not Configured' }}</td>
+                <td><span class="status-pill {% if c.status == 'Verified' %}status-active{% elif c.status == 'Not Deployed' %}status-pending{% else %}status-rejected{% endif %}">{{ c.status }}</span></td>
+                <td style="font-family:var(--font-mono); font-size:0.74rem;">{{ c.owner_address or '—' }}</td>
+                <td>
+                  {% if c.status == 'Verified' and bcc.rpc_connected %}
+                    <span class="status-pill status-active">Ready</span>
+                  {% elif not bcc.rpc_connected %}
+                    <span class="status-pill status-rejected">Unavailable</span>
+                  {% else %}
+                    <span class="status-pill status-pending">Configuration Required</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  {% elif btab == 'contracts' %}
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(310px, 1fr)); gap:16px;">
+      {% for c in bcc.contracts %}
+        <section class="ws-panel" style="margin-bottom:0; border-top:3px solid {{ '#10B981' if c.status == 'Verified' else ('#F59E0B' if c.status == 'Not Deployed' else '#64748B') }}; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <h2 class="ws-panel-title" style="margin:0;">{{ c.contract_name }}.sol <span class="vt-meta-chip">v{{ c.contract_version }}</span></h2>
+              <span class="status-pill {% if c.readiness_label == 'Existing Deployment Verified' %}status-active{% elif c.readiness_label == 'Ready to Deploy' %}status-pending{% else %}status-rejected{% endif %}">{{ c.readiness_label }}</span>
+            </div>
+            <p style="font-size:0.8rem; color:#94A3B8; margin:6px 0 12px;">{{ c.purpose }}</p>
+            <div style="font-size:0.78rem; display:flex; flex-direction:column; gap:5px; word-break:break-all;">
+              <div><strong>Network:</strong> {{ c.network_name }}</div>
+              <div><strong>Address:</strong> <code>{{ c.contract_address or 'Not Deployed' }}</code></div>
+              <div><strong>Owner / Admin:</strong> <code>{{ c.owner_address or '—' }}</code></div>
+              <div><strong>ABI / Bytecode:</strong> {{ 'Valid' if c.abi_valid else 'Missing' }} / {{ 'Ready' if c.bytecode_ready else 'Missing' }}</div>
+              <div><strong>Deployment Block:</strong> {{ '#' ~ c.deployment_block if c.deployment_block else '—' }}</div>
+              <div><strong>Deployment Fee:</strong> {{ c.deployment_fee_eth ~ ' ETH' if c.deployment_fee_eth else '—' }}</div>
+              <div><strong>Total Records:</strong> {{ c.total_records if c.total_records is not none else '—' }}</div>
+              {% if c.est_deploy_eth %}<div><strong>Est. Deploy Cost:</strong> ~{{ c.est_deploy_eth }} ETH (Max: ~{{ c.max_deploy_eth or c.est_deploy_eth }} ETH, {{ c.est_deploy_gas }} gas)</div>{% endif %}
+            </div>
+            {% if c.limitation_note %}
+              <div style="margin-top:10px; padding:8px 10px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); border-radius:8px; font-size:0.74rem; color:#FBBF24;">
+                <strong>Contract Limitation:</strong> {{ c.limitation_note }}
+              </div>
+            {% endif %}
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:14px;">
+            {% if c.contract_address %}
+              <button type="button" class="btn btn-ghost bcc-copy-btn" data-copy="{{ c.contract_address }}" style="padding:4px 9px; font-size:0.75rem;">Copy Address</button>
+              <a href="?tab={{ tab_token }}&net={{ c.network_key }}&btab=permissions" class="btn btn-secondary" style="padding:4px 9px; font-size:0.75rem;">Manage Permissions</a>
+              {% if c.explorer_address_url %}<a href="{{ c.explorer_address_url }}" target="_blank" rel="noopener" class="btn btn-ghost" style="padding:4px 9px; font-size:0.75rem;">View on Etherscan</a>{% endif %}
+            {% else %}
+              <button type="button" class="btn ws-btn-role bcc-deploy-open-btn" data-contract="{{ c.contract_name }}" style="padding:4px 10px; font-size:0.75rem;">Deploy {{ c.contract_name }} to {{ c.network_name }}</button>
+            {% endif %}
+          </div>
+        </section>
+      {% endfor %}
+    </div>
+
+  {% elif btab == 'permissions' %}
+    {% set pending_reqs = bcc.permission_requests | selectattr('status', 'equalto', 'Pending') | list %}
+    {% if pending_reqs %}
+      <section class="ws-panel" style="border-left:4px solid #F59E0B;">
+        <h2 class="ws-panel-title" style="margin-bottom:10px;">Pending Registrar Permission Requests ({{ pending_reqs|length }})</h2>
+        <div class="table-card">
+          <table class="data-table">
+            <thead><tr><th>Ref</th><th>Officer</th><th>Role</th><th>Wallet</th><th>Contract</th><th>Network</th><th>Reason</th><th>Action</th></tr></thead>
+            <tbody>
+              {% for pr in pending_reqs %}
+                <tr>
+                  <td style="font-family:var(--font-mono); color:#FBBF24;">{{ pr.request_ref }}</td>
+                  <td>{{ pr.requester_name }}</td>
+                  <td>{{ pr.requester_role }}</td>
+                  <td style="font-family:var(--font-mono); font-size:0.74rem;">{{ pr.wallet_address }}</td>
+                  <td>{{ pr.contract_name }}</td>
+                  <td>{{ pr.network_key|upper }}</td>
+                  <td style="font-size:0.78rem;">{{ pr.reason }}</td>
+                  <td><button type="button" class="btn ws-btn-role bcc-perm-btn" data-uid="{{ pr.requester_id }}" data-contract="{{ pr.contract_name }}" data-action="grant" style="padding:4px 10px; font-size:0.75rem;">Grant via MetaMask</button></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endif %}
+
+    <section class="ws-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <h2 class="ws-panel-title" style="margin:0;">Centralized Registrar Permission Matrix ({{ bcc.selected_network.network_name }})</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="bcc-perm-search" class="form-control" placeholder="Search name or wallet..." style="min-width:200px;">
+          <select id="bcc-perm-role" class="form-control">
+            <option value="">All Roles</option>
+            <option value="admin">Administrator</option>
+            <option value="investigator">Investigator</option>
+            <option value="examiner">Forensic Examiner</option>
+            <option value="reviewer">Independent Reviewer</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-card">
+        <table class="data-table" id="bcc-perm-table">
+          <thead><tr><th>Officer</th><th>Role &amp; Dept</th><th>Wallet &amp; Balance</th><th>EvidenceRegistry</th><th>CustodyRegistry</th><th>DocumentRegistry</th></tr></thead>
+          <tbody>
+            {% for u in bcc.matrix %}
+              <tr data-name="{{ u.full_name|lower }}" data-wallet="{{ u.wallet_address|lower }}" data-role="{{ u.role_id }}">
+                <td>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <div class="vt-avatar" style="width:30px; height:30px; font-size:0.7rem;">
+                      {% if u.avatar_url %}<img src="{{ u.avatar_url }}" alt="{{ u.full_name }}">{% else %}{{ u.full_name[:2]|upper }}{% endif %}
+                    </div>
+                    <div>
+                      <strong>{{ u.full_name }}</strong>
+                      <div style="font-size:0.72rem; color:#94A3B8;">{{ u.email }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  {{ u.role_label }}
+                  <div style="font-size:0.72rem; color:#94A3B8;">{{ u.department }}</div>
+                  {% if u.last_auth_at %}<div style="font-size:0.68rem; color:#64748B;">Last: {{ u.last_auth_action or 'Updated' }} ({{ u.last_auth_at[:10] }})</div>{% endif %}
+                </td>
+                <td>
+                  {% if u.wallet_address %}
+                    <code style="font-size:0.72rem;">{{ u.wallet_address[:10] }}...{{ u.wallet_address[-6:] }}</code>
+                    <button type="button" class="vt-mini-btn bcc-copy-btn" data-copy="{{ u.wallet_address }}" style="margin-left:4px;">Copy</button>
+                    <div style="font-size:0.7rem; color:#94A3B8;">{{ u.wallet_type }} &bull; {{ u.balance_eth ~ ' ETH' if u.balance_eth is not none else 'Balance N/A' }}</div>
+                  {% else %}
+                    <span class="status-pill status-pending">Wallet Not Linked</span>
+                  {% endif %}
+                </td>
+                {% for cname in ['EvidenceRegistry', 'CustodyRegistry', 'DocumentRegistry'] %}
+                  {% set st = u.permissions[cname] %}
+                  {% set lbl = u.permission_labels[cname] %}
+                  {% set ccard = (bcc.contracts | selectattr('contract_name', 'equalto', cname) | list | first) %}
+                  <td>
+                    {% if st is sameas true %}
+                      <span class="status-pill status-active">Authorized</span>
+                      {% if ccard and ccard.supports_revoke and u.wallet_address %}
+                        <button type="button" class="btn btn-ghost bcc-revoke-open-btn"
+                          data-uid="{{ u.user_id }}"
+                          data-name="{{ u.full_name }}"
+                          data-role="{{ u.role_label }}"
+                          data-wallet="{{ u.wallet_address }}"
+                          data-contract="{{ cname }}"
+                          data-caddr="{{ ccard.contract_address }}"
+                          style="padding:2px 7px; font-size:0.7rem; margin-left:4px;">Revoke</button>
+                      {% elif ccard and not ccard.supports_revoke %}
+                        <div style="font-size:0.68rem; color:#94A3B8; margin-top:2px;">Legacy v1 (No Revoke)</div>
+                      {% endif %}
+                    {% elif st is sameas false %}
+                      <span class="status-pill {% if lbl == 'Revoked' %}status-rejected{% else %}ws-stage-badge{% endif %}">{{ lbl }}</span>
+                      {% if u.wallet_address %}
+                        <button type="button" class="btn ws-btn-role bcc-perm-btn" data-uid="{{ u.user_id }}" data-contract="{{ cname }}" data-action="grant" style="padding:2px 7px; font-size:0.7rem; margin-left:4px;">Grant</button>
+                      {% endif %}
+                    {% else %}
+                      <span class="status-pill status-pending">Unavailable</span>
+                    {% endif %}
+                    <div style="font-size:0.68rem; color:#64748B; margin-top:2px;">Rec: {{ u.recommended[cname] }}</div>
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  {% elif btab == 'transactions' %}
+    <section class="ws-panel">
+      <h2 class="ws-panel-title" style="margin-bottom:10px;">Blockchain Analytics &amp; Transaction Explorer</h2>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-bottom:14px;">
+        <div class="ws-stat-card accent-cyan"><div class="ws-stat-label">Ganache Transactions</div><div class="ws-stat-value">{{ bcc.analytics.ganache_txs }}</div></div>
+        <div class="ws-stat-card accent-purple"><div class="ws-stat-label">Sepolia Transactions</div><div class="ws-stat-value">{{ bcc.analytics.sepolia_txs }}</div></div>
+        <div class="ws-stat-card accent-green"><div class="ws-stat-label">Confirmed Txs</div><div class="ws-stat-value">{{ bcc.analytics.confirmed_txs }}</div></div>
+        <div class="ws-stat-card accent-blue"><div class="ws-stat-label">Success Rate</div><div class="ws-stat-value">{{ bcc.analytics.success_rate }}%</div></div>
+      </div>
+      <div class="table-card">
+        <table class="data-table">
+          <thead><tr><th>Tx Ref</th><th>Network</th><th>Block</th><th>Tx Hash</th><th>Gas Used</th><th>Status</th><th>Submitted</th></tr></thead>
+          <tbody>
+            {% for t in bcc.transactions %}
+              <tr>
+                <td style="font-family:var(--font-mono); color:#22D3EE;">{{ t.tx_ref }}</td>
+                <td>{{ t.network_name }} ({{ t.chain_id }})</td>
+                <td>{{ '#' ~ t.block_number if t.block_number else '—' }}</td>
+                <td style="font-family:var(--font-mono); font-size:0.74rem;">{{ t.tx_hash or '—' }}</td>
+                <td>{{ t.gas_used or '—' }}</td>
+                <td><span class="status-pill {% if t.status == 'Confirmed' %}status-active{% elif t.status == 'Failed' %}status-rejected{% else %}status-pending{% endif %}">{{ t.status }}</span></td>
+                <td style="font-size:0.75rem;">{{ (t.submitted_at or '')[:19] }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="7" style="text-align:center; padding:20px; color:#94A3B8;">No blockchain transactions recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  {% elif btab == 'audits' %}
+    <section class="ws-panel">
+      <h2 class="ws-panel-title" style="margin-bottom:10px;">Registrar Authorization Audit History</h2>
+      <div class="table-card">
+        <table class="data-table">
+          <thead><tr><th>Audit Ref</th><th>Admin</th><th>Target Officer</th><th>Wallet</th><th>Contract / Net</th><th>Change</th><th>Tx Hash</th><th>Timestamp</th></tr></thead>
+          <tbody>
+            {% for a in bcc.audits %}
+              <tr>
+                <td style="font-family:var(--font-mono); color:#22D3EE;">{{ a.audit_ref }}</td>
+                <td>{{ a.admin_name }}</td>
+                <td>{{ a.target_name }}</td>
+                <td style="font-family:var(--font-mono); font-size:0.73rem;">{{ a.target_wallet }}</td>
+                <td>{{ a.contract_name }} ({{ a.network_key|upper }})</td>
+                <td>
+                  <span class="status-pill {% if a.new_permission %}status-active{% else %}status-rejected{% endif %}">{{ a.action_label or ('Granted' if a.new_permission else 'Revoked') }}</span>
+                  {% if a.block_number %}<div style="font-size:0.68rem; color:#94A3B8;">Block #{{ a.block_number }} &bull; {{ a.gas_fee_eth }} ETH</div>{% endif %}
+                </td>
+                <td style="font-family:var(--font-mono); font-size:0.73rem;">{{ a.tx_hash }}</td>
+                <td style="font-size:0.74rem;">{{ a.created_at[:19] }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="8" style="text-align:center; padding:20px; color:#94A3B8;">No registrar authorization changes recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+</div>
+
+<!-- Permission Revocation Confirmation Modal -->
+<div id="bcc-revoke-modal" hidden style="position:fixed; inset:0; background:rgba(2,6,23,0.78); z-index:1200; display:flex; align-items:center; justify-content:center; padding:16px;">
+  <div class="ws-panel" style="max-width:520px; width:100%; margin:0; border:1px solid #EF4444; background:#0B1428;">
+    <h2 class="ws-panel-title" style="color:#F87171; margin-bottom:8px;">Confirm Registrar Permission Revocation</h2>
+    <p style="font-size:0.8rem; color:#FBBF24; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); padding:8px 10px; border-radius:8px; margin-bottom:12px;">
+      This officer will no longer be able to register new blockchain custody events. Historical custody records will remain unchanged.
+    </p>
+    <div style="font-size:0.78rem; color:#CBD5E1; display:grid; gap:4px; margin-bottom:12px; word-break:break-all;">
+      <div><strong>Officer:</strong> <span id="rev-officer-name"></span> (<span id="rev-officer-role"></span>)</div>
+      <div><strong>Target Wallet:</strong> <code id="rev-target-wallet"></code></div>
+      <div><strong>Contract:</strong> <span id="rev-contract-name"></span> (<code id="rev-contract-addr"></code>)</div>
+      <div><strong>Network:</strong> <span id="rev-network"></span> &bull; <strong>Current:</strong> <span class="status-pill status-active">Authorized</span></div>
+    </div>
+    <div class="form-group" style="margin-bottom:10px;">
+      <label class="form-label">Mandatory Reason for Revocation (stored in private audit log)</label>
+      <input type="text" id="rev-reason" class="form-control" placeholder="e.g., Role transfer / investigation reassignment">
+    </div>
+    <div class="form-group" style="margin-bottom:14px;">
+      <label class="form-label">Administrator Password Reauthentication</label>
+      <input type="password" id="rev-admin-pw" class="form-control" placeholder="Enter your Administrator password">
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button type="button" id="rev-cancel-btn" class="btn btn-ghost">Cancel</button>
+      <button type="button" id="rev-confirm-btn" class="btn btn-danger">Confirm &amp; Sign with MetaMask</button>
+    </div>
+  </div>
+</div>
+
+<!-- Smart Contract Deployment Confirmation Modal -->
+<div id="bcc-deploy-modal" hidden style="position:fixed; inset:0; background:rgba(2,6,23,0.78); z-index:1200; display:none; align-items:center; justify-content:center; padding:16px;">
+  <div class="ws-panel" style="max-width:520px; width:100%; margin:0; border:1px solid #22D3EE; background:#0B1428;">
+    <h2 class="ws-panel-title" style="color:#22D3EE; margin-bottom:8px;">Confirm Smart Contract Deployment</h2>
+    <p style="font-size:0.8rem; color:#94A3B8; margin-bottom:12px;">Review live gas estimation before signing the deployment transaction in MetaMask.</p>
+    <div style="font-size:0.8rem; color:#CBD5E1; display:grid; gap:6px; margin-bottom:14px; word-break:break-all;">
+      <div><strong>Contract:</strong> <span id="dep-contract-name"></span> (<span id="dep-contract-ver"></span>)</div>
+      <div><strong>Network:</strong> <span id="dep-network-name"></span></div>
+      <div><strong>Deploying Wallet:</strong> <code id="dep-wallet"></code></div>
+      <div><strong>Available Balance:</strong> <span id="dep-balance"></span> ETH</div>
+      <div><strong>Estimated Gas:</strong> <span id="dep-gas"></span> units @ <span id="dep-gwei"></span> Gwei</div>
+      <div><strong>Estimated Fee:</strong> <strong style="color:#22D3EE;"><span id="dep-fee"></span> ETH</strong></div>
+      <div><strong>Maximum Cost:</strong> <span id="dep-max"></span> ETH</div>
+      <div><strong>Est. Remaining Balance:</strong> <span id="dep-rem"></span> ETH</div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button type="button" id="dep-cancel-btn" class="btn btn-ghost">Cancel</button>
+      <button type="button" id="dep-confirm-btn" class="btn ws-btn-role">Sign &amp; Deploy with MetaMask</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/admin_blockchain_control.js') }}" defer></script>
+{% endblock %}

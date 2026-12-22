@@ -1,0 +1,522 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px;">
+  <div>
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <span style="font-family: var(--font-mono); color: #22D3EE; font-weight: 700;">{{ case.case_id }}</span>
+      <span class="ws-priority-badge priority-{{ case.priority|lower }}">{{ case.priority }}</span>
+      <span class="status-pill ws-stage-badge">{{ case.status }}</span>
+      <span class="ws-stage-badge">{{ case.confidentiality or 'Restricted' }}</span>
+    </div>
+    <h1 class="ws-page-title" style="margin-top: 6px;">{{ case.title }}</h1>
+    <p class="ws-page-subtitle">Department: {{ case.department }} &bull; Created: {{ format_karachi(case.created_at) }} &bull; Deadline: {{ case.deadline or 'None' }}</p>
+  </div>
+  {% if role_meta.id == 'admin' %}
+    <a href="{{ url_for('dashboard.admin_cases', tab=tab_token) }}" class="btn btn-ghost">&larr; Back to Cases</a>
+  {% else %}
+    <a href="{{ url_for(role_meta.dashboard_endpoint, tab=tab_token) }}" class="btn btn-ghost">&larr; Back to Dashboard</a>
+  {% endif %}
+</div>
+
+{% if error %}<div class="alert-box alert-error" style="margin-bottom: 16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" style="margin-bottom: 16px;">{{ success }}</div>{% endif %}
+
+<!-- Next Required Action Panel -->
+<section class="ws-panel" style="border-color: var(--role-accent);">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+    <div>
+      <span class="auth-step-label">NEXT REQUIRED ACTION</span>
+      <h2 class="ws-panel-title">{{ next_info.next_action }}</h2>
+      <p class="ws-panel-subtitle">Current Stage: <strong>{{ next_info.stage }}</strong> &bull; Responsible: <strong>{{ next_info.responsible_name }}</strong> ({{ next_info.responsible_role }})</p>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+      {% if next_info.action_type == 'accept_case' and user.id == case.investigator_id %}
+        <form method="POST" action="{{ url_for('dashboard.case_accept', case_id=case.case_id, tab=tab_token) }}">
+          <input type="hidden" name="tab_token" value="{{ tab_token }}">
+          <button type="submit" class="btn ws-btn-role btn-lg">Accept Case</button>
+        </form>
+      {% elif role_meta.id == 'admin' and next_info.action_type == 'assign_team' %}
+        <a href="{{ url_for('dashboard.admin_cases', tab=tab_token, tab_name='team') }}" class="btn ws-btn-role">Assign Team</a>
+      {% elif role_meta.id == 'investigator' and next_info.action_type in ('request_examination', 'respond_clarification') %}
+        <a href="{{ url_for('dashboard.investigator_examinations', tab=tab_token, case_id=case.case_id) }}" class="btn ws-btn-role">{{ next_info.next_action }}</a>
+      {% elif role_meta.id == 'investigator' and next_info.action_type == 'accept_custody' %}
+        <a href="{{ url_for('dashboard.investigator_custody_inbox', tab=tab_token) }}" class="btn ws-btn-role">Accept Evidence Handover</a>
+      {% elif role_meta.id == 'investigator' and next_info.action_type == 'submit_review' %}
+        <a href="{{ url_for('dashboard.investigator_submit_review', tab=tab_token, case_id=case.case_id) }}" class="btn ws-btn-role">Submit for Review</a>
+      {% elif role_meta.id == 'examiner' and next_info.action_type == 'accept_examination' and next_info.active_request %}
+        <form method="POST" action="{{ url_for('dashboard.examiner_accept_request', req_id=next_info.active_request.id, tab=tab_token) }}">
+          <button type="submit" class="btn ws-btn-role">Accept Examination Request</button>
+        </form>
+      {% elif role_meta.id == 'examiner' and next_info.action_type == 'register_evidence' %}
+        <a href="{{ url_for('dashboard.examiner_evidence_registry', tab=tab_token, case_id=case.case_id) }}" class="btn ws-btn-role">Register Forensic Evidence</a>
+      {% elif role_meta.id == 'examiner' and next_info.action_type == 'hash_evidence' %}
+        <a href="{{ url_for('dashboard.examiner_hash_engine', tab=tab_token, case_id=case.case_id) }}" class="btn ws-btn-role">Calculate Hashes</a>
+      {% elif role_meta.id == 'examiner' and next_info.action_type == 'anchor_evidence' %}
+        <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, case_id=case.case_id) }}" class="btn ws-btn-role">Anchor Proof on Blockchain</a>
+      {% elif role_meta.id == 'examiner' and next_info.action_type in ('verify_integrity', 'resolve_mismatch', 'recheck_image') %}
+        <a href="{{ url_for('dashboard.examiner_integrity', tab=tab_token, case_id=case.case_id) }}" class="btn ws-btn-role">{{ next_info.next_action }}</a>
+      {% elif role_meta.id == 'examiner' and next_info.action_type == 'complete_examination' and next_info.active_request %}
+        <a href="{{ url_for('dashboard.examiner_findings', tab=tab_token, case_id=case.case_id) }}" class="btn btn-secondary">Add / Edit Findings</a>
+        <a href="{{ url_for('dashboard.examiner_integrity', tab=tab_token, case_id=case.case_id) }}" class="btn btn-secondary">View Verification Results</a>
+        <a href="{{ url_for('reports.examiner_generate_report_wizard', tab=tab_token, case_id=case.case_id) }}" class="btn btn-secondary">Generate Examination Report</a>
+        <form method="POST" action="{{ url_for('dashboard.examiner_complete_request', req_id=next_info.active_request.id, tab=tab_token) }}" style="display:inline;">
+          <input type="hidden" name="next_url" value="{{ url_for('dashboard.case_details', case_id=case.case_id, tab=tab_token, ctab=ctab) }}">
+          <button type="submit" class="btn ws-btn-role">Complete Examination</button>
+        </form>
+      {% elif role_meta.id == 'examiner' and next_info.action_type == 'initiate_handover' %}
+        <a href="{{ url_for('dashboard.examiner_handover', tab=tab_token, case_id=case.case_id) }}" class="btn ws-btn-role">Initiate Evidence Handover</a>
+      {% elif role_meta.id == 'reviewer' and next_info.action_type == 'verify_integrity' %}
+        <a href="{{ url_for('dashboard.reviewer_verification', tab=tab_token, case_id=case.case_id) }}" class="btn ws-btn-role">Perform Independent Review</a>
+      {% elif role_meta.id == 'admin' and next_info.action_type == 'close_case' %}
+        <a href="{{ url_for('dashboard.case_details', case_id=case.case_id, tab=tab_token, ctab='overview') }}#case-closure-panel" class="btn ws-btn-role">Review &amp; Close Case</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- 8-Stage (4x2) Visual Investigation Progress Tracker -->
+{% include 'components/investigation_progress_tracker.html' %}
+
+{% if case_responsibility %}
+  <section class="ws-panel" style="margin-bottom:16px;">
+    <div class="ws-panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div>
+        <h2 class="ws-panel-title">Current Responsibility &amp; Activity Preview</h2>
+        <span style="font-size:0.8rem; color:var(--ws-text-muted);">Current Officer: <strong style="color:#22D3EE;">{{ case_responsibility.current_officer.full_name }}</strong> ({{ case_responsibility.current_officer.role }}) &bull; Stage: <strong>{{ case_responsibility.current_stage }}</strong> &bull; Time in Stage: {{ case_responsibility.time_in_stage }}</span>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="{{ url_for('dashboard.api_timeline_case_pdf', case_db_id=case.id, tab=tab_token) }}" class="btn btn-secondary" style="padding:6px 12px; font-size:0.8rem;">Case Activity PDF</a>
+        {% set coc_ep = 'dashboard.admin_custody' if role_meta.id == 'admin' else ('dashboard.examiner_custody' if role_meta.id == 'examiner' else ('dashboard.reviewer_custody_timeline' if role_meta.id == 'reviewer' else 'dashboard.investigator_custody')) %}
+        <a href="{{ url_for(coc_ep, tab=tab_token, ctab='timeline', q=case.case_id) }}" class="btn ws-btn-role" style="padding:6px 12px; font-size:0.8rem;">Full Timeline</a>
+      </div>
+    </div>
+    {% if case_timeline_preview %}
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:8px; margin-top:10px;">
+        {% for ev in case_timeline_preview %}
+          <div style="padding:8px 10px; background:#0A1428; border:1px solid #263A59; border-left:3px solid {{ '#8B5CF6' if ev.category == 'EVIDENCE_CUSTODY' else ('#22D3EE' if ev.category == 'CASE_RESPONSIBILITY' else '#3B82F6') }}; border-radius:8px;">
+            <div style="font-size:0.82rem; font-weight:600; color:#F8FAFC;">#{{ ev.seq_number }} &bull; {{ ev.event_type }}</div>
+            <div style="font-size:0.74rem; color:#94A3B8; margin-top:2px;">{{ ev.actor_name }} ({{ ev.actor_role }}) &bull; {{ ev.pkt_time }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+{% endif %}
+
+<!-- 10 Horizontal Case Tabs -->
+<div class="ws-panel" style="padding-top: 14px;">
+  <nav style="display: flex; gap: 18px; border-bottom: 1px solid var(--ws-border); margin-bottom: 18px; overflow-x: auto;" aria-label="Case details tabs">
+    {% for tkey, tlabel in [('overview','Overview'),('team','Investigation Team'),('evidence','Evidence'),('examinations','Examination Requests'),('blockchain','Blockchain Proofs'),('custody','Chain of Custody'),('notes','Investigation Notes'),('reviews','Review Decisions'),('history','Case History'),('reports','Reports')] %}
+      <a href="{{ url_for('dashboard.case_details', case_id=case.case_id, tab=tab_token, ctab=tkey) }}" style="padding: 10px 2px; font-size: 0.86rem; font-weight: 600; white-space: nowrap; border-bottom: 2px solid {{ '#22D3EE' if ctab == tkey else 'transparent' }}; color: {{ '#F8FAFC' if ctab == tkey else 'var(--ws-text-muted)' }};">{{ tlabel }}</a>
+    {% endfor %}
+  </nav>
+
+  {% if ctab == 'overview' %}
+    <div class="summary-grid" style="margin-top: 0;">
+      <div><span class="summary-item-label">Category</span><span class="summary-item-value">{{ case.category }}</span></div>
+      <div><span class="summary-item-label">Incident Date / Time (PKT)</span><span class="summary-item-value">{{ incident_datetime_display or '—' }}</span></div>
+      <div><span class="summary-item-label">Objective</span><span class="summary-item-value">{{ case.investigation_objective or case.description }}</span></div>
+      <div><span class="summary-item-label">Description</span><span class="summary-item-value">{{ case.description }}</span></div>
+      <div><span class="summary-item-label">Expected Device / Format</span><span class="summary-item-value">{{ case.suspected_device_type or '—' }} / {{ case.expected_evidence_format or 'Not Yet Acquired' }}</span></div>
+    </div>
+
+    {% if role_meta.id == 'admin' %}
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 22px;" class="admin-op-grid">
+        <!-- Priority Change -->
+        <form method="POST" action="{{ url_for('dashboard.case_change_priority', case_id=case.case_id, tab=tab_token) }}" class="ws-stat-card">
+          <input type="hidden" name="tab_token" value="{{ tab_token }}">
+          <h3 class="ws-panel-title" style="font-size: 0.96rem; margin-bottom: 10px;">Change Priority</h3>
+          <div class="form-group"><select name="priority" class="form-control">{% for p in priority_levels %}<option value="{{ p }}" {% if case.priority == p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
+          <div class="form-group" style="margin-top: 8px;"><input type="text" name="reason" class="form-control" required placeholder="Mandatory priority justification"></div>
+          <button type="submit" class="btn btn-secondary" style="margin-top: 10px;">Update Priority</button>
+        </form>
+
+        <!-- Deadline Management -->
+        <form method="POST" action="{{ url_for('dashboard.case_update_deadline', case_id=case.case_id, tab=tab_token) }}" class="ws-stat-card">
+          <input type="hidden" name="tab_token" value="{{ tab_token }}">
+          <h3 class="ws-panel-title" style="font-size: 0.96rem; margin-bottom: 10px;">Update Deadline</h3>
+          <div class="form-group"><input type="date" name="deadline" class="form-control" value="{{ case.deadline or '' }}"></div>
+          <div class="form-group" style="margin-top: 8px;"><input type="text" name="reason" class="form-control" required placeholder="Reason for deadline update"></div>
+          <button type="submit" class="btn btn-secondary" style="margin-top: 10px;">Save Deadline</button>
+        </form>
+      </div>
+
+      <!-- Closure Checklist & Actions -->
+      <div id="case-closure-panel" class="ws-stat-card" style="margin-top: 18px;">
+        <h3 class="ws-panel-title" style="font-size: 0.96rem; margin-bottom: 10px;">Case Closure Protection Checklist</h3>
+        <ul style="display: flex; flex-direction: column; gap: 6px; font-size: 0.86rem; margin-bottom: 14px;">
+          {% for pr in closure_prereqs %}
+            <li>
+              <span style="color: {{ '#10B981' if pr.passed else '#F59E0B' }}; font-weight: 700;">{{ '✓' if pr.passed else '!' }}</span>
+              {{ pr.label }}
+            </li>
+          {% endfor %}
+        </ul>
+        {% if case.status == 'Closed' %}
+          <form method="POST" action="{{ url_for('dashboard.case_archive', case_id=case.case_id, tab=tab_token) }}" style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <input type="hidden" name="tab_token" value="{{ tab_token }}">
+            <input type="text" name="reason" class="form-control" style="max-width: 300px;" required placeholder="Archive reason">
+            <button type="submit" class="btn btn-secondary">Archive Case</button>
+          </form>
+        {% elif case.status == 'Archived' %}
+          <form method="POST" action="{{ url_for('dashboard.case_restore', case_id=case.case_id, tab=tab_token) }}">
+            <input type="hidden" name="tab_token" value="{{ tab_token }}">
+            <button type="submit" class="btn ws-btn-role">Restore Archived Case</button>
+          </form>
+        {% else %}
+          <form method="POST" action="{{ url_for('dashboard.case_close', case_id=case.case_id, tab=tab_token) }}" style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <input type="hidden" name="tab_token" value="{{ tab_token }}">
+            <input type="text" name="remarks" class="form-control" style="max-width: 320px;" required placeholder="Final closure remarks">
+            <button type="submit" class="btn btn-secondary">Close Case</button>
+          </form>
+        {% endif %}
+      </div>
+    {% elif role_meta.id == 'investigator' %}
+      <form method="POST" action="{{ url_for('dashboard.case_request_priority', case_id=case.case_id, tab=tab_token) }}" class="ws-stat-card" style="margin-top: 18px;">
+        <input type="hidden" name="tab_token" value="{{ tab_token }}">
+        <h3 class="ws-panel-title" style="font-size: 0.96rem; margin-bottom: 10px;">Request Priority Change</h3>
+        <div class="form-row-2">
+          <select name="proposed_priority" class="form-control">{% for p in priority_levels %}<option value="{{ p }}">{{ p }}</option>{% endfor %}</select>
+          <input type="text" name="reason" class="form-control" required placeholder="Justification for Administrator review">
+        </div>
+        <button type="submit" class="btn btn-secondary" style="margin-top: 10px;">Submit Priority Request</button>
+      </form>
+    {% endif %}
+
+  {% elif ctab == 'team' %}
+    <div class="summary-grid" style="margin-top: 0;">
+      <div><span class="summary-item-label">Investigator</span><span class="summary-item-value">{{ case.investigator_name or 'Unassigned' }}</span></div>
+      <div><span class="summary-item-label">Forensic Examiner</span><span class="summary-item-value">{{ case.examiner_name or 'Unassigned' }}</span></div>
+      <div><span class="summary-item-label">Independent Reviewer</span><span class="summary-item-value">{{ case.reviewer_name or 'Unassigned' }}</span></div>
+    </div>
+  {% elif ctab == 'history' %}
+    <div class="table-card">
+      <table class="data-table">
+        <thead><tr><th>Event ID</th><th>Event Type</th><th>Actor</th><th>Change</th><th>Reason</th><th>Timestamp (PKT)</th></tr></thead>
+        <tbody>
+          {% for h in history_rows %}
+            <tr>
+              <td style="font-family: var(--font-mono);">{{ h.event_id }}</td>
+              <td>{{ h.event_type }}</td>
+              <td>{{ h.actor_name }} ({{ h.actor_role }})</td>
+              <td>{{ h.previous_value or '—' }} &rarr; {{ h.new_value or '—' }}</td>
+              <td>{{ h.reason or '—' }}</td>
+              <td>{{ format_karachi(h.timestamp) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if vt %}
+      <div style="margin-top:18px;">
+        {% set vt_scope_case_id = case.case_id %}
+        {% set vt_scope_ev_id = '' %}
+        {% include 'components/verification_timeline.html' %}
+      </div>
+    {% endif %}
+  {% elif ctab == 'evidence' %}
+    {% set rep_endpoint = 'reports.examiner_generate_report_wizard' if role_meta.id == 'examiner' else ('reports.reviewer_generate_report_wizard' if role_meta.id == 'reviewer' else ('reports.admin_generate_report_wizard' if role_meta.id == 'admin' else 'reports.generate_report_wizard')) %}
+    {% if case_ctx.evidence_list %}
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        {% for ev in case_ctx.evidence_list %}
+          <div class="ws-stat-card" style="padding:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span style="font-family:var(--font-mono);color:#22D3EE;font-weight:700;">{{ ev.evidence_id }}</span>
+                  <span class="ws-stage-badge">{{ ev.evidence_format }}</span>
+                  <span class="status-pill" style="background:{{ 'rgba(16,185,129,0.16)' if ev.integrity_status == 'Verified' else ('rgba(239,68,68,0.18)' if ev.integrity_status == 'Mismatch' else 'rgba(245,158,11,0.16)') }};color:{{ '#10B981' if ev.integrity_status == 'Verified' else ('#EF4444' if ev.integrity_status == 'Mismatch' else '#F59E0B') }};">Integrity: {{ ev.integrity_status or 'Pending' }}</span>
+                  <span class="status-pill" style="background:{{ 'rgba(6,182,212,0.16)' if ev.blockchain_status == 'Anchored' else 'rgba(148,163,184,0.16)' }};color:{{ '#22D3EE' if ev.blockchain_status == 'Anchored' else '#A4B5CE' }};">Blockchain: {{ ev.blockchain_status or 'Unanchored' }}</span>
+                </div>
+                <h3 style="margin:6px 0 2px;font-size:1.05rem;">{{ ev.filename }}</h3>
+                <div style="font-size:0.82rem;color:var(--ws-text-muted);">
+                  Size: <strong>{{ "{:,}".format(ev.file_size_bytes or 0) }} bytes</strong> &bull;
+                  Registered by: <strong>{{ ev.registered_by_name or '—' }}</strong> &bull;
+                  Custodian: <strong>{{ ev.custodian_name or '—' }}</strong>
+                  {% if ev.latest_verification %}
+                    &bull; Latest Check: <strong style="color:#10B981;">{{ ev.latest_verification.verification_ref }} ({{ ev.latest_verification.overall_result }})</strong>
+                  {% endif %}
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                {% if role_meta.id == 'examiner' %}
+                  <a href="{{ url_for('dashboard.examiner_evidence_registry', tab=tab_token, case_id=case.case_id) }}" class="btn btn-secondary btn-sm">View Details</a>
+                  <a href="{{ url_for('dashboard.examiner_integrity', tab=tab_token, case_id=case.case_id) }}" class="btn btn-secondary btn-sm">View Verification Results</a>
+                {% elif role_meta.id == 'investigator' %}
+                  <a href="{{ url_for('dashboard.investigator_evidence', tab=tab_token) }}" class="btn btn-secondary btn-sm">View Details</a>
+                  <a href="{{ url_for('dashboard.investigator_integrity', tab=tab_token) }}" class="btn btn-secondary btn-sm">Verification Results</a>
+                {% elif role_meta.id == 'reviewer' %}
+                  <a href="{{ url_for('dashboard.reviewer_verification', tab=tab_token, case_id=case.case_id) }}" class="btn btn-secondary btn-sm">View Details</a>
+                {% else %}
+                  <a href="{{ url_for('dashboard.admin_verification_history', tab=tab_token) }}" class="btn btn-secondary btn-sm">View Details</a>
+                {% endif %}
+                <a href="{{ url_for(rep_endpoint, tab=tab_token, case_id=case.case_id) }}" class="btn ws-btn-role btn-sm">Generate Evidence Report</a>
+              </div>
+            </div>
+            <div style="display:grid;gap:6px;font-size:0.78rem;background:rgba(6,14,32,0.55);padding:10px 12px;border-radius:8px;border:1px solid var(--ws-border);">
+              <div><span style="color:var(--ws-text-muted);font-weight:700;">SHA-256:</span> <code style="word-break:break-all;color:#E2E8F0;">{{ ev.sha256_hash or 'Pending hashing' }}</code></div>
+              <div><span style="color:var(--ws-text-muted);font-weight:700;">SHA-512:</span> <code style="word-break:break-all;color:#CBD5E1;">{{ ev.sha512_hash or 'Pending hashing' }}</code></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="ws-empty-state">
+        <div class="ws-empty-title">No Forensic Evidence Registered Yet</div>
+        <p class="ws-empty-desc">No E01 or DD disk images have been registered for {{ case.case_id }}.</p>
+        {% if role_meta.id == 'examiner' %}
+          <a href="{{ url_for('dashboard.examiner_evidence_registry', tab=tab_token, case_id=case.case_id) }}" class="btn ws-btn-role" style="margin-top:12px;">Register Forensic Evidence</a>
+        {% endif %}
+      </div>
+    {% endif %}
+
+  {% elif ctab == 'examinations' %}
+    {% if role_meta.id == 'examiner' %}
+      <div class="ws-stat-card" style="margin-bottom:16px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <strong style="font-size:0.94rem;">Forensic Examiner Laboratory Actions</strong>
+          <div style="font-size:0.8rem;color:var(--ws-text-muted);">
+            Technical Findings:
+            {% if case_ctx.technical_findings %}
+              <strong>v{{ case_ctx.technical_findings.version_number }} ({{ case_ctx.technical_findings.status }}, {{ case_ctx.technical_findings.sections_completed }}/7 sections)</strong>
+            {% else %}
+              <strong>Not started</strong>
+            {% endif %}
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="{{ url_for('dashboard.examiner_findings', tab=tab_token, case_id=case.case_id) }}" class="btn btn-secondary btn-sm">{{ 'Edit Findings Draft' if case_ctx.technical_findings else 'Add Examination Findings' }}</a>
+          <a href="{{ url_for('dashboard.examiner_integrity', tab=tab_token, case_id=case.case_id) }}" class="btn btn-secondary btn-sm">View Verification Results</a>
+          <a href="{{ url_for('reports.examiner_generate_report_wizard', tab=tab_token, case_id=case.case_id) }}" class="btn btn-secondary btn-sm">Generate Examination Report</a>
+          <a href="{{ url_for('dashboard.examiner_handover', tab=tab_token, case_id=case.case_id) }}" class="btn btn-secondary btn-sm">Initiate Evidence Handover</a>
+        </div>
+      </div>
+    {% endif %}
+    {% if case_ctx.examination_requests %}
+      <div class="table-card">
+        <table class="data-table">
+          <thead><tr><th>Request Ref</th><th>Type</th><th>Priority</th><th>Scope</th><th>Requested By</th><th>Examiner</th><th>Status</th><th>Updated (PKT)</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for req in case_ctx.examination_requests %}
+              <tr>
+                <td style="font-family:var(--font-mono);color:#22D3EE;">{{ req.request_ref }}</td>
+                <td>{{ req.examination_type or 'Forensic Disk Examination' }}</td>
+                <td><span class="ws-priority-badge priority-{{ (req.priority or 'Medium')|lower }}">{{ req.priority }}</span></td>
+                <td>{{ req.examination_scope or '—' }}</td>
+                <td>{{ req.requester_name or '—' }}</td>
+                <td>{{ req.examiner_name or '—' }}</td>
+                <td><span class="status-pill ws-stage-badge">{{ req.status }}</span></td>
+                <td>{{ format_karachi(req.updated_at or req.created_at) }}</td>
+                <td>
+                  {% if role_meta.id == 'examiner' and req.status in ('Accepted', 'In Progress') %}
+                    <form method="POST" action="{{ url_for('dashboard.examiner_complete_request', req_id=req.id, tab=tab_token) }}" style="display:inline;">
+                      <input type="hidden" name="next_url" value="{{ url_for('dashboard.case_details', case_id=case.case_id, tab=tab_token, ctab='examinations') }}">
+                      <button type="submit" class="btn ws-btn-role btn-sm">Complete Examination</button>
+                    </form>
+                  {% elif role_meta.id == 'examiner' and req.status == 'Pending' %}
+                    <form method="POST" action="{{ url_for('dashboard.examiner_accept_request', req_id=req.id, tab=tab_token) }}" style="display:inline;">
+                      <button type="submit" class="btn ws-btn-role btn-sm">Accept</button>
+                    </form>
+                  {% elif role_meta.id == 'examiner' %}
+                    <a href="{{ url_for('dashboard.examiner_examinations', tab=tab_token, req_id=req.id) }}" class="btn btn-secondary btn-sm">Open Request</a>
+                  {% else %}
+                    <span style="color:var(--ws-text-muted);font-size:0.8rem;">—</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="ws-empty-state">
+        <div class="ws-empty-title">No Examination Requests</div>
+        <p class="ws-empty-desc">No forensic examination requests have been submitted for {{ case.case_id }} yet.</p>
+        {% if role_meta.id == 'investigator' %}
+          <a href="{{ url_for('dashboard.investigator_examinations', tab=tab_token, case_id=case.case_id) }}" class="btn ws-btn-role" style="margin-top:12px;">Request Examination</a>
+        {% endif %}
+      </div>
+    {% endif %}
+
+  {% elif ctab == 'blockchain' %}
+    {% if case_ctx.blockchain_proofs %}
+      <div class="table-card">
+        <table class="data-table">
+          <thead><tr><th>Proof Ref</th><th>Evidence</th><th>Network</th><th>Block #</th><th>Transaction Hash</th><th>Commitment</th><th>Status</th><th>Anchored (PKT)</th></tr></thead>
+          <tbody>
+            {% for p in case_ctx.blockchain_proofs %}
+              <tr>
+                <td style="font-family:var(--font-mono);color:#22D3EE;">{{ p.proof_ref }}</td>
+                <td><strong>{{ p.evidence_id }}</strong><br><small style="color:var(--ws-text-muted);">{{ p.filename }}</small></td>
+                <td>{{ p.network_name }} (Chain {{ p.chain_id }})</td>
+                <td style="font-family:var(--font-mono);">#{{ p.block_number }}</td>
+                <td style="font-family:var(--font-mono);font-size:0.75rem;word-break:break-all;">{{ p.tx_hash }}</td>
+                <td style="font-family:var(--font-mono);font-size:0.75rem;word-break:break-all;">{{ p.commitment_hex }}</td>
+                <td><span class="status-pill" style="background:rgba(16,185,129,0.16);color:#10B981;">{{ p.verification_status }}</span></td>
+                <td>{{ format_karachi(p.created_at) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="ws-empty-state">
+        <div class="ws-empty-title">No Blockchain Proofs Anchored</div>
+        <p class="ws-empty-desc">No on-chain evidence commitments have been recorded for {{ case.case_id }} yet.</p>
+        {% if role_meta.id == 'examiner' %}
+          <a href="{{ url_for('dashboard.examiner_blockchain', tab=tab_token, case_id=case.case_id) }}" class="btn ws-btn-role" style="margin-top:12px;">Open Blockchain Registry</a>
+        {% endif %}
+      </div>
+    {% endif %}
+
+  {% elif ctab == 'custody' %}
+    {% if role_meta.id == 'examiner' %}
+      <div style="margin-bottom:14px;display:flex;justify-content:flex-end;">
+        <a href="{{ url_for('dashboard.examiner_handover', tab=tab_token, case_id=case.case_id) }}" class="btn ws-btn-role btn-sm">Initiate Evidence Handover</a>
+      </div>
+    {% endif %}
+    {% if case_ctx.custody_events %}
+      <div class="table-card">
+        <table class="data-table">
+          <thead><tr><th>Event ID</th><th>Evidence</th><th>Event Type</th><th>Actor</th><th>Remarks</th><th>Blockchain</th><th>Timestamp (PKT)</th></tr></thead>
+          <tbody>
+            {% for ce in case_ctx.custody_events %}
+              <tr>
+                <td style="font-family:var(--font-mono);">{{ ce.event_id }}</td>
+                <td>{{ ce.evidence_id or '—' }} <small style="color:var(--ws-text-muted);">{{ ce.filename or '' }}</small></td>
+                <td>{{ ce.event_type }}</td>
+                <td>{{ ce.actor_name }}</td>
+                <td>{{ ce.remarks or '—' }}</td>
+                <td><span class="status-pill ws-stage-badge">{{ ce.blockchain_status or 'Local' }}</span></td>
+                <td>{{ format_karachi(ce.timestamp) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="ws-empty-state">
+        <div class="ws-empty-title">No Custody Events Recorded</div>
+        <p class="ws-empty-desc">Chain of custody events will appear here automatically when evidence is registered or transferred.</p>
+      </div>
+    {% endif %}
+
+  {% elif ctab == 'notes' %}
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+      <h3 class="ws-panel-title" style="font-size:1rem;margin:0;">Investigation Notes &amp; Findings</h3>
+      {% if role_meta.id == 'investigator' %}
+        <a href="{{ url_for('dashboard.investigator_notes', tab=tab_token, case_id=case.case_id) }}" class="btn ws-btn-role btn-sm">Add Investigation Note</a>
+      {% elif role_meta.id == 'examiner' %}
+        <a href="{{ url_for('dashboard.examiner_findings', tab=tab_token, case_id=case.case_id) }}" class="btn ws-btn-role btn-sm">Manage Technical Findings</a>
+      {% endif %}
+    </div>
+    {% if case_ctx.technical_findings %}
+      <div class="ws-stat-card" style="margin-bottom:14px;padding:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>Examiner Technical Findings (v{{ case_ctx.technical_findings.version_number }})</strong>
+          <span class="status-pill ws-stage-badge">{{ case_ctx.technical_findings.status }} ({{ case_ctx.technical_findings.sections_completed }}/7)</span>
+        </div>
+        {% if case_ctx.technical_findings.technical_conclusion %}
+          <p style="margin:8px 0 0;font-size:0.86rem;color:var(--ws-text-secondary);">{{ case_ctx.technical_findings.technical_conclusion }}</p>
+        {% endif %}
+      </div>
+    {% endif %}
+    {% if case_ctx.investigation_notes %}
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        {% for note in case_ctx.investigation_notes %}
+          <div class="ws-stat-card" style="padding:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong>{{ note.title }}</strong>
+              <span style="font-family:var(--font-mono);font-size:0.75rem;color:#22D3EE;">{{ note.note_ref }}</span>
+            </div>
+            <p style="margin:6px 0;font-size:0.88rem;color:var(--ws-text-secondary);">{{ note.content }}</p>
+            <div style="font-size:0.76rem;color:var(--ws-text-muted);">By {{ note.author_name }} &bull; {{ format_karachi(note.created_at) }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="ws-empty-state">
+        <div class="ws-empty-title">No Investigation Notes</div>
+        <p class="ws-empty-desc">No investigator notes have been logged on {{ case.case_id }} yet.</p>
+      </div>
+    {% endif %}
+
+  {% elif ctab == 'reviews' %}
+    {% if case_ctx.review_decisions or case_ctx.review_submissions %}
+      <div class="table-card">
+        <table class="data-table">
+          <thead><tr><th>Reference</th><th>Reviewer / Submitter</th><th>Status / Decision</th><th>Remarks</th><th>Timestamp (PKT)</th></tr></thead>
+          <tbody>
+            {% for rd in case_ctx.review_decisions %}
+              <tr>
+                <td style="font-family:var(--font-mono);color:#A78BFA;">{{ rd.decision_ref }}</td>
+                <td>{{ rd.reviewer_name or 'Reviewer' }}</td>
+                <td><span class="status-pill ws-stage-badge">{{ rd.decision }}</span></td>
+                <td>{{ rd.remarks or '—' }}</td>
+                <td>{{ format_karachi(rd.created_at) }}</td>
+              </tr>
+            {% endfor %}
+            {% for rs in case_ctx.review_submissions %}
+              <tr>
+                <td style="font-family:var(--font-mono);">{{ rs.submission_ref or rs.review_ref }}</td>
+                <td>{{ rs.submitted_by_name or 'Investigator' }} &rarr; {{ rs.reviewer_name or 'Reviewer' }}</td>
+                <td><span class="status-pill ws-stage-badge">{{ rs.status }}</span></td>
+                <td>{{ rs.reviewer_comments or 'Submitted for independent review' }}</td>
+                <td>{{ format_karachi(rs.submitted_at) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="ws-empty-state">
+        <div class="ws-empty-title">No Review Decisions Recorded</div>
+        <p class="ws-empty-desc">Independent review submissions and decisions will appear here once the investigation is submitted for review.</p>
+      </div>
+    {% endif %}
+
+  {% elif ctab == 'reports' %}
+    {% set rep_endpoint = 'reports.examiner_generate_report_wizard' if role_meta.id == 'examiner' else ('reports.reviewer_generate_report_wizard' if role_meta.id == 'reviewer' else ('reports.admin_generate_report_wizard' if role_meta.id == 'admin' else 'reports.generate_report_wizard')) %}
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+      <h3 class="ws-panel-title" style="font-size:1rem;margin:0;">Generated Reports &amp; Certificates ({{ case_ctx.reports_list|length }})</h3>
+      <a href="{{ url_for(rep_endpoint, tab=tab_token, case_id=case.case_id) }}" class="btn ws-btn-role btn-sm">+ Generate Report</a>
+    </div>
+    {% if case_ctx.reports_list %}
+      <div class="table-card">
+        <table class="data-table">
+          <thead><tr><th>Report ID</th><th>Title</th><th>Type</th><th>Version</th><th>Status</th><th>Verification Ref</th><th>Created (PKT)</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for rpt in case_ctx.reports_list %}
+              <tr>
+                <td style="font-family:var(--font-mono);color:#22D3EE;">{{ rpt.report_id }}</td>
+                <td>{{ rpt.title }}</td>
+                <td>{{ rpt.report_type }}</td>
+                <td>v{{ rpt.version_label or rpt.current_version }}</td>
+                <td><span class="status-pill ws-stage-badge">{{ rpt.status }}</span></td>
+                <td style="font-family:var(--font-mono);font-size:0.78rem;">{{ rpt.verification_ref or '—' }}</td>
+                <td>{{ format_karachi(rpt.created_at) }}</td>
+                <td style="white-space:nowrap;">
+                  {% if rpt.version_id %}
+                    <a href="{{ url_for('reports.preview_report', version_id=rpt.version_id, tab=tab_token) }}" class="btn btn-secondary btn-sm">Preview</a>
+                    <a href="{{ url_for('reports.download_report', version_id=rpt.version_id, tab=tab_token) }}" class="btn ws-btn-role btn-sm">Download PDF</a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="ws-empty-state">
+        <div class="ws-empty-title">No Reports Generated</div>
+        <p class="ws-empty-desc">Generate a forensic report or certificate for {{ case.case_id }} using the button above.</p>
+      </div>
+    {% endif %}
+{% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/verification_timeline.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends 'layouts/workspace.html' %}
+
+{% block workspace_content %}
+<div class="ws-page-header">
+  <h1 class="ws-page-title">Chain of Custody</h1>
+  <p class="ws-page-subtitle">Manage incoming evidence transfers, custody timelines, and return/re-transfer requests.</p>
+</div>
+
+{% if error %}<div class="alert-box alert-error" style="margin-bottom: 16px;">{{ error }}</div>{% endif %}
+{% if success %}<div class="alert-box alert-success" style="margin-bottom: 16px;">{{ success }}</div>{% endif %}
+
+<div class="ws-stats-grid" style="grid-template-columns: repeat(4, 1fr);">
+  <div class="ws-stat-card"><div class="ws-stat-label">Currently Held</div><div class="ws-stat-value" style="color: #10B981;">{{ custody_counts.held }}</div></div>
+  <div class="ws-stat-card"><div class="ws-stat-label">Incoming Transfers</div><div class="ws-stat-value" style="color: #F59E0B;">{{ custody_counts.incoming }}</div></div>
+  <div class="ws-stat-card"><div class="ws-stat-label">Accepted Transfers</div><div class="ws-stat-value" style="color: #22D3EE;">{{ custody_counts.accepted }}</div></div>
+  <div class="ws-stat-card"><div class="ws-stat-label">Rejected Transfers</div><div class="ws-stat-value" style="color: #EF4444;">{{ custody_counts.rejected }}</div></div>
+</div>
+
+<div class="ws-panel" style="padding-top: 14px;">
+  <nav style="display: flex; gap: 20px; border-bottom: 1px solid var(--ws-border); margin-bottom: 18px; overflow-x: auto;">
+    {% for tk, tl in [('incoming','Incoming Transfers'),('held','Received Evidence'),('outgoing','Outgoing / Return'),('timeline','Custody Timeline')] %}
+      <a href="{{ url_for('dashboard.investigator_custody', tab=tab_token, ctab=tk) }}" style="padding: 10px 2px; font-size: 0.88rem; font-weight: 600; white-space: nowrap; border-bottom: 2px solid {{ '#10B981' if ctab == tk else 'transparent' }}; color: {{ '#F8FAFC' if ctab == tk else 'var(--ws-text-muted)' }};">{{ tl }}</a>
+    {% endfor %}
+  </nav>
+
+  {% if ctab == 'incoming' %}
+    <div class="table-card">
+      <table class="data-table">
+        <thead><tr><th>Transfer Ref</th><th>Case / Evidence</th><th>From</th><th>Method / Condition</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for t in incoming_transfers %}
+            <tr>
+              <td style="font-family: var(--font-mono); color: #22D3EE;">{{ t.transfer_ref }}</td>
+              <td><strong>{{ t.evidence_id }}</strong> ({{ t.filename }})<br><small style="color: var(--ws-text-muted);">{{ t.case_id }}</small></td>
+              <td>{{ t.from_name }}</td>
+              <td>{{ t.method }} &bull; {{ t.condition_at_send }}</td>
+              <td><span class="status-pill {% if t.status == 'Accepted' %}status-active{% elif t.status == 'Rejected' %}status-rejected{% else %}status-pending{% endif %}">{{ t.status }}</span></td>
+              <td>
+                {% if t.status == 'Pending' %}
+                  <form method="POST" action="{{ url_for('dashboard.investigator_accept_custody', transfer_id=t.id, tab=tab_token) }}" style="display:inline-flex; gap:6px; align-items:center;">
+                    <input type="hidden" name="tab_token" value="{{ tab_token }}">
+                    <input type="hidden" name="condition" value="Intact">
+                    <button type="submit" class="btn ws-btn-role" style="padding: 5px 10px; font-size: 0.78rem;">Accept Custody</button>
+                  </form>
+                  <form method="POST" action="{{ url_for('dashboard.investigator_reject_custody', transfer_id=t.id, tab=tab_token) }}" style="display:inline-flex; gap:4px; margin-left: 4px;">
+                    <input type="hidden" name="tab_token" value="{{ tab_token }}">
+                    <input type="text" name="reason" class="form-control" style="max-width: 140px; padding: 4px 8px; font-size: 0.76rem;" required placeholder="Rejection reason">
+                    <button type="submit" class="btn btn-ghost" style="padding: 5px 8px; font-size: 0.78rem; color: #FCA5A5;">Reject</button>
+                  </form>
+                {% else %}
+                  <span style="color: var(--ws-text-muted);">{{ t.responded_at[:16] if t.responded_at else '—' }}</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" style="text-align: center; color: var(--ws-text-muted); padding: 24px;">No incoming custody transfers.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif ctab == 'held' %}
+    <div class="table-card">
+      <table class="data-table">
+        <thead><tr><th>Evidence ID</th><th>Case ID</th><th>Filename</th><th>Format</th><th>Integrity</th><th>Blockchain</th></tr></thead>
+        <tbody>
+          {% for ev in held_evidence %}
+            <tr>
+              <td style="font-family: var(--font-mono); color: #22D3EE;">{{ ev.evidence_id }}</td>
+              <td style="font-family: var(--font-mono);">{{ ev.case_id }}</td>
+              <td>{{ ev.filename }}</td>
+              <td>{{ ev.evidence_format }}</td>
+              <td><span class="status-pill {% if ev.integrity_status == 'Verified' %}status-active{% else %}status-pending{% endif %}">{{ ev.integrity_status }}</span></td>
+              <td>{{ ev.blockchain_status }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" style="text-align: center; color: var(--ws-text-muted); padding: 24px;">You do not currently hold custody of any evidence items.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif ctab == 'outgoing' %}
+    <h2 class="ws-panel-title" style="margin-bottom: 12px;">Return or Re-Transfer Held Evidence</h2>
+    {% if held_evidence %}
+      <form method="POST" action="{{ url_for('dashboard.investigator_initiate_transfer', tab=tab_token) }}" class="auth-form" style="margin-top: 0; max-width: 680px;">
+        <input type="hidden" name="tab_token" value="{{ tab_token }}">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Select Held Evidence</label>
+            <select name="evidence_db_id" class="form-control" required>
+              {% for ev in held_evidence %}<option value="{{ ev.id }}">{{ ev.evidence_id }} — {{ ev.filename }} ({{ ev.case_id }})</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Recipient (Assigned Examiner / Custodian)</label>
+            <select name="to_user_id" class="form-control" required>
+              {% for r in eligible_recipients %}<option value="{{ r.id }}">{{ r.full_name }} ({{ r.assigned_role or r.requested_role }})</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group"><label class="form-label">Transfer Purpose / Reason</label><input type="text" name="purpose" class="form-control" required placeholder="e.g. Return for re-examination"></div>
+          <div class="form-group"><label class="form-label">Evidence Condition</label><input type="text" name="condition_at_send" class="form-control" value="Intact / Sealed" required></div>
+        </div>
+        <button type="submit" class="btn ws-btn-role">Initiate Custody Transfer</button>
+      </form>
+    {% else %}
+      <p style="color: var(--ws-text-muted);">No held evidence available to transfer.</p>
+    {% endif %}
+  {% else %}
+    <div class="table-card">
+      <table class="data-table">
+        <thead><tr><th>Event ID</th><th>Event Type</th><th>Actor</th><th>Remarks</th><th>Timestamp (UTC)</th></tr></thead>
+        <tbody>
+          {% for ce in custody_timeline %}
+            <tr>
+              <td style="font-family: var(--font-mono); color: #22D3EE;">{{ ce.event_id }}</td>
+              <td>{{ ce.event_type }}</td>
+              <td>{{ ce.actor_name }}</td>
+              <td>{{ ce.remarks or '—' }}</td>
+              <td>{{ ce.timestamp[:19].replace('T', ' ') }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" style="text-align: center; color: var(--ws-text-muted); padding: 24px;">No custody timeline events yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
